@@ -542,9 +542,23 @@
       const [profile, payments, tarot, palm, astrology, wellness] = await Promise.all(
         ['', '/payments', '/tarot', '/palm', '/astrology', '/wellness'].map((x) => api(base + x)));
       const block = (title, obj) => `<div class="section-title">${title}</div><pre style="white-space:pre-wrap;word-break:break-word;font-size:12px;margin:0;color:var(--textSecondary)">${escapeHtml(JSON.stringify(obj, null, 2))}</pre>`;
-      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><strong>User ${escapeHtml(userId)}</strong><button id="user-detail-close" style="width:auto;">Close</button></div>`
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><strong>User ${escapeHtml(userId)}</strong>`
+        + `<span><button id="user-detail-grant" style="width:auto;margin-right:8px;">Grant Premium</button><button id="user-detail-revoke" style="width:auto;margin-right:8px;">Revoke Premium</button><button id="user-detail-close" style="width:auto;">Close</button></span></div>`
         + block('Profile & plan', profile) + block('AI usage (this month)', profile.aiUsage) + block('Payments (all features)', payments.payments) + block('Soulmate checkouts', payments.soulmateCheckouts) + block('Tarot', tarot) + block('Palm', palm) + block('Astrology', astrology) + block('Wellness (counts only)', wellness);
       document.getElementById('user-detail-close').onclick = () => box.remove();
+      // Manual plan override for testing/support - see POST /admin/users/:userId/plan.
+      // Requires a reason (same convention as the journal-access sensitive
+      // action) and is fully audited server-side.
+      const setPlan = async (tier) => {
+        const reason = prompt(`Reason for setting this user's plan to "${tier}":`);
+        if (!reason || reason.trim().length < 5) { if (reason !== null) alert('A reason of at least 5 characters is required.'); return; }
+        try {
+          await api(base + '/plan', { method: 'POST', body: JSON.stringify({ tier, reason }) });
+          showUserDetail(userId);
+        } catch (err) { alert(err.message || 'Failed to update plan'); }
+      };
+      document.getElementById('user-detail-grant').onclick = () => setPlan('premium');
+      document.getElementById('user-detail-revoke').onclick = () => setPlan('free');
     } catch (err) { box.innerHTML = '<p class="unavailable">Failed to load user: ' + escapeHtml(err.message) + '</p>'; }
   }
 

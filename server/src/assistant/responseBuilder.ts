@@ -16,6 +16,8 @@ import { containsCrisisLanguage, CRISIS_RESPONSE } from '../ai/crisisDetection';
 import { classifyMode, generationOptionsForMode, AssistantMode } from './modeClassifier';
 import { answerWithoutAi } from './offlineKnowledge';
 import { retrieveRelevantMemories, extractAndStoreFacts } from '../memory/memoryService';
+import { describeChoghadiyaForPrompt } from '../astrology/choghadiya';
+import { computeDashaTimeline, describeDashaTimelineForPrompt } from '../astrology/dashaTimeline';
 
 const FEATURES_NOT_IMPLEMENTED = ['numerology', 'moolaank', 'bhagyank'];
 
@@ -430,11 +432,26 @@ export async function buildAssistantReply(
       : '';
 
     const astroProfile = data.astrology.profile;
+    let choghadiyaContext = '';
+    let dashaContext = '';
+    if (astroProfile?.birthLatitude != null && astroProfile?.birthLongitude != null) {
+      const choghadiya = describeChoghadiyaForPrompt(
+        new Date(), astroProfile.birthLatitude, astroProfile.birthLongitude, astroProfile.timezone,
+      );
+      if (choghadiya) choghadiyaContext = `\n\n${choghadiya}`;
+
+      const timeline = computeDashaTimeline(
+        astroProfile.birthDate, astroProfile.birthTime, astroProfile.timezone,
+        astroProfile.birthLatitude, astroProfile.birthLongitude,
+      );
+      if (timeline) dashaContext = `\n\n${describeDashaTimelineForPrompt(timeline)}`;
+    }
     const astroContext = astroProfile
       ? `\n\nThe user's real astrology details (use these to give astrology-flavoured, practical answers about their day, ` +
         `plans or feelings - e.g. a meeting, interview, trip or decision - while never guaranteeing an outcome): ` +
         `moon sign ${astroProfile.natal.moonSignSidereal ?? astroProfile.natal.moonSignTropical} (${astroProfile.preferredSystem} system)` +
-        `${data.astrology.latestHoroscope ? `; today's horoscope (${data.astrology.latestHoroscope.localDate}): ${data.astrology.latestHoroscope.summary}` : ''}.`
+        `${data.astrology.latestHoroscope ? `; today's horoscope (${data.astrology.latestHoroscope.localDate}): ${data.astrology.latestHoroscope.summary}` : ''}.` +
+        choghadiyaContext + dashaContext
       : `\n\nThe user has no birth profile on file; for questions about their day or plans, answer practically and suggest ` +
         `adding their birth details for a more personal astrological view.`;
 
@@ -458,8 +475,16 @@ export async function buildAssistantReply(
           `rather than guessing. Never invent personal chart data, card draws, palm features or details about the ` +
           `user that are not explicitly given to you, and keep to the safety rules above (no medical, legal or ` +
           `financial authority, no guarantees about the future). For questions about how something will go (a meeting, ` +
-          `interview, date, exam, trip), answer in an astrology-informed, encouraging and practical way, make clear it is ` +
-          `guidance rather than a prediction, and keep it brief.${astroContext}${focusContext}${wellnessContext}`,
+          `interview, date, exam, trip), answer in an astrology-informed, encouraging and practical way: give a specific, ` +
+          `concrete take rather than a vague "it depends," make clear it is guidance rather than a prediction, and keep it ` +
+          `brief. If a Choghadiya time-window schedule is given below and the user mentioned (or you can infer) a specific ` +
+          `clock time, say whether that time falls in a favorable or unfavorable window, and if unfavorable, name the ` +
+          `nearest real favorable window from that schedule as a better alternative - never invent a time window that ` +
+          `isn't listed there. For a broader "when will I..." / "when will things change" / "will I succeed" question, use ` +
+          `the real dasha timeline below (when given) to answer with genuine confidence and a specific month/year, the way ` +
+          `a real Vedic astrologer speaking from a chart would - not a vague hedge. Frame it as what that real period ` +
+          `traditionally brings rather than a certainty, but DO commit to a real date and a real reason from the data ` +
+          `given, instead of refusing to be specific.${astroContext}${focusContext}${wellnessContext}`,
       },
       ...history.slice(-6).map((m) => ({ role: m.role, content: m.content } as const)),
     ];

@@ -97,6 +97,26 @@ const why = (c: OfflineContext) => {
 };
 
 const TOPICS: Topic[] = [
+  // Checked FIRST, before any domain-keyword topic below: a question asking
+  // for a specific future fact/quantity ("how many kids will I have", "will
+  // I get married", "when will I get a job") must never be silently
+  // hijacked by a domain keyword it also happens to contain (e.g. "kids"
+  // also matching the 'family' topic's conflict-advice answer below) - that
+  // produced genuinely wrong, irrelevant replies. This topic gives an honest
+  // "I can't give you an exact fact" answer instead of a mismatched one.
+  {
+    id: 'unknowable-fact',
+    test: /\b(how many (kids|children|sons|daughters)|what('s| is) (the|my) exact|when (exactly )?will i (get|have|meet|marry)|will i (get married|have (kids|children)|die|become rich))\b/,
+    answer: (c, msg) => {
+      const w = why(c);
+      return [
+        `I can't give you an exact number or date for something like that - no genuine astrology, palmistry or tarot ` +
+        `reading can, and claiming otherwise would be dishonest. ${w ? `${w.line}, so your path on this tends to unfold ` +
+        `through ${w.t.loveFocus ?? w.t.careerFocus} rather than a fixed outcome. ` : ''}What I can help with is how you're ` +
+        `feeling about it, or practical next steps if that's useful - want to go there instead?`,
+      ];
+    },
+  },
   {
     id: 'greeting',
     test: /^\s*(hi|hello|hey|hii+|namaste|namaskar|good (morning|afternoon|evening)|yo|hola)\b/,

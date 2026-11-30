@@ -15,6 +15,7 @@ import { color, radius, spacing } from '../../theme/tokens';
 import { assistantApi, AssistantMessage, PremiumCard } from '../../services/assistantApi';
 import { streamAssistantMessage, StreamHandle } from '../../services/assistantStream';
 import { AIThinkingOverlay } from '../../components/AIThinkingOverlay';
+import { useTypewriter } from '../../hooks/useTypewriter';
 import { formatChatTimestamp } from '../../utils/formatChatTimestamp';
 import { useTranslation } from 'react-i18next';
 
@@ -25,6 +26,10 @@ type ChatItem = AssistantMessage & {
    * chunk arrives - drives AIThinkingOverlay. Cleared once streaming text
    * starts rendering. */
   stageLabel?: string;
+  /** True only for a reply generated during this screen session (never for
+   * messages loaded from conversation history), so the letter-by-letter
+   * reveal plays once for a live reply and never replays an old one. */
+  animate?: boolean;
 };
 
 function PremiumCardView({ card }: { card: PremiumCard }) {
@@ -48,43 +53,66 @@ function PremiumCardView({ card }: { card: PremiumCard }) {
 
 function Bubble({ item, onCopy, onRetry }: { item: ChatItem; onCopy: (t: string) => void; onRetry?: () => void }) {
   const isUser = item.role === 'user';
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', alignSelf: isUser ? 'flex-end' : 'flex-start', maxWidth: '92%', marginBottom: spacing.sm }}>
-      {!isUser && <View style={{ marginRight: spacing.xs, marginBottom: 18 }}><AssistantAvatar size={28} /></View>}
-      <View style={{ flexShrink: 1 }}>
-      <View
-        style={{
-          backgroundColor: isUser ? color.accentMuted : color.surfaceElevated,
-          borderRadius: radius.lg,
-          padding: spacing.md,
-          borderWidth: 1,
-          borderColor: isUser ? color.accentBorder : color.border,
-        }}
-      >
-        {item.pending && !item.content ? (
-          <AIThinkingOverlay label={item.stageLabel} />
-        ) : (
-          <RichAnswer text={item.content} />
-        )}
-      </View>
-      {item.premiumCard && <PremiumCardView card={item.premiumCard} />}
-      {!item.pending && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, justifyContent: isUser ? 'flex-end' : 'flex-start' }}>
-          {!isUser && (
-            <>
-              <Pressable accessibilityRole="button" onPress={() => onCopy(item.content)} style={{ marginRight: spacing.sm }}>
-                <Copy size={14} color={color.textMuted} />
-              </Pressable>
-              {item.failed && onRetry && (
-                <Pressable accessibilityRole="button" onPress={onRetry} style={{ marginRight: spacing.sm }}>
-                  <RotateCcw size={14} color={color.textMuted} />
-                </Pressable>
-              )}
-            </>
-          )}
-          <Text variant="caption" tone="muted">{formatChatTimestamp(item.createdAt)}</Text>
-        </View>
+  const bubble = isUser ? (
+    <LinearGradient
+      colors={[color.primary, color.primaryDeep]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{
+        borderRadius: radius.xl,
+        borderBottomRightRadius: radius.sm,
+        paddingVertical: spacing.sm + 2,
+        paddingHorizontal: spacing.md,
+      }}
+    >
+      <TypedAnswer text={item.content} active={!!item.animate} userTone />
+    </LinearGradient>
+  ) : (
+    <View
+      style={{
+        backgroundColor: color.surfaceElevated,
+        borderRadius: radius.xl,
+        borderBottomLeftRadius: radius.sm,
+        paddingVertical: spacing.sm + 2,
+        paddingHorizontal: spacing.md,
+        shadowColor: '#000',
+        shadowOpacity: 0.18,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 3 },
+        elevation: 2,
+      }}
+    >
+      {item.pending && !item.content ? (
+        <AIThinkingOverlay label={item.stageLabel} />
+      ) : (
+        <TypedAnswer text={item.content} active={!!item.animate} />
       )}
+    </View>
+  );
+
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', alignSelf: isUser ? 'flex-end' : 'flex-start', maxWidth: '88%', marginBottom: spacing.md }}>
+      {!isUser && <View style={{ marginRight: spacing.xs, marginBottom: 2 }}><AssistantAvatar size={28} /></View>}
+      <View style={{ flexShrink: 1 }}>
+        {bubble}
+        {item.premiumCard && <PremiumCardView card={item.premiumCard} />}
+        {!item.pending && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, paddingHorizontal: 2, justifyContent: isUser ? 'flex-end' : 'flex-start' }}>
+            {!isUser && (
+              <>
+                <Pressable accessibilityRole="button" onPress={() => onCopy(item.content)} style={{ marginRight: spacing.sm }}>
+                  <Copy size={14} color={color.textMuted} />
+                </Pressable>
+                {item.failed && onRetry && (
+                  <Pressable accessibilityRole="button" onPress={onRetry} style={{ marginRight: spacing.sm }}>
+                    <RotateCcw size={14} color={color.textMuted} />
+                  </Pressable>
+                )}
+              </>
+            )}
+            <Text variant="caption" tone="muted">{formatChatTimestamp(item.createdAt)}</Text>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -103,23 +131,32 @@ function Bubble({ item, onCopy, onRetry }: { item: ChatItem; onCopy: (t: string)
  * Deliberately plain - no decorative emoji injection, per the "avoid
  * excessive emojis and unnecessary decorative cards" guidance.
  */
-function renderInlineBold(line: string, baseKey: string) {
+function renderInlineBold(line: string, baseKey: string, userTone?: boolean) {
   const parts = line.split(/(\*\*.+?\*\*)/g).filter((p) => p.length > 0);
+  const tone = userTone ? { color: color.onPrimary } : undefined;
   return parts.map((part, i) => {
     const boldMatch = part.match(/^\*\*(.+)\*\*$/);
     if (boldMatch) {
       return (
-        <Text key={`${baseKey}-${i}`} variant="bodySm" weight="semibold">
+        <Text key={`${baseKey}-${i}`} variant="bodySm" weight="semibold" style={tone}>
           {boldMatch[1]}
         </Text>
       );
     }
-    return <Text key={`${baseKey}-${i}`} variant="bodySm">{part}</Text>;
+    return <Text key={`${baseKey}-${i}`} variant="bodySm" style={tone}>{part}</Text>;
   });
 }
 
-function RichAnswer({ text }: { text: string }) {
+/** Wraps RichAnswer with the letter-by-letter reveal for a live reply
+ * (`active`), while an already-finished/history message renders instantly. */
+function TypedAnswer({ text, active, userTone }: { text: string; active: boolean; userTone?: boolean }) {
+  const shown = useTypewriter(text, active);
+  return <RichAnswer text={shown} userTone={userTone} />;
+}
+
+function RichAnswer({ text, userTone }: { text: string; userTone?: boolean }) {
   const lines = text.split('\n');
+  const tone = userTone ? { color: color.onPrimary } : undefined;
   return (
     <View>
       {lines.map((line, idx) => {
@@ -130,7 +167,7 @@ function RichAnswer({ text }: { text: string }) {
         const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/) ?? trimmed.match(/^\*\*(.+)\*\*$/);
         if (headingMatch) {
           return (
-            <Text key={key} variant="body" weight="semibold" style={{ marginTop: spacing.xs, marginBottom: 2 }}>
+            <Text key={key} variant="body" weight="semibold" style={[{ marginTop: spacing.xs, marginBottom: 2 }, tone]}>
               {headingMatch[1]}
             </Text>
           );
@@ -157,15 +194,15 @@ function RichAnswer({ text }: { text: string }) {
         if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
           return (
             <View key={key} style={{ flexDirection: 'row', paddingLeft: spacing.xs, marginBottom: 2 }}>
-              <Text variant="bodySm" style={{ marginRight: spacing.xs, color: color.textSecondary }}>{'•'}</Text>
-              <Text variant="bodySm" style={{ flex: 1 }}>{renderInlineBold(trimmed.slice(2), key)}</Text>
+              <Text variant="bodySm" style={[{ marginRight: spacing.xs }, tone ?? { color: color.textSecondary }]}>{'•'}</Text>
+              <Text variant="bodySm" style={[{ flex: 1 }, tone]}>{renderInlineBold(trimmed.slice(2), key, userTone)}</Text>
             </View>
           );
         }
 
         return (
-          <Text key={key} variant="bodySm" style={{ marginBottom: 2 }}>
-            {renderInlineBold(trimmed, key)}
+          <Text key={key} variant="bodySm" style={[{ marginBottom: 2 }, tone]}>
+            {renderInlineBold(trimmed, key, userTone)}
           </Text>
         );
       })}
@@ -256,7 +293,7 @@ export function AssistantChatScreen() {
 
     setInput('');
     const userMsg: ChatItem = { role: 'user', content: trimmed, createdAt: new Date().toISOString() };
-    const pendingMsg: ChatItem = { role: 'assistant', content: '', createdAt: new Date().toISOString(), pending: true };
+    const pendingMsg: ChatItem = { role: 'assistant', content: '', createdAt: new Date().toISOString(), pending: true, animate: true };
     setMessages((prev) => [...prev, userMsg, pendingMsg]);
 
     const updateLast = (patch: Partial<ChatItem>) => {
@@ -313,25 +350,28 @@ export function AssistantChatScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <PageContainer scroll={false} style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+        <View
+          style={{
+            flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+            paddingBottom: spacing.sm, marginBottom: spacing.sm,
+            borderBottomWidth: 1, borderBottomColor: color.borderSubtle,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
+            <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+            <AssistantAvatar size={36} />
+            <View style={{ marginLeft: spacing.sm, flexShrink: 1 }}>
+              <Text variant="body" weight="semibold" numberOfLines={1}>{t('ui.AssistantChatScreen.aiAstrologer')}</Text>
+              <Text variant="caption" tone="muted" numberOfLines={1}>
+                {screenContext && CONTEXT_LABELS[screenContext] ? CONTEXT_LABELS[screenContext] : t('assistant.subtitle')}
+              </Text>
+            </View>
+          </View>
           <View style={{ flexDirection: 'row' }}>
             <IconButton icon={SquarePen} onPress={startNewConversation} />
             <IconButton icon={History} onPress={() => navigation.navigate('AssistantHistory')} />
           </View>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm }}>
-          <AssistantAvatar size={44} />
-          <View style={{ marginLeft: spacing.md, flexShrink: 1 }}>
-            <Text variant="display" weight="semibold" style={{ fontSize: 26, lineHeight: 30 }}>{t('ui.AssistantChatScreen.aiAstrologer')}</Text>
-            <Text variant="caption" tone="muted">{t('assistant.subtitle')}</Text>
-          </View>
-        </View>
-        {screenContext && CONTEXT_LABELS[screenContext] && (
-          <Text variant="caption" tone="accent" style={{ marginBottom: spacing.sm }}>
-            Asking about: {CONTEXT_LABELS[screenContext]}
-          </Text>
-        )}
 
         {messages.length === 0 && (
           <FadeInUp>
@@ -350,37 +390,53 @@ export function AssistantChatScreen() {
           )}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
           style={{ flex: 1 }}
+          contentContainerStyle={{ paddingTop: spacing.xs, paddingBottom: spacing.sm }}
+          showsVerticalScrollIndicator={false}
         />
 
         {suggested.length > 0 && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm }}>
-            {suggested.map((q) => (
+          <FlatList
+            data={suggested}
+            keyExtractor={(q) => q}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginBottom: spacing.sm, flexGrow: 0 }}
+            contentContainerStyle={{ paddingRight: spacing.sm }}
+            renderItem={({ item: q }) => (
               <Pressable accessibilityRole="button"
-                key={q}
                 onPress={() => send(q)}
-                style={{ borderWidth: 1, borderColor: color.accentBorder, backgroundColor: color.accentMuted, borderRadius: radius.pill, minHeight: 40, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14, marginRight: spacing.sm, marginBottom: spacing.sm }}
+                style={{ borderWidth: 1, borderColor: color.accentBorder, backgroundColor: color.accentMuted, borderRadius: radius.pill, minHeight: 38, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14, marginLeft: spacing.sm }}
               >
                 <Text variant="caption" style={{ color: color.highlight }}>{q}</Text>
               </Pressable>
-            ))}
-          </View>
+            )}
+          />
         )}
 
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View
+          style={{
+            flexDirection: 'row', alignItems: 'center',
+            backgroundColor: color.surface, borderRadius: radius.pill,
+            borderWidth: 1, borderColor: color.border,
+            paddingLeft: spacing.md, paddingRight: 6, paddingVertical: 6,
+            shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2,
+          }}
+        >
           <TextInput
             value={input}
             onChangeText={setInput}
             placeholder={t('ui.AssistantChatScreen.askAboutYourReading')} accessibilityLabel={t('ui.AssistantChatScreen.askAboutYourReading')}
             placeholderTextColor={color.textMuted}
-            style={{
-              flex: 1, backgroundColor: color.surface, borderRadius: radius.pill, paddingHorizontal: spacing.md,
-              paddingVertical: 10, color: color.textPrimary, borderWidth: 1, borderColor: color.border,
-            }}
+            multiline
+            style={{ flex: 1, color: color.textPrimary, maxHeight: 100, paddingVertical: 4 }}
             onSubmitEditing={() => send(input)}
           />
-          <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.send')} onPress={() => send(input)} style={{ marginLeft: spacing.sm }}>
-            <LinearGradient colors={[color.primary, color.primaryDeep]} style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' }}>
-              <Send size={18} color={color.onPrimary} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.send')} onPress={() => send(input)} disabled={!input.trim()}>
+            <LinearGradient
+              colors={input.trim() ? [color.primary, color.primaryDeep] : [color.surfaceHover, color.surfaceHover]}
+              style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Send size={16} color={input.trim() ? color.onPrimary : color.textMuted} />
             </LinearGradient>
           </Pressable>
         </View>

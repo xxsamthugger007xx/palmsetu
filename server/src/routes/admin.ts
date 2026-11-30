@@ -896,6 +896,44 @@ export function buildAdminRouter(aiProvider: AiProvider) {
     res.json({ entries: entries.map((e) => ({ id: e.id, type: e.type, title: e.title ?? null, content: e.content, tags: e.tags ?? [], createdAt: e.createdAt, updatedAt: e.updatedAt })) });
   });
 
+  // --- Manual plan override (testing/support) -------------------------------
+  // Grants or revokes Premium on a specific account without a real purchase.
+  // Restricted to super_admin and fully audited - this intentionally does NOT
+  // reintroduce the old /dev/set-tier backdoor (which was reachable in
+  // production with no auth/audit trail); this route requires admin auth,
+  // logs who did it and why, and is meant for support/QA use, not a public or
+  // client-facing endpoint.
+  router.post('/users/:userId/plan', requireRole('super_admin'), (req, res) => {
+    const userId = resolveUserParam(req.params.userId);
+    if (!userId) return res.status(404).json({ error: 'No user found for this ID' });
+    const { tier, reason } = req.body ?? {};
+    if (tier !== 'free' && tier !== 'premium') {
+      return res.status(400).json({ error: "tier must be 'free' or 'premium'" });
+    }
+    if (!reason || String(reason).trim().length < 5) {
+      return res.status(400).json({ error: 'A reason (5+ characters) is required to change a user\'s plan manually.' });
+    }
+    const before = userPlans.get(userId) ?? null;
+    const now = new Date().toISOString();
+    const next = tier === 'premium'
+      ? {
+          userId, tier: 'premium' as const, planId: 'monthly' as const, status: 'active' as const,
+          startedAt: now, renewsAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        }
+      : { userId, tier: 'free' as const };
+    userPlans.set(userId, next);
+    logAdminAudit({
+      adminId: req.admin!.adminId,
+      action: 'USER_PLAN_MANUALLY_SET',
+      path: req.originalUrl,
+      targetType: 'userPlan',
+      targetId: userId,
+      reason: String(reason),
+      metadata: { before, after: next },
+    });
+    res.json({ plan: next });
+  });
+
   // --- Per-feature breakdowns ----------------------------------------------
   router.get('/tarot', (req, res) => {
     const range = parseDateRange(req);
