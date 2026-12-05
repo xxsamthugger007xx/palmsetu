@@ -19,7 +19,6 @@ import { color, featureTint, radius, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { palmApi } from '../../services/palmApi';
 import { PalmReading } from '../../types/palm';
-import { PalmHeroVisual } from '../onboarding/intro/PalmHeroVisual';
 import { appLocale } from '../../utils/locale';
 
 const PREVIEW_SECTION_ORDER = ['heartLine', 'headLine', 'lifeLine', 'fateLine'];
@@ -199,7 +198,10 @@ export function PalmHubScreen() {
 
       <FadeInUp delay={100}>
         <View style={{ alignItems: 'center', marginBottom: spacing.lg }}>
-          <PalmHeroVisual size={200} />
+          {/* The app logo. Its source has white corners outside the rounded square, so it is clipped a touch inside. */}
+          <View style={styles.logo}>
+            <Image source={require('../../../assets/icon.png')} style={styles.logoImage} accessibilityIgnoresInvertColors accessibilityLabel="Palm Setu" />
+          </View>
           <Text variant="caption" tone="muted" style={{ marginTop: spacing.sm, textAlign: 'center' }}>{t('palm.heroNote')}</Text>
         </View>
       </FadeInUp>
@@ -231,6 +233,8 @@ export function PalmHubScreen() {
 }
 
 const styles = StyleSheet.create({
+  logo: { width: 176, height: 176, borderRadius: 42, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  logoImage: { width: 182, height: 182 },
   row: { flexDirection: 'row', alignItems: 'center' },
   iconWrap: {
     width: 40,
