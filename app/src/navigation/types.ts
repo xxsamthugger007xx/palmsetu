@@ -123,6 +123,7 @@ export type RootStackParamList = {
   AffirmationDetail: { content?: import('../services/wellnessApi').InspirationContent } | undefined;
   InspirationBrowse: undefined;
   NotificationSettings: undefined;
+  Match: undefined;
   MatchPastMatches: undefined;
   // Phase-4 stub target: the past-matches list pushes here on tap, but the
   // real report view does not exist yet (see MatchReportDetailScreen.tsx).
@@ -134,6 +135,5 @@ export type MainTabParamList = {
   PalmScan: undefined;
   Discover: undefined;
   Wellness: undefined;
-  Match: undefined;
   Profile: undefined;
 };

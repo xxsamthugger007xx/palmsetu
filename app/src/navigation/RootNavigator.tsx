@@ -133,7 +133,6 @@ function MainTabs() {
     PalmScan: t('nav.palmScan'),
     Discover: t('nav.discover'),
     Wellness: t('nav.wellness'),
-    Match: t('nav.match'),
     Profile: t('nav.profile'),
   };
 
@@ -150,7 +149,6 @@ function MainTabs() {
       <Tabs.Screen name="PalmScan" component={PalmHubScreen} options={{ title: tabLabel.PalmScan }} />
       <Tabs.Screen name="Discover" component={DiscoverScreen} options={{ title: tabLabel.Discover }} />
       <Tabs.Screen name="Wellness" component={WellnessScreen} options={{ title: tabLabel.Wellness }} />
-      <Tabs.Screen name="Match" component={MatchDashboardScreen} options={{ title: tabLabel.Match }} />
       <Tabs.Screen name="Profile" component={ProfileScreen} options={{ title: tabLabel.Profile }} />
     </Tabs.Navigator>
   );
@@ -171,7 +169,7 @@ const ROUTE_TO_FEATURE: Partial<Record<keyof RootStackParamList | keyof MainTabP
   Match: 'matching', MatchPastMatches: 'matching', MatchReportDetail: 'matching',
 };
 
-const MAIN_TAB_ROUTE_NAMES = new Set<keyof MainTabParamList>(['Home', 'PalmScan', 'Discover', 'Wellness', 'Match', 'Profile']);
+const MAIN_TAB_ROUTE_NAMES = new Set<keyof MainTabParamList>(['Home', 'PalmScan', 'Discover', 'Wellness', 'Profile']);
 
 /** The floating "Ask AI" button appears on every main dashboard tab (Home,
  * Palm Scan, Discover, Wellness, Profile), but never once the user drills
@@ -225,7 +223,8 @@ export function RootNavigator() {
   // that so the orb never sits on top of a tappable row.
   const capsuleTopEdge = insets.bottom + spacing.sm + 64;
   const bottomOffset = onMainTab
-    ? capsuleTopEdge - spacing.xl - 16 + (currentRouteName === 'Wellness' ? 28 : 0)
+    // Bottom-right, just above the capsule: with five tabs a centred orb would cover the middle one.
+    ? capsuleTopEdge - spacing.xl + spacing.sm + (currentRouteName === 'Wellness' ? 28 : 0)
     : insets.bottom;
 
   return (
@@ -309,6 +308,8 @@ export function RootNavigator() {
             <Stack.Screen name="HoroscopeLauncher" component={HoroscopeLauncherScreen} />
             <Stack.Screen name="Numerology" component={NumerologyScreen} />
             <Stack.Screen name="MyReports" component={MyReportsScreen} />
+            {/* Opened from the card on Home (not a bottom tab). */}
+            <Stack.Screen name="Match" component={MatchDashboardScreen} />
             <Stack.Screen name="MatchPastMatches" component={PastMatchesScreen} />
             <Stack.Screen name="MatchReportDetail" component={MatchReportDetailScreen} />
             <Stack.Screen name="Language" component={LanguageScreen} />
@@ -367,7 +368,6 @@ export function RootNavigator() {
       {showFloatingButton && (
         <FloatingAIButton
           bottomOffset={bottomOffset}
-          centered={onMainTab}
           onPress={() => navRef.current?.navigate('AssistantChat', screenContext ? { screenContext } : undefined)}
         />
       )}

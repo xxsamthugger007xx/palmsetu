@@ -3,7 +3,7 @@ import { Animated, Easing, LayoutChangeEvent, Pressable, StyleSheet, View } from
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Home, ScanLine, Compass, Leaf, User, Heart, LucideIcon } from 'lucide-react-native';
+import { Home, ScanLine, Compass, Leaf, User, LucideIcon } from 'lucide-react-native';
 import { Text } from './Text';
 import { color, radius, spacing } from '../theme/tokens';
 import { MainTabParamList } from '../navigation/types';
@@ -13,7 +13,6 @@ const TAB_ICON: Record<keyof MainTabParamList, LucideIcon> = {
   PalmScan: ScanLine,
   Discover: Compass,
   Wellness: Leaf,
-  Match: Heart,
   Profile: User,
 };
 
@@ -24,7 +23,7 @@ function NavLabel({ focused, label, Icon }: { focused: boolean; label: string; I
   return (
     <View style={styles.labelColumn}>
       <Icon size={18} color={focused ? color.onPrimary : color.textMuted} strokeWidth={focused ? 2.25 : 1.75} />
-      {/* Six tabs share a phone's width: one line each, never wrapping out of the bar. */}
+      {/* Five tabs share a phone's width: one line each, never wrapping out of the bar. */}
       <Text
         variant="caption"
         weight={focused ? 'semibold' : 'regular'}
@@ -119,8 +118,7 @@ function Indicator({ layout }: { layout: TabLayout | null }) {
  * custom `tabBar` render (not just restyled tabBarStyle/tabBarIcon
  * options), so the capsule shape and the sliding active-indicator are all
  * under direct control. It renders generically off whatever tabs
- * MainTabs defines (Home / Palm Scan / Discover / Wellness / Match /
- * Profile, as of the Palm Setu Marriage Compatibility tab) via TAB_ICON
+ * MainTabs defines (Home / Palm Scan / Discover / Wellness / Profile) via TAB_ICON
  * below, rather than hardcoding a fixed set - adding a tab is just a new
  * TAB_ICON entry plus the Tabs.Screen in RootNavigator.tsx.
  *

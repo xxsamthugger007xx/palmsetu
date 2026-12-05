@@ -6,7 +6,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { signName } from '../../utils/signName';
-import { ChevronRight, Hand, Layers } from 'lucide-react-native';
+import { ChevronRight, Hand, Layers, Heart } from 'lucide-react-native';
 import { FadeInUp } from '../../components/FadeInUp';
 import { StreakChip } from '../../components/StreakChip';
 import { StreakDetailModal } from '../../components/StreakDetailModal';
@@ -239,6 +239,19 @@ export function HomeScreen() {
           onPress={() => navigation.navigate('TarotLanding')}
         />
       ) : null}
+      </FadeInUp>
+
+      {/* Marriage compatibility (Kundli matching). */}
+      <FadeInUp delay={120}>
+        <HeroActionCard
+          compact
+          icon={Heart}
+          colors={['#C2467A', '#6B2C5E']}
+          title={t('matching.dashboard.title')}
+          description={t('matching.dashboard.subtitle')}
+          cta={t('matching.dashboard.checkCompatibility')}
+          onPress={() => navigation.navigate('Match')}
+        />
       </FadeInUp>
 
       <FadeInUp delay={200}>

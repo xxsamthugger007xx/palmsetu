@@ -2,12 +2,12 @@ import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pencil, Plus, ChevronRight, RotateCcw, History } from 'lucide-react-native';
+import { Pencil, Plus, ChevronLeft, ChevronRight, RotateCcw, History } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { AIAvatar } from '../../components/AIAvatar';
 import { ProgressRing } from '../../components/ProgressRing';
 import { AIThinkingOverlay } from '../../components/AIThinkingOverlay';
@@ -119,8 +119,9 @@ export function MatchDashboardScreen() {
 
   return (
     <PageContainer stars onRefresh={async () => loadCredits()}>
+      {/* Back and history share the top row so the long title below gets the full width. */}
       <View style={styles.headerRow}>
-        <Text variant="display" weight="semibold">{t('matching.dashboard.title')}</Text>
+        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
         <Pressable
           onPress={() => navigation.navigate('MatchPastMatches')}
           style={styles.pastMatchesPill}
@@ -132,6 +133,7 @@ export function MatchDashboardScreen() {
           </Text>
         </Pressable>
       </View>
+      <Text variant="display" weight="semibold">{t('matching.dashboard.title')}</Text>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: 2, marginBottom: spacing.lg }}>
         {t('matching.dashboard.subtitle')}
       </Text>
