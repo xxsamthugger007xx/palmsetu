@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { TextInput } from '../../components/TextInput';
 import { ListSkeleton } from '../../components/ListSkeleton';
 import { ShareCard } from '../../components/ShareCard';
 import { shareCardImage } from '../../services/shareCard';

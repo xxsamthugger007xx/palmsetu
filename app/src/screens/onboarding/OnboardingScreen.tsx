@@ -1,6 +1,7 @@
 import { devWarn } from '../../utils/log';
 import React, { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TextInput } from '../../components/TextInput';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, ChevronLeft } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';

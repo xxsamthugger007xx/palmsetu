@@ -1,5 +1,6 @@
 import React from 'react';
-import { Platform, Switch, TextInput, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
+import { TextInput } from '../../components/TextInput';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Bell, BellOff, ChevronLeft, RefreshCw } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';

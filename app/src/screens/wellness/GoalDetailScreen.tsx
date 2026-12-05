@@ -1,6 +1,7 @@
 import { tr } from '../../utils/tr';
 import React from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { TextInput } from '../../components/TextInput';
 import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CheckCircle2, Trash2, RefreshCw, Target, Pencil } from 'lucide-react-native';

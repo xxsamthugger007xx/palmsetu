@@ -34,7 +34,7 @@ export function PlanCards({ plans, selected, onSelect }: Props) {
             <View style={[styles.planCard, best && styles.planCardBest, isSelected && styles.planCardSelected]}>
               {plan.badge && (
                 <View style={[styles.planBadge, best ? styles.badgeGold : styles.badgeLavender]}>
-                  <Text variant="caption" weight="semibold" style={{ color: tarotColor.midnight, fontSize: 10 }}>
+                  <Text variant="caption" weight="semibold" style={{ color: tarotColor.midnight, fontSize: 11 }}>
                     {best ? t('paywall.badge.bestValue') : t('paywall.badge.popular')}
                   </Text>
                 </View>

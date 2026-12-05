@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Share, StyleSheet, TextInput, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
+import { TextInput } from '../../components/TextInput';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft, Bookmark, Share2, Trash2, Info, Check, Square } from 'lucide-react-native';

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { TextInput } from '../../components/TextInput';
 import { useTranslation } from 'react-i18next';
 import { Search, Check, Globe } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';

@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { FlatList, Modal, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, Modal, StyleSheet, View } from 'react-native';
+import { TextInput } from '../../components/TextInput';
 import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Diamond, Grid3x3, CircleDot, Crown, MapPin, Search, X, Check, UserCog, ChevronLeft } from 'lucide-react-native';

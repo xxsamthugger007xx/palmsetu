@@ -80,5 +80,5 @@ const styles = StyleSheet.create({
     borderColor: color.border,
   },
   dotDone: { backgroundColor: color.accent, borderColor: color.accent },
-  dotLabel: { marginTop: 2, fontSize: 9 },
+  dotLabel: { marginTop: 2, fontSize: 11 },
 });

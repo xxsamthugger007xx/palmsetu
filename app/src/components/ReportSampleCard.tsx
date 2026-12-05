@@ -19,7 +19,7 @@ export function ReportSampleCard() {
     <View style={styles.wrap}>
       <View style={styles.tag}>
         <Crown size={11} color={tarotColor.midnight} strokeWidth={2.2} />
-        <Text variant="caption" weight="semibold" style={{ color: tarotColor.midnight, marginLeft: 4, fontSize: 10 }}>{t('paywall.sample.tag')}</Text>
+        <Text variant="caption" weight="semibold" style={{ color: tarotColor.midnight, marginLeft: 4, fontSize: 11 }}>{t('paywall.sample.tag')}</Text>
       </View>
       <Text variant="title" weight="semibold" style={{ marginTop: spacing.sm }}>{t('paywall.sample.title')}</Text>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs }}>{t('paywall.sample.opening')}</Text>

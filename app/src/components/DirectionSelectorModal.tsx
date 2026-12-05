@@ -92,7 +92,7 @@ export function DirectionSelectorModal({
                       <Text variant="bodySm" weight={selected ? 'semibold' : 'regular'} style={{ color: selected ? accent : color.textPrimary }}>
                         {d === 'C' ? 'Centre' : d}
                       </Text>
-                      <Text variant="caption" tone="muted" style={{ marginTop: 2, fontSize: 10 }}>
+                      <Text variant="caption" tone="muted" style={{ marginTop: 2, fontSize: 11 }}>
                         {DIRECTION_LABELS[d]}
                       </Text>
                     </Pressable>

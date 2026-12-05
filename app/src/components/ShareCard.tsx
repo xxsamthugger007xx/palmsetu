@@ -58,5 +58,5 @@ const styles = StyleSheet.create({
   body: { marginTop: 10, color: 'rgba(233,233,237,0.78)', fontSize: 13.5, lineHeight: 19, textAlign: 'center', fontFamily: typography.fontFamily.regular },
   footer: { position: 'absolute', bottom: 26, alignItems: 'center' },
   brand: { color: color.gold, letterSpacing: 4, fontSize: 12, fontFamily: typography.fontFamily.semibold },
-  tagline: { marginTop: 3, color: 'rgba(233,233,237,0.55)', fontSize: 10.5, fontFamily: typography.fontFamily.regular },
+  tagline: { marginTop: 3, color: 'rgba(233,233,237,0.55)', fontSize: 11, fontFamily: typography.fontFamily.regular },
 });

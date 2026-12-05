@@ -1,5 +1,6 @@
 import React from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { TextInput } from '../../components/TextInput';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft, Target, Plus, RefreshCw, CheckCircle2 } from 'lucide-react-native';
