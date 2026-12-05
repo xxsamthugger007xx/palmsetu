@@ -1318,7 +1318,7 @@
       },
       "assistant": {
         "label": "KI-Astrologen-Chat",
-        "free": "Basisantworten",
+        "free": "1 Gratisfrage",
         "premium": "Inklusive KI-Fragen"
       },
       "companion": {
@@ -1406,7 +1406,6 @@
     "premiumAction": "Premium ansehen",
     "freeLeft": "Kostenlose KI-Antworten übrig diesen Monat: {{n}}",
     "freeNone": "Kostenlose KI-Antworten für diesen Monat aufgebraucht. Basisantworten funktionieren weiterhin.",
-    "subtitle": "Frag nach deinen Deutungen oder allem anderen",
     "freeQuestionAvailable": "1 Free Question",
     "questionsLeft": "{{count}} Question left",
     "noQuestionsLeft": "No questions left",

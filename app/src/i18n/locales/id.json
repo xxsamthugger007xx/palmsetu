@@ -1313,7 +1313,7 @@
       },
       "assistant": {
         "label": "Chat Astrolog AI",
-        "free": "Jawaban dasar",
+        "free": "1 pertanyaan gratis",
         "premium": "Termasuk pertanyaan AI"
       },
       "companion": {
@@ -1401,7 +1401,6 @@
     "premiumAction": "Lihat Premium",
     "freeLeft": "Sisa jawaban AI gratis bulan ini: {{n}}",
     "freeNone": "Jawaban AI gratis bulan ini habis. Jawaban dasar masih tersedia.",
-    "subtitle": "Tanyakan tentang bacaan Anda, atau apa saja",
     "freeQuestionAvailable": "1 Free Question",
     "questionsLeft": "{{count}} Question left",
     "noQuestionsLeft": "No questions left",

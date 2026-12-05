@@ -78,7 +78,10 @@ const aiLimiter = rateLimit({ name: 'ai', windowMs: 60_000, max: 30 });
 for (const prefix of ['/palm', '/companion', '/wellness', '/tarot', '/astrology', '/gemstone', '/vastu', '/soulmate', '/assistant', '/matching']) {
   // Reads (GET) are cheap and the app fires many in parallel on screen load, so only
   // writes/AI generations (POST/PUT/PATCH/DELETE) count toward this cap.
-  app.use(prefix, (req, res, next) => (req.method === 'GET' || req.method === 'HEAD' ? next() : aiLimiter(req, res, (e?: any) => (e ? next(e) : enforceAiBudget(req, res, next)))));
+  // The chat is not refused at the spending cap: the AI call itself is (ai/usageTracking), and the answer then comes
+  // from the built-in knowledge.
+  const budgetGate = prefix === '/assistant' ? (_req: unknown, _res: unknown, next: () => void) => next() : enforceAiBudget;
+  app.use(prefix, (req, res, next) => (req.method === 'GET' || req.method === 'HEAD' ? next() : aiLimiter(req, res, (e?: any) => (e ? next(e) : budgetGate(req, res, next)))));
 }
 
 // Provider selection. AI_TEXT_PROVIDER=anthropic|gemini forces a choice (falls back to the mock provider

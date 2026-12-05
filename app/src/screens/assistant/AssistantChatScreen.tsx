@@ -8,7 +8,6 @@ import { RootStackParamList } from '../../navigation/types';
 import { Send, Sparkles, Copy, RotateCcw, ChevronDown, History, X } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Text } from '../../components/Text';
-import { AssistantAvatar } from '../../components/AssistantAvatar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Card } from '../../components/Card';
 import { IconButton } from '../../components/Button';
@@ -121,7 +120,6 @@ function Bubble({ item, onCopy, onRetry }: { item: ChatItem; onCopy: (t: string)
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', alignSelf: 'flex-start', maxWidth: '88%', marginBottom: spacing.md }}>
-      <View style={{ marginRight: spacing.xs, marginBottom: 2 }}><AssistantAvatar size={28} /></View>
       <View style={{ flexShrink: 1 }}>
         {paragraphs.map((p, i) => (
           <View key={i} style={{ marginBottom: i < paragraphs.length - 1 ? spacing.xs : 0 }}>
@@ -276,8 +274,9 @@ export function AssistantChatScreen() {
     questionsApi.getBalance().then(setQuestionBalance).catch(() => {});
   }, []);
 
-  // Chat is never blocked: without AI questions to spend, answers come from the built-in knowledge.
-  const hasAiQuestions = !!questionBalance && (!!questionBalance.subscriptionPeriodEnd || questionBalance.purchasedBalance > 0);
+  const hasQuestionsLeft = !questionBalance || questionBalance.freeQuestionAvailable || questionBalance.subscriptionRemaining > 0 || questionBalance.purchasedBalance > 0;
+  // Packs are not sold inside the Android app, so there the way to more questions is the Premium screen.
+  const getMoreQuestions = () => { if (SELLS_PAID_EXTRAS) setBuySheetVisible(true); else navigation.navigate('Paywall'); };
 
   useEffect(() => {
     // Abort any in-flight stream on unmount so it never writes into a
@@ -323,6 +322,11 @@ export function AssistantChatScreen() {
   const send = useCallback((text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
+    if (!hasQuestionsLeft) { // nothing to spend: keep what they typed and offer more
+      setInput(trimmed);
+      getMoreQuestions();
+      return;
+    }
 
     // Zero questions left: never call the AI, open the purchase sheet
     // instead and keep the typed question safe to auto-resend after payment.
@@ -388,7 +392,7 @@ export function AssistantChatScreen() {
           setInput(trimmed);
           pendingQuestionRef.current = trimmed;
           questionsApi.getBalance().then(setQuestionBalance).catch(() => {});
-          setBuySheetVisible(true);
+          getMoreQuestions();
           return;
         }
         // Premium monthly AI allowance used up: show the server's explanation, no retry (retrying can't help).
@@ -401,7 +405,7 @@ export function AssistantChatScreen() {
         });
       },
     }, idempotencyKey);
-  }, [conversationId, screenContext]);
+  }, [conversationId, screenContext, hasQuestionsLeft]);
 
   const handlePurchased = useCallback((balance: QuestionBalance) => {
     setQuestionBalance(balance);
@@ -462,20 +466,16 @@ export function AssistantChatScreen() {
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
-            <View>
-              <AssistantAvatar size={36} />
-              <View style={styles.onlineDot} />
-            </View>
-            <View style={{ marginLeft: spacing.sm, flexShrink: 1 }}>
+            <View style={{ flexShrink: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text variant="body" weight="semibold" numberOfLines={1}>
                   {profile?.name ? t('ui.AssistantChatScreen.readingFor', { name: profile.name }) : t('ui.AssistantChatScreen.aiAstrologer')}
                 </Text>
                 <ChevronDown size={14} color={color.textMuted} style={{ marginLeft: 4 }} />
               </View>
-              <Text variant="caption" tone="muted" numberOfLines={1}>
-                {screenContext && CONTEXT_LABELS[screenContext] ? CONTEXT_LABELS[screenContext] : t('assistant.subtitle')}
-              </Text>
+              {screenContext && CONTEXT_LABELS[screenContext] ? (
+                <Text variant="caption" tone="muted" numberOfLines={1}>{CONTEXT_LABELS[screenContext]}</Text>
+              ) : null}
             </View>
           </View>
           <View style={{ flexDirection: 'row' }}>
@@ -486,15 +486,7 @@ export function AssistantChatScreen() {
 
         {messages.length === 0 ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: spacing.xl }}>
-            <LinearGradient
-              colors={[color.primary, color.secondary]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.welcomeOrb}
-            >
-              <Sparkles size={28} color={color.onPrimary} />
-            </LinearGradient>
-            <Text variant="title" weight="semibold" style={{ marginTop: spacing.md, textAlign: 'center' }}>
+            <Text variant="title" weight="semibold" style={{ textAlign: 'center' }}>
               {profile?.name ? t('ui.AssistantChatScreen.welcomeName', { name: profile.name }) : t('ui.AssistantChatScreen.welcome')}
             </Text>
             <Text variant="bodySm" tone="secondary" style={{ marginTop: 2, textAlign: 'center' }}>
@@ -549,16 +541,25 @@ export function AssistantChatScreen() {
           </>
         )}
 
-        {SELLS_PAID_EXTRAS && questionBalance && !hasAiQuestions && (
-          <Pressable accessibilityRole="button"
-            onPress={() => setBuySheetVisible(true)}
-            style={{ alignSelf: 'flex-end', marginBottom: spacing.sm, borderWidth: 1, borderColor: color.accentBorder, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 14 }}
+        {questionBalance && questionBalance.freeQuestionAvailable && (
+          <View
+            style={{
+              flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+              marginBottom: spacing.sm, paddingVertical: 8, paddingHorizontal: spacing.md,
+              backgroundColor: color.surface, borderRadius: radius.pill, borderWidth: 1, borderColor: color.border,
+            }}
           >
-            <Text variant="caption" weight="semibold" style={{ color: color.highlight }}>{t('assistant.buyQuestions')}</Text>
-          </Pressable>
+            <Text variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>{t('assistant.freeQuestionAvailable')}</Text>
+            <Pressable accessibilityRole="button"
+              onPress={getMoreQuestions}
+              style={{ borderWidth: 1, borderColor: color.accentBorder, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 14, marginLeft: spacing.sm }}
+            >
+              <Text variant="caption" weight="semibold" style={{ color: color.highlight }}>{SELLS_PAID_EXTRAS ? t('assistant.buyQuestions') : t('common.upgrade')}</Text>
+            </Pressable>
+          </View>
         )}
 
-        {questionBalance && hasAiQuestions && (
+        {questionBalance && !questionBalance.freeQuestionAvailable && (
           <View style={styles.balanceCard}>
             <View style={{ flex: 1 }}>
               {questionBalance.subscriptionPeriodEnd && (
@@ -575,12 +576,12 @@ export function AssistantChatScreen() {
                 </Text>
               )}
             </View>
-            {SELLS_PAID_EXTRAS && (<Pressable accessibilityRole="button"
-              onPress={() => setBuySheetVisible(true)}
+            <Pressable accessibilityRole="button"
+              onPress={getMoreQuestions}
               style={{ backgroundColor: 'transparent', borderWidth: 1, borderColor: color.accentBorder, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 14, marginLeft: spacing.sm }}
             >
-              <Text variant="caption" weight="semibold" style={{ color: color.highlight }}>{t('assistant.buyQuestions')}</Text>
-            </Pressable>)}
+              <Text variant="caption" weight="semibold" style={{ color: color.highlight }}>{SELLS_PAID_EXTRAS ? t('assistant.buyQuestions') : t('common.upgrade')}</Text>
+            </Pressable>
           </View>
         )}
 
@@ -624,24 +625,6 @@ export function AssistantChatScreen() {
 }
 
 const styles = StyleSheet.create({
-  onlineDot: {
-    position: 'absolute',
-    right: -1,
-    bottom: -1,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: color.success,
-    borderWidth: 1.5,
-    borderColor: color.bg,
-  },
-  welcomeOrb: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   balanceCard: {
     flexDirection: 'row',
     alignItems: 'center',

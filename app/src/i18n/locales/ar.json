@@ -1338,7 +1338,7 @@
       },
       "assistant": {
         "label": "دردشة المنجم بالذكاء الاصطناعي",
-        "free": "إجابات أساسية",
+        "free": "سؤال مجاني واحد",
         "premium": "تشمل أسئلة AI"
       },
       "companion": {
@@ -1426,7 +1426,6 @@
     "premiumAction": "عرض Premium",
     "freeLeft": "إجابات الذكاء الاصطناعي المجانية المتبقية هذا الشهر: {{n}}",
     "freeNone": "انتهت إجابات الذكاء الاصطناعي المجانية لهذا الشهر. لا تزال الإجابات الأساسية متاحة.",
-    "subtitle": "اسأل عن قراءاتك أو أي شيء آخر",
     "freeQuestionAvailable": "1 Free Question",
     "questionsLeft": "{{count}} Question left",
     "noQuestionsLeft": "No questions left",

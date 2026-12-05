@@ -1313,7 +1313,7 @@
       },
       "assistant": {
         "label": "AI 占星师聊天",
-        "free": "基础回答",
+        "free": "1 次免费提问",
         "premium": "含 AI 提问"
       },
       "companion": {
@@ -1401,7 +1401,6 @@
     "premiumAction": "查看高级版",
     "freeLeft": "本月剩余免费 AI 回答：{{n}}",
     "freeNone": "本月的免费 AI 回答已用完，基础回答仍可使用。",
-    "subtitle": "可以问你的解读，或任何问题",
     "freeQuestionAvailable": "1 Free Question",
     "questionsLeft": "{{count}} Question left",
     "noQuestionsLeft": "No questions left",

@@ -132,18 +132,20 @@ function ownedConversationOr404(res: Response, userId: string, id: string): Assi
 }
 
 type ChatOptions = { aiEnabled?: boolean; fastOnly?: boolean; noAiNote?: string };
-type QuestionCharge = { reservation: { transactionId: string } | null; duplicate: boolean };
+type QuestionCharge = {
+  reservation: { transactionId: string; source: 'free' | 'subscription' | 'purchased' } | null;
+  refusal: 'DUPLICATE_REQUEST' | 'PAYMENT_REQUIRED' | null;
+};
 
 /**
- * Takes one AI question from the wallet when the person has one to spend. Chat is never blocked: with nothing to spend
- * (the normal free case) the reply is built without AI and costs nothing. Free accounts spend only packs they bought.
+ * Every question is counted: the one free question an account ever gets, then the subscription's allowance, then bought
+ * packs. With none left the chat asks the person to buy more.
  */
 function chargeForQuestion(userId: string, idempotencyKey: string | null): QuestionCharge {
   recoverAbandonedReservations(userId);
-  const premium = getUserTier(userId) === 'premium';
-  const reserved = reserveQuestion(userId, idempotencyKey, { skipFree: !premium });
-  if (reserved.ok) return { reservation: { transactionId: reserved.transactionId! }, duplicate: false };
-  return { reservation: null, duplicate: reserved.code === 'DUPLICATE_REQUEST' };
+  const reserved = reserveQuestion(userId, idempotencyKey);
+  if (reserved.ok) return { reservation: { transactionId: reserved.transactionId!, source: reserved.source! }, refusal: null };
+  return { reservation: null, refusal: reserved.code ?? 'PAYMENT_REQUIRED' };
 }
 
 /**
@@ -151,12 +153,10 @@ function chargeForQuestion(userId: string, idempotencyKey: string | null): Quest
  * small monthly spend ceiling; past either limit the assistant falls back to answers built without AI.
  */
 function chatPlan(req: Request, userId: string, charge?: QuestionCharge) {
-  const paid = { countKey: null as string | null, ipKey: null as string | null };
-  // A question they are entitled to (Premium allowance or a bought pack) is answered by the AI.
-  if (charge?.reservation) return { free: false, options: { aiEnabled: true } as ChatOptions, ...paid };
-  if (getUserTier(userId) === 'premium') {
-    // Out of AI questions: still answer, from the built-in knowledge, and say so.
-    return { free: false, options: { aiEnabled: false, noAiNote: '\n\nYour AI questions for this period are used up, so this is a standard answer.' } as ChatOptions, ...paid };
+  // Bought and subscription questions are answered by the AI, and so is anything a Premium member asks. A free
+  // account's one free question uses the built-in knowledge (no AI cost), unless an AI allowance is switched on.
+  if (charge?.reservation && (getUserTier(userId) === 'premium' || charge.reservation.source !== 'free')) {
+    return { free: false, options: { aiEnabled: true } as ChatOptions, countKey: null as string | null, ipKey: null as string | null };
   }
   const limits = freeChatLimits();
   const localDate = requestLocalDate(req);
@@ -198,6 +198,34 @@ function recordFreeChat(plan: ReturnType<typeof chatPlan>, userId: string, resul
   if (plan.ipKey) {
     const ip = assistantFreeChatByKey.get(plan.ipKey);
     assistantFreeChatByKey.set(plan.ipKey, { userId: plan.ipKey, localDate, count: (ip?.count ?? 0) + 1 });
+  }
+}
+
+/**
+ * The chat never ends in an error: if the AI fails (outage, timeout, spending cap), the same question is answered from
+ * the built-in knowledge instead. An answered question is counted either way.
+ */
+async function answerAlways(
+  args: Parameters<typeof buildAssistantReply>,
+): Promise<AssistantReplyResult> {
+  const options = args[8] ?? {};
+  try {
+    const result = await buildAssistantReply(...args);
+    if (result.success || options.aiEnabled === false) return result;
+  } catch (err) {
+    console.warn('[assistant] reply failed, using built-in answer:', (err as Error).message);
+  }
+  const [userId, message, history, aiProvider, config, screenContext] = args;
+  try {
+    const backup = await buildAssistantReply(userId, message, history, aiProvider, config, screenContext, undefined, undefined, { aiEnabled: false, noAiNote: '' });
+    return backup;
+  } catch (err) {
+    console.warn('[assistant] built-in answer failed too:', (err as Error).message);
+    return {
+      reply: 'I couldn\'t work that one out. Try asking about your day, a life event, your chart or a tarot card.',
+      detectedFeature: null, premiumCard: null, suggestedFollowUps: [], mode: null,
+      estimatedInputTokens: 0, estimatedOutputTokens: 0, success: false, timings: { totalMs: 0 },
+    };
   }
 }
 
@@ -262,8 +290,11 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
     const { message, screenContext } = parsed.data;
 
     const charge = chargeForQuestion(userId, parsed.data.idempotencyKey ?? null);
-    if (charge.duplicate) {
+    if (charge.refusal === 'DUPLICATE_REQUEST') {
       return res.status(409).json({ error: 'This question has already been submitted.', code: 'DUPLICATE_REQUEST' });
+    }
+    if (charge.refusal) {
+      return res.status(402).json({ error: 'You have no questions left. Buy a question pack to keep chatting.', code: 'PAYMENT_REQUIRED', balance: balanceFor(userId) });
     }
     const { reservation } = charge;
 
@@ -276,16 +307,7 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
 
     const start = Date.now();
     const plan = chatPlan(req, userId, charge);
-    let result: AssistantReplyResult;
-    try {
-      result = await buildAssistantReply(userId, message, conversation.messages, aiProvider, assistantConfig, screenContext ?? undefined, undefined, undefined, plan.options);
-    } catch {
-      result = {
-        reply: 'Something went wrong generating a response - please try again.',
-        detectedFeature: null, premiumCard: null, suggestedFollowUps: [], mode: null,
-        estimatedInputTokens: 0, estimatedOutputTokens: 0, success: false, timings: { totalMs: 0 },
-      };
-    }
+    const result = await answerAlways([userId, message, conversation.messages, aiProvider, assistantConfig, screenContext ?? undefined, undefined, undefined, plan.options]);
     const latencyMs = Date.now() - start;
     recordFreeChat(plan, userId, result);
     persistReply(conversation, userId, result, latencyMs);
@@ -330,8 +352,11 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
     const { message, screenContext } = parsed.data;
 
     const charge = chargeForQuestion(userId, parsed.data.idempotencyKey ?? null);
-    if (charge.duplicate) {
+    if (charge.refusal === 'DUPLICATE_REQUEST') {
       return res.status(409).json({ error: 'This question has already been submitted.', code: 'DUPLICATE_REQUEST' });
+    }
+    if (charge.refusal) {
+      return res.status(402).json({ error: 'You have no questions left. Buy a question pack to keep chatting.', code: 'PAYMENT_REQUIRED', balance: balanceFor(userId) });
     }
     const { reservation } = charge;
 
@@ -358,18 +383,7 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
 
     const start = Date.now();
     const plan = chatPlan(req, userId, charge);
-    let result: AssistantReplyResult;
-    try {
-      result = await buildAssistantReply(
-        userId, message, conversation.messages, aiProvider, assistantConfig,
-        screenContext ?? undefined, onStage, onChunk,
-        plan.options,
-      );
-    } catch (err: any) {
-      if (reservation) releaseReservation(userId, reservation.transactionId);
-      writeLine({ type: 'error', message: 'Something went wrong generating a response - please try again.' });
-      return res.end();
-    }
+    const result = await answerAlways([userId, message, conversation.messages, aiProvider, assistantConfig, screenContext ?? undefined, onStage, onChunk, plan.options]);
     const latencyMs = Date.now() - start;
     recordFreeChat(plan, userId, result);
     persistReply(conversation, userId, result, latencyMs);

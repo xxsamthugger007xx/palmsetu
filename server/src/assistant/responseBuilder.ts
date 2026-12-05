@@ -16,6 +16,7 @@ import { evaluateEntitlement, PremiumCard } from './entitlementCheck';
 import { containsCrisisLanguage, CRISIS_RESPONSE } from '../ai/crisisDetection';
 import { classifyMode, generationOptionsForMode, AssistantMode } from './modeClassifier';
 import { answerWithoutAi } from './offlineKnowledge';
+import { chartAnswer, normalizeQuestion } from './chartAnswers';
 import { retrieveRelevantMemories, extractAndStoreFacts } from '../memory/memoryService';
 import { describeChoghadiyaForPrompt, localCalendarDay } from '../astrology/choghadiya';
 import { describePanchangTimingsForPrompt, computeShubhMuhuratWindows } from '../astrology/panchang';
@@ -512,6 +513,19 @@ export async function buildAssistantReply(
     };
   }
 
+  if (!aiEnabled) {
+    message = normalizeQuestion(message);
+    const direct = chartAnswer(message, retrieveUserDataForFeature('astrology', userId).astrology.profile);
+    if (direct) {
+      const reply = direct + (options.noAiNote ?? '');
+      return {
+        reply, detectedFeature: null, premiumCard: null, suggestedFollowUps: ['When will I get a job?', 'How will my day go today?'],
+        estimatedInputTokens: estimateTokens(message), estimatedOutputTokens: estimateTokens(reply),
+        success: true, mode: null, timings: { totalMs: Date.now() - t0 },
+      };
+    }
+  }
+
   const notImplemented = mentionsUnimplementedFeature(message);
   if (notImplemented) {
     const reply = `Palm Setu doesn't have a ${notImplemented} feature yet, so this isn't something I can look up for you - it isn't a premium limitation, it simply hasn't been built.`;
@@ -809,6 +823,7 @@ export async function buildAssistantReply(
       reply = await aiProvider.complete(smallTalkMessages, smallTalkGenOptions);
       if (!reply.trim()) reply = fallbackReply;
     } catch {
+      success = isAiDisabled(aiProvider); // a real AI failure must not count as an answered (charged) question
       reply = isAiDisabled(aiProvider)
         ? answerWithoutAi(message, {
             moonSign: astroProfile ? (astroProfile.natal.moonSignSidereal ?? astroProfile.natal.moonSignTropical) : null,

@@ -151,7 +151,34 @@ function dayAnswer(c: OfflineContext, msg: string): string {
   return `${verdict}${d.bestTime ? ` Best time: ${d.bestTime}.` : ''}\n\n${tips}${t ? ` Watch for ${t.caution}.` : ''}\n\nThis is guidance from your birth chart and the day's Moon, not a certainty.`;
 }
 
+const PERIOD_THEMES: Record<string, string> = {
+  Sun: 'confidence, recognition and taking the lead', Moon: 'feelings, home and caring for yourself', Mars: 'energy, courage and finishing hard things',
+  Mercury: 'talking, learning, deals and planning', Jupiter: 'growth, good advice and money sense', Venus: 'relationships, comfort and creativity',
+  Saturn: 'discipline, patience and long-term work', Rahu: 'ambition, change and unfamiliar ground', Ketu: 'letting go, reflection and tidying up loose ends',
+};
+
+function periodAnswer(c: OfflineContext, msg: string): string {
+  const timeline = c.timeline!;
+  const year = msg.match(/20\d\d/)?.[0];
+  const all = [timeline.currentPratyantardasha, ...timeline.upcomingPratyantardashas, ...timeline.upcomingAntardashas];
+  const inYear = year ? all.filter((w) => w.startDate.slice(0, 4) <= year && w.endDate.slice(0, 4) >= year).slice(0, 3) : [all[0]];
+  const list = (inYear.length ? inYear : [timeline.currentAntardasha])
+    .map((w) => `${monthYear(w.startDate)} to ${monthYear(w.endDate)} (${w.lord} period): ${PERIOD_THEMES[w.lord] ?? 'steady progress'}.`).join('\n');
+  const when = year ? `${year}` : /year/.test(msg) ? 'This year' : /month/.test(msg) ? 'This month' : 'Right now';
+  return `${when}, from your planetary periods:\n${list}\n\nPut your effort where the theme is. This is a traditional indication, not a guarantee.`;
+}
+
 const TOPICS: Topic[] = [
+  {
+    id: 'cheating',
+    test: /\bcheat(ing|ed)?\b|\baffair\b|\bloyal\b|\bfaithful\b/,
+    answer: () => ['No chart can tell whether someone is being unfaithful, and I won\'t guess about a real person. If something feels off, choose a calm moment, say what you have noticed and ask openly. How you feel matters either way.'],
+  },
+  {
+    id: 'lottery',
+    test: /lottery|jackpot|gambl|betting|satta|casino/,
+    answer: () => ['No astrology can pick winning numbers or promise a win, and betting money you need is risky. If money is the worry, ask me "When will I be rich?" and I\'ll show your supportive periods for steady earning.'],
+  },
   // Checked FIRST: questions about a day, a date or a life event must not be swallowed by a domain keyword they
   // also contain ("how many kids" is not family-conflict advice).
   {
@@ -170,6 +197,26 @@ const TOPICS: Topic[] = [
     id: 'timing',
     test: /\bwhen (will|would|do|does|can|is|should)\b|\bwill i\b|\bwill my\b|\bhow soon\b|\bhow long (until|before)\b|\bhow many (kids|children|sons|daughters)\b/,
     answer: (c, msg) => (c.timeline ? [timingAnswer(c, msg)] : []),
+  },
+  {
+    id: 'nudge', // "ok", "hmm", "??", or keyboard noise
+    test: /^\s*(ok(ay)?|k|hm+|yes|yeah|yup|no|nope|sure|fine|cool|what|why|and|then)?[\s?!.]*$|^[^aeiou\s\d]{5,}$|^(asdf|qwer|zxcv)\w*$/,
+    answer: () => ['I\'m listening. Ask me something like "How will my day go today?", "When will I get a job?" or "What is my moon sign?".'],
+  },
+  {
+    id: 'vet',
+    test: /\b(dog|cat|pet|puppy|kitten)\b.*\b(sick|ill|hurt|vomit|not eating|injur)|\b(sick|ill|hurt) (dog|cat|pet)\b/,
+    answer: () => ['I\'m sorry your pet is unwell. Please contact a vet soon, especially if it is not eating, vomiting repeatedly or struggling to breathe.'],
+  },
+  {
+    id: 'draw',
+    test: /(draw|pull|pick) (a |me a )?(tarot )?card|tarot reading for me/,
+    answer: () => ['Open Discover, then Tarot, and tap "Reveal my card" for your free daily card. I can then explain what it means.'],
+  },
+  {
+    id: 'period',
+    test: /\b(this|next|coming) (week|month|year)\b|\bhow (is|will) (my )?(week|month|year)\b|\b20\d\d\b.*\b(be|for me|go)\b|\bhow will 20\d\d\b/,
+    answer: (c, msg) => (c.timeline ? [periodAnswer(c, msg)] : []),
   },
   {
     id: 'greeting',

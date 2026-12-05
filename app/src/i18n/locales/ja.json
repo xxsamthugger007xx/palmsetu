@@ -1313,7 +1313,7 @@
       },
       "assistant": {
         "label": "AI占星術師チャット",
-        "free": "基本の回答",
+        "free": "無料の質問1件",
         "premium": "AI質問付き"
       },
       "companion": {
@@ -1401,7 +1401,6 @@
     "premiumAction": "プレミアムを見る",
     "freeLeft": "今月の無料AI回答の残り：{{n}}",
     "freeNone": "今月の無料AI回答は使い切りました。基本の回答は引き続きご利用いただけます。",
-    "subtitle": "リーディングのこと、何でも聞いてください",
     "freeQuestionAvailable": "1 Free Question",
     "questionsLeft": "{{count}} Question left",
     "noQuestionsLeft": "No questions left",

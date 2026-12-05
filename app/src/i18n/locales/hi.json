@@ -1318,7 +1318,7 @@
       },
       "assistant": {
         "label": "AI ज्योतिषी चैट",
-        "free": "सामान्य उत्तर",
+        "free": "1 मुफ़्त प्रश्न",
         "premium": "AI प्रश्न शामिल"
       },
       "companion": {
@@ -1406,7 +1406,6 @@
     "premiumAction": "प्रीमियम देखें",
     "freeLeft": "इस महीने के बचे मुफ़्त AI उत्तर: {{n}}",
     "freeNone": "इस महीने के मुफ़्त AI उत्तर समाप्त हो गए। सामान्य उत्तर अभी भी उपलब्ध हैं।",
-    "subtitle": "अपनी रीडिंग के बारे में या कुछ भी पूछें",
     "freeQuestionAvailable": "1 Free Question",
     "questionsLeft": "{{count}} Question left",
     "noQuestionsLeft": "No questions left",

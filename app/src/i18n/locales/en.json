@@ -1318,7 +1318,7 @@
       },
       "assistant": {
         "label": "AI Astrologer chat",
-        "free": "Basic answers",
+        "free": "1 free question",
         "premium": "AI questions included"
       },
       "companion": {
@@ -1406,7 +1406,6 @@
     "premiumAction": "See Premium",
     "freeLeft": "Free AI answers left this month: {{n}}",
     "freeNone": "Free AI answers used up for this month. Basic answers still work.",
-    "subtitle": "Ask about your readings, or anything else",
     "freeQuestionAvailable": "1 Free Question",
     "questionsLeft": "{{count}} Question left",
     "noQuestionsLeft": "No questions left",

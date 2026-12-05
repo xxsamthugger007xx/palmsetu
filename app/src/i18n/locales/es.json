@@ -1318,7 +1318,7 @@
       },
       "assistant": {
         "label": "Chat con el Astrólogo IA",
-        "free": "Respuestas básicas",
+        "free": "1 pregunta gratis",
         "premium": "Incluye preguntas IA"
       },
       "companion": {
@@ -1406,7 +1406,6 @@
     "premiumAction": "Ver Premium",
     "freeLeft": "Respuestas de IA gratis restantes este mes: {{n}}",
     "freeNone": "Has usado las respuestas de IA gratis de este mes. Las respuestas básicas siguen disponibles.",
-    "subtitle": "Pregunta sobre tus lecturas o cualquier cosa",
     "freeQuestionAvailable": "1 Free Question",
     "questionsLeft": "{{count}} Question left",
     "noQuestionsLeft": "No questions left",
