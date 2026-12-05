@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import React, { ComponentRef, RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, LayoutChangeEvent, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,6 +7,7 @@ import { Home, ScanLine, Compass, Leaf, User, LucideIcon } from 'lucide-react-na
 import { Text } from './Text';
 import { color, radius, spacing } from '../theme/tokens';
 import { MainTabParamList } from '../navigation/types';
+import { tap, tick } from '../services/haptics';
 
 const TAB_ICON: Record<keyof MainTabParamList, LucideIcon> = {
   Home: Home,
@@ -16,185 +17,223 @@ const TAB_ICON: Record<keyof MainTabParamList, LucideIcon> = {
   Profile: User,
 };
 
-/** A tab's icon+label - purely the content. The active-state capsule
- * itself is a single element that SLIDES between tabs (see `Indicator`
- * below), not something each icon owns and fades in/out independently. */
-function NavLabel({ focused, label, Icon }: { focused: boolean; label: string; Icon: LucideIcon }) {
+/** A tab's icon+label. `lit` is the tab under the capsule (or under the finger while sliding): it grows and lifts. */
+function NavLabel({ lit, label, Icon }: { lit: boolean; label: string; Icon: LucideIcon }) {
+  const [pop] = useState(() => new Animated.Value(lit ? 1 : 0));
+  useEffect(() => {
+    Animated.spring(pop, { toValue: lit ? 1 : 0, speed: 24, bounciness: 12, useNativeDriver: true }).start();
+  }, [lit, pop]);
   return (
-    <View style={styles.labelColumn}>
-      <Icon size={18} color={focused ? color.onPrimary : color.textMuted} strokeWidth={focused ? 2.25 : 1.75} />
+    <Animated.View
+      style={[styles.labelColumn, {
+        transform: [
+          { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [0, -1] }) },
+          { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) },
+        ],
+      }]}
+    >
+      <Icon size={18} color={lit ? color.onPrimary : color.textSecondary} strokeWidth={lit ? 2.25 : 1.75} />
       {/* Five tabs share a phone's width: one line each, never wrapping out of the bar. */}
       <Text
         variant="caption"
-        weight={focused ? 'semibold' : 'regular'}
+        weight={lit ? 'semibold' : 'regular'}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.85}
         maxFontSizeMultiplier={1.15}
-        style={{ color: focused ? color.onPrimary : color.textMuted, marginTop: 2, fontSize: 11, lineHeight: 15 }}
+        style={{ color: lit ? color.onPrimary : color.textSecondary, marginTop: 2, fontSize: 11, lineHeight: 15 }}
       >
         {label}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 
 type TabLayout = { x: number; width: number };
 
+/** How far a finger must travel sideways before a press becomes a slide (so ordinary taps stay taps). */
+const SLIDE_SLOP = 6;
+
+type Props = BottomTabBarProps & {
+  /** The current screen's BlurTargetView: Android can only blur what it is explicitly pointed at. */
+  blurTarget?: RefObject<ComponentRef<typeof View> | null>;
+};
+
 /**
- * The one floating capsule highlight, slid (translateX) and resized
- * (width) to whichever tab is currently active - the actual fix for "it
- * should float when I slide to other tabs": previously each tab rendered
- * its OWN capsule that independently faded in/out in place, which reads
- * as a highlight appearing/disappearing rather than one continuous shape
- * gliding across the bar. Also lifts slightly (translateY) while moving,
- * matching the reference's "floats up" look.
+ * Palm Setu's floating glass-capsule bottom bar. One highlight capsule glides between tabs; press and slide
+ * left or right and it follows your finger, ticking as it passes each tab, and opens the one you let go on.
+ *
+ * Rendered by the tab navigator outside every screen's ScrollView (RootNavigator's `tabBar`), so it never
+ * moves or re-mounts as content scrolls underneath.
  */
-function Indicator({ layout }: { layout: TabLayout | null }) {
-  const [translateX] = useState(() => new Animated.Value(0));
+export function BottomNavBar({ state, descriptors, navigation, insets, blurTarget }: Props) {
+  const [layouts, setLayouts] = useState<Record<string, TabLayout>>({});
+  const [hovered, setHovered] = useState<number | null>(null); // tab under the finger while sliding
+  const [x] = useState(() => new Animated.Value(0));
   const [width] = useState(() => new Animated.Value(0));
-  const [lift] = useState(() => new Animated.Value(0));
-  const hasPositioned = useRef(false);
+  const [grab] = useState(() => new Animated.Value(0)); // 1 while the capsule is being held
+  const positioned = useRef(false);
+  const capsuleRef = useRef<ComponentRef<typeof View>>(null);
+  const capsuleLeft = useRef(0);
+  const hoveredRef = useRef<number | null>(null);
+  const activeLayout = layouts[state.routes[state.index].key] ?? null;
+
+  // The gesture handlers are created once, so they read the latest props and measurements from here.
+  const latest = useRef({ state, navigation, layouts });
+  latest.current = { state, navigation, layouts };
+
+  // All three values are JS-driven: `width` cannot use the native driver and one view cannot mix drivers.
+  const glideTo = useCallback((layout: TabLayout) => {
+    Animated.parallel([
+      Animated.spring(x, { toValue: layout.x, speed: 16, bounciness: 9, useNativeDriver: false }),
+      Animated.spring(width, { toValue: layout.width, speed: 16, bounciness: 4, useNativeDriver: false }),
+    ]).start();
+  }, [x, width]);
 
   useEffect(() => {
-    if (!layout) return;
-    const firstPlacement = !hasPositioned.current;
-    hasPositioned.current = true;
-    if (firstPlacement) {
-      // Snap into place on the very first measurement (app launch) -
-      // nothing to slide FROM yet, so animating would just be a pointless
-      // grow-from-zero on mount.
-      translateX.setValue(layout.x);
-      width.setValue(layout.width);
+    if (!activeLayout) return;
+    if (!positioned.current) { // first measurement: nothing to slide from
+      positioned.current = true;
+      x.setValue(activeLayout.x);
+      width.setValue(activeLayout.width);
       return;
     }
-    // All three share useNativeDriver: false - `width` can never be
-    // native-driven (it isn't a transform), and RN requires every animated
-    // style property on the SAME view to use one consistent driver, not a
-    // mix. `translateX`/`translateY` lose native-driver smoothness here,
-    // but a mismatched driver crashes instead of just running non-native,
-    // so correctness wins over that last bit of performance.
-    //
-    // Explicit timing (not spring) - a fast-converging spring between two
-    // adjacent tabs can resolve in under ~80ms, which reads as a snap/jump
-    // rather than a visible glide. A fixed 260ms eased timing guarantees
-    // the bubble is always genuinely seen travelling across the distance,
-    // regardless of how close together the two tabs are.
-    Animated.parallel([
-      Animated.timing(translateX, { toValue: layout.x, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
-      Animated.timing(width, { toValue: layout.width, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
-      Animated.sequence([
-        Animated.timing(lift, { toValue: 1, duration: 130, easing: Easing.out(Easing.quad), useNativeDriver: false }),
-        Animated.timing(lift, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: false }),
-      ]),
-    ]).start();
-  }, [layout, translateX, width, lift]);
+    glideTo(activeLayout);
+  }, [activeLayout, glideTo, x, width]);
 
-  if (!layout) return null;
-  const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
+  const open = (index: number) => {
+    const { state: st, navigation: nav } = latest.current;
+    const route = st.routes[index];
+    const event = nav.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+    if (st.index !== index && !event.defaultPrevented) nav.navigate(route.name);
+  };
 
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.indicatorWrap, { width, transform: [{ translateX }, { translateY }] }]}
-    >
-      {/* Soft neon glow, contained within the capsule's own bounds (the
-       * BlurView parent clips anything beyond it anyway) - a faint, larger,
-       * blurred-looking halo sitting just behind the gradient fill, not a
-       * second independent background layer. */}
-      <View pointerEvents="none" style={styles.indicatorGlow} />
-      <LinearGradient
-        colors={[color.primary, color.primaryDeep]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.indicatorFill}
-      />
-    </Animated.View>
-  );
-}
+  const [pan] = useState(() => {
+    const layoutAt = (i: number) => latest.current.layouts[latest.current.state.routes[i].key];
+    const follow = (pageX: number) => {
+      const { state: st } = latest.current;
+      const finger = pageX - capsuleLeft.current;
+      let nearest = st.index;
+      let best = Infinity;
+      let min = Infinity;
+      let max = -Infinity;
+      st.routes.forEach((_, i) => {
+        const l = layoutAt(i);
+        if (!l) return;
+        const distance = Math.abs(l.x + l.width / 2 - finger);
+        if (distance < best) { best = distance; nearest = i; }
+        min = Math.min(min, l.x);
+        max = Math.max(max, l.x);
+      });
+      const l = layoutAt(nearest);
+      if (!l) return;
+      x.setValue(Math.max(min, Math.min(max, finger - l.width / 2)));
+      width.setValue(l.width);
+      if (hoveredRef.current !== nearest) {
+        if (hoveredRef.current !== null) tick();
+        hoveredRef.current = nearest;
+        setHovered(nearest);
+      }
+    };
+    const release = (commit: boolean) => {
+      const target = hoveredRef.current;
+      hoveredRef.current = null;
+      setHovered(null);
+      Animated.spring(grab, { toValue: 0, speed: 20, bounciness: 10, useNativeDriver: false }).start();
+      const index = commit && target !== null ? target : latest.current.state.index;
+      const l = layoutAt(index);
+      if (l) glideTo(l);
+      if (commit && target !== null) { tap(); open(target); }
+    };
+    return PanResponder.create({
+      // Capture only once the finger really moves sideways; until then the tab's own Pressable handles it.
+      onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > SLIDE_SLOP && Math.abs(g.dx) > Math.abs(g.dy),
+      onPanResponderGrant: (e, g) => {
+        tick();
+        Animated.spring(grab, { toValue: 1, speed: 30, bounciness: 8, useNativeDriver: false }).start();
+        follow(g.moveX || e.nativeEvent.pageX);
+      },
+      onPanResponderMove: (_, g) => follow(g.moveX),
+      onPanResponderRelease: () => release(true),
+      onPanResponderTerminate: () => release(false),
+      onPanResponderTerminationRequest: () => false,
+    });
+  });
 
-/**
- * Palm Setu's floating glass-capsule bottom navigation bar - a fully
- * custom `tabBar` render (not just restyled tabBarStyle/tabBarIcon
- * options), so the capsule shape and the sliding active-indicator are all
- * under direct control. It renders generically off whatever tabs
- * MainTabs defines (Home / Palm Scan / Discover / Wellness / Profile) via TAB_ICON
- * below, rather than hardcoding a fixed set - adding a tab is just a new
- * TAB_ICON entry plus the Tabs.Screen in RootNavigator.tsx.
- *
- * Rendered once by the root navigator OUTSIDE every screen's own
- * ScrollView (see RootNavigator.tsx - MainTabs' `tabBar` prop), absolutely
- * positioned relative to the screen rather than any scrollable content -
- * so it never moves, flickers, or re-mounts as a screen scrolls under it.
- *
- * Regression this fixes: an earlier version additionally rendered a large
- * separate LinearGradient "ambient glow" panel behind the capsule (meant
- * to look like a soft blur halo) PLUS a solid semi-opaque backgroundColor
- * on the capsule itself. Together these read as two stacked background
- * layers - a big translucent oval sitting behind a smaller solid pill -
- * instead of one real piece of glass. Fixed by removing that separate
- * panel entirely and using an actual native BlurView (real backdrop blur
- * of whatever screen content is underneath, not a fake painted-on
- * gradient) as the capsule's own only background.
- */
-export function BottomNavBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
-  // One measured {x, width} per tab, captured via each tab button's own
-  // onLayout - the Indicator above reads whichever entry matches the
-  // currently active route and slides to it.
-  const [layouts, setLayouts] = useState<Record<string, TabLayout>>({});
-  const activeRouteKey = state.routes[state.index].key;
+  const measureCapsule = () => capsuleRef.current?.measureInWindow((left) => { capsuleLeft.current = left; });
+  const lit = hovered ?? state.index;
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + spacing.sm }]}>
-      {/* The shadow lives on this plain (non-clipping) wrapper - a view with
-       * `overflow: 'hidden'` (required below, to clip the blur to the pill
-       * shape) cannot also cast its own shadow on iOS, so the two are kept
-       * on separate layers. Restrained on purpose (low opacity, modest
-       * radius) - a soft lift, not a second glowing panel. */}
+      {/* The shadow lives on this non-clipping wrapper; the clipped blur view cannot cast its own on iOS. */}
       <View style={styles.shadowWrapper}>
-        <BlurView intensity={42} tint="dark" blurMethod="dimezisBlurViewSdk31Plus" style={styles.capsule}>
-          {/* A faint purple tint OVER the blur (not instead of it) - real
-           * backdrop blur alone reads clear/grey; this is what makes the
-           * glass read as "dark purple/navy" per the design brief while the
-           * content underneath still genuinely shows through, blurred. */}
-          <View pointerEvents="none" style={styles.tint} />
-          <Indicator layout={layouts[activeRouteKey] ?? null} />
-          {state.routes.map((route, index) => {
-            const { options } = descriptors[route.key];
-            const focused = state.index === index;
-            const label = (options.title ?? route.name) as string;
-            const Icon = TAB_ICON[route.name as keyof MainTabParamList];
+        <View ref={capsuleRef} onLayout={measureCapsule} onTouchStart={measureCapsule} {...pan.panHandlers}>
+          <BlurView
+            // A new screen has a new blur target, so remount rather than keep sampling the old one.
+            key={state.routes[state.index].key}
+            blurTarget={blurTarget}
+            intensity={60}
+            tint="dark"
+            blurMethod="dimezisBlurViewSdk31Plus"
+            style={styles.capsule}
+          >
+            <View pointerEvents="none" style={styles.tint} />
+            {/* Light catching the top of the glass. */}
+            <LinearGradient
+              pointerEvents="none"
+              colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.03)', 'rgba(255,255,255,0)']}
+              style={styles.sheen}
+            />
+            {activeLayout && (
+              <Animated.View pointerEvents="none" style={[styles.indicatorWrap, { width, transform: [{ translateX: x }] }]}>
+                <Animated.View
+                  style={[styles.indicator, { transform: [{ scale: grab.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) }] }]}
+                >
+                  <LinearGradient
+                    colors={[color.primary, color.primaryDeep]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.indicatorFill}
+                  />
+                  {/* Glossy top half, so the highlight reads as a drop of glass. */}
+                  <LinearGradient
+                    colors={['rgba(255,255,255,0.34)', 'rgba(255,255,255,0)']}
+                    style={styles.indicatorGloss}
+                  />
+                </Animated.View>
+              </Animated.View>
+            )}
+            {state.routes.map((route, index) => {
+              const { options } = descriptors[route.key];
+              const label = (options.title ?? route.name) as string;
+              const Icon = TAB_ICON[route.name as keyof MainTabParamList];
 
-            const onPress = () => {
-              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
-            };
+              const onLayout = (e: LayoutChangeEvent) => {
+                const { x: left, width: w } = e.nativeEvent.layout;
+                setLayouts((prev) => {
+                  const existing = prev[route.key];
+                  if (existing && existing.x === left && existing.width === w) return prev;
+                  return { ...prev, [route.key]: { x: left, width: w } };
+                });
+              };
 
-            const onLayout = (e: LayoutChangeEvent) => {
-              const { x, width } = e.nativeEvent.layout;
-              setLayouts((prev) => {
-                const existing = prev[route.key];
-                if (existing && existing.x === x && existing.width === width) return prev;
-                return { ...prev, [route.key]: { x, width } };
-              });
-            };
-
-            return (
-              <Pressable
-                key={route.key}
-                accessibilityRole="button"
-                accessibilityState={focused ? { selected: true } : {}}
-                accessibilityLabel={options.tabBarAccessibilityLabel}
-                onPress={onPress}
-                onLayout={onLayout}
-                hitSlop={6}
-                style={styles.tabButton}
-              >
-                <NavLabel focused={focused} label={label} Icon={Icon} />
-              </Pressable>
-            );
-          })}
-        </BlurView>
+              return (
+                <Pressable
+                  key={route.key}
+                  accessibilityRole="button"
+                  accessibilityState={state.index === index ? { selected: true } : {}}
+                  accessibilityLabel={options.tabBarAccessibilityLabel}
+                  onPress={() => { tick(); open(index); }}
+                  onLayout={onLayout}
+                  hitSlop={6}
+                  style={styles.tabButton}
+                >
+                  <NavLabel lit={lit === index} label={label} Icon={Icon} />
+                </Pressable>
+              );
+            })}
+          </BlurView>
+        </View>
       </View>
     </View>
   );
@@ -210,23 +249,30 @@ const styles = StyleSheet.create({
   },
   shadowWrapper: {
     borderRadius: radius.pill,
-    shadowColor: color.accent,
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
   },
   capsule: {
     flexDirection: 'row',
     height: BAR_HEIGHT,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: 'rgba(160, 178, 230, 0.24)',
+    borderColor: 'rgba(255, 255, 255, 0.2)',
     overflow: 'hidden',
   },
   tint: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(17, 23, 41, 0.55)',
+    // See-through enough to read as glass, dark enough to keep labels legible without blur (older Android).
+    backgroundColor: Platform.OS === 'android' && Number(Platform.Version) < 31 ? 'rgba(17, 23, 41, 0.92)' : 'rgba(30, 40, 70, 0.42)',
+  },
+  sheen: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    height: BAR_HEIGHT / 2,
   },
   tabButton: {
     flex: 1,
@@ -241,23 +287,27 @@ const styles = StyleSheet.create({
   },
   indicatorWrap: {
     position: 'absolute',
-    top: 8,
-    bottom: 8,
+    left: 0,
+    top: 7,
+    bottom: 7,
   },
-  indicatorGlow: {
-    position: 'absolute',
-    left: -3,
-    right: -3,
-    top: -3,
-    bottom: -3,
-    borderRadius: radius.pill,
-    backgroundColor: color.primary,
-    opacity: 0.35,
-  },
-  indicatorFill: {
+  indicator: {
     flex: 1,
     borderRadius: radius.pill,
+    overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+  },
+  indicatorFill: {
+    ...StyleSheet.absoluteFill,
+    opacity: 0.88,
+  },
+  indicatorGloss: {
+    position: 'absolute',
+    left: 6,
+    right: 6,
+    top: 1,
+    height: 20,
+    borderRadius: radius.pill,
   },
 });

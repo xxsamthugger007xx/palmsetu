@@ -9,6 +9,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { RootStackParamList, MainTabParamList } from './types';
 import { color, spacing } from '../theme/tokens';
+import { BlurTargetView } from 'expo-blur';
 import { BottomNavBar } from '../components/BottomNavBar';
 import { useUserProfile } from '../context/UserProfileContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -128,6 +129,9 @@ const navTheme: Theme = {
 
 function MainTabs() {
   const { t } = useTranslation();
+  // One blur target per tab: the glass bar blurs whichever screen is behind it (required for blur on Android).
+  const blurTargets = useRef<Record<string, React.RefObject<React.ComponentRef<typeof View> | null>>>({});
+  const blurTargetFor = (name: string) => (blurTargets.current[name] ??= React.createRef<React.ComponentRef<typeof View>>());
   const tabLabel: Record<keyof MainTabParamList, string> = {
     Home: t('nav.home'),
     PalmScan: t('nav.palmScan'),
@@ -143,7 +147,10 @@ function MainTabs() {
       // glass capsule, its ambient glow and the per-tab animation all live
       // there; this screen only still owns which 5 real screens exist and
       // what each is labelled, exactly as before.
-      tabBar={(props) => <BottomNavBar {...props} />}
+      tabBar={(props) => <BottomNavBar {...props} blurTarget={blurTargetFor(props.state.routes[props.state.index].name)} />}
+      screenLayout={({ children, route }) => (
+        <BlurTargetView ref={blurTargetFor(route.name)} style={{ flex: 1 }}>{children}</BlurTargetView>
+      )}
     >
       <Tabs.Screen name="Home" component={HomeScreen} options={{ title: tabLabel.Home }} />
       <Tabs.Screen name="PalmScan" component={PalmHubScreen} options={{ title: tabLabel.PalmScan }} />
