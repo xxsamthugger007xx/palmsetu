@@ -4,36 +4,36 @@
 
 export const color = {
   // Surfaces
-  // Deep indigo-black (not neutral grey) so the app feels like the night sky its artwork lives in.
-  bg: '#0E0B1F',
-  surface: '#1A1631',
-  surfaceElevated: '#241E40',
-  surfaceHover: '#2E2750',
-  border: 'rgba(233, 233, 237, 0.16)',
-  borderSubtle: 'rgba(233, 233, 237, 0.1)',
+  // Deep midnight navy: a calm, neutral night so violet, gold, teal and rose can each stand out against it.
+  bg: '#080C18',
+  surface: '#111729',
+  surfaceElevated: '#192138',
+  surfaceHover: '#232D49',
+  border: 'rgba(160, 178, 230, 0.18)',
+  borderSubtle: 'rgba(160, 178, 230, 0.1)',
 
   // Text
-  textPrimary: '#e9e9ed',
-  textSecondary: '#b2b6ca',
-  textMuted: '#8b8fa4',
+  textPrimary: '#F4F5FB',
+  textSecondary: '#BDC5DB',
+  textMuted: '#8C96B2',
 
   // Accents
-  // Main call-to-action: a vivid violet with white text (reads clearly on the dark background), distinct from the softer
+  // Main call-to-action: a violet-to-rose gradient (primary -> primaryDeep) with white text, distinct from the softer
   // 'accent' used for tags, links and selected states.
-  primary: '#7B6CF0',
-  primaryDeep: '#5B4BD6',
+  primary: '#6A5AF0',
+  primaryDeep: '#B23F9E',
   onPrimary: '#ffffff',
   // Warm gold from the artwork: reserved for special moments (daily card, streak, Premium, rewards).
-  gold: '#E8B85C',
-  goldMuted: 'rgba(232, 184, 92, 0.16)',
-  goldBorder: 'rgba(232, 184, 92, 0.4)',
-  accent: '#9184d9',
-  accentMuted: 'rgba(145, 132, 217, 0.14)',
-  accentBorder: 'rgba(145, 132, 217, 0.35)',
-  accent2: '#a7a1db',
-  secondary: '#66D9C3',
-  secondaryMuted: 'rgba(102, 217, 195, 0.14)',
-  highlight: '#D2CEFD',
+  gold: '#F2BE5C',
+  goldMuted: 'rgba(242, 190, 92, 0.16)',
+  goldBorder: 'rgba(242, 190, 92, 0.45)',
+  accent: '#A6A0FF',
+  accentMuted: 'rgba(138, 124, 255, 0.16)',
+  accentBorder: 'rgba(166, 160, 255, 0.4)',
+  accent2: '#8FC4FF',
+  secondary: '#4FD8C4',
+  secondaryMuted: 'rgba(79, 216, 196, 0.15)',
+  highlight: '#DCD9FF',
 
   // Status
   success: '#6FBE8F',
@@ -44,12 +44,12 @@ export const color = {
   dangerMuted: 'rgba(217, 112, 106, 0.14)',
 
   // Overlays
-  overlay: 'rgba(14, 11, 31, 0.72)',
-  scrim: 'rgba(14, 11, 31, 0.4)',
+  overlay: 'rgba(8, 12, 24, 0.76)',
+  scrim: 'rgba(8, 12, 24, 0.42)',
 
   // Divider fade endpoints (for FadeDivider gradient: transparent -> divider -> transparent)
-  dividerFadeEdge: 'rgba(233, 233, 237, 0)',
-  dividerFadeCenter: 'rgba(233, 233, 237, 0.16)',
+  dividerFadeEdge: 'rgba(160, 178, 230, 0)',
+  dividerFadeCenter: 'rgba(160, 178, 230, 0.22)',
 } as const;
 
 /** Tonal ramps generated in OKLCH on a shared lightness scale (100 lightest, 900 darkest). */
@@ -176,3 +176,13 @@ export const featureTint = {
   soulmate: { solid: '#F08DB5', soft: 'rgba(240, 141, 181, 0.16)' },  // pink
   guidance: { solid: '#E8B85C', soft: 'rgba(232, 184, 92, 0.16)' },   // gold
 } as const;
+
+/** Shared gradients, so every screen's hero and background use the same few blends. */
+export const gradient = {
+  /** Soft aurora at the top of screens: violet fading through teal into the night. */
+  aurora: ['rgba(106, 90, 240, 0.30)', 'rgba(38, 150, 160, 0.10)', 'rgba(8, 12, 24, 0)'] as [string, string, string],
+  /** Header panels (welcome, sign in, profile, wellness). */
+  hero: ['#2E2A78', '#16385A', '#111729'] as [string, string, string],
+  /** The main "do this next" card. */
+  feature: ['#7A4FE0', '#C2468F'] as [string, string],
+};

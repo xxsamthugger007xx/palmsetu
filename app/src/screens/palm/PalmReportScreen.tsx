@@ -19,7 +19,7 @@ import { ShareCard } from '../../components/ShareCard';
 import { shareCardImage } from '../../services/shareCard';
 import { PalmHeroVisual } from '../onboarding/intro/PalmHeroVisual';
 import { useTranslation } from 'react-i18next';
-import { color, radius, spacing } from '../../theme/tokens';
+import { color, radius, spacing, gradient } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { billingApi } from '../../services/billingApi';
 import { palmApi } from '../../services/palmApi';
@@ -301,7 +301,7 @@ export function PalmReportScreen() {
                   )
                 ) : (
                   <LinearGradient
-                    colors={[color.accentMuted, color.surface]}
+                    colors={gradient.hero}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={styles.lockCard}
@@ -361,7 +361,7 @@ export function PalmReportScreen() {
 
       {!completeUnlocked && sections.length > 0 && (
         <LinearGradient
-          colors={[color.accentMuted, color.surfaceElevated]}
+          colors={gradient.hero}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.lockCard, { marginTop: spacing.lg }]}

@@ -8,7 +8,7 @@ import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
 import { Button, IconButton } from '../../components/Button';
-import { color, radius, spacing } from '../../theme/tokens';
+import { color, radius, spacing, gradient } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { soulmateApi } from '../../services/soulmateApi';
 import { useTranslation } from 'react-i18next';
@@ -48,7 +48,7 @@ export function SoulmateIntroScreen() {
       </View>
 
       <LinearGradient
-        colors={[color.accentMuted, color.surface]}
+        colors={gradient.hero}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.hero}

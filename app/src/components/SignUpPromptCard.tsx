@@ -7,7 +7,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Sparkles, X } from 'lucide-react-native';
 import { Text } from './Text';
 import { Button, IconButton } from './Button';
-import { color, radius, spacing } from '../theme/tokens';
+import { color, radius, spacing, gradient } from '../theme/tokens';
 import { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -47,7 +47,7 @@ export function SignUpPromptCard({ storageKey, title, description }: { storageKe
 
   return (
     <LinearGradient
-      colors={[color.accentMuted, color.surfaceElevated]}
+      colors={gradient.hero}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.card}

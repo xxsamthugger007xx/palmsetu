@@ -196,7 +196,7 @@ export function BuyMatchesSheet({
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: {
-    backgroundColor: '#15112A',
+    backgroundColor: color.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingHorizontal: spacing.lg,
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', padding: spacing.md,
     borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface,
   },
-  packCardSelected: { borderColor: color.accent, backgroundColor: 'rgba(145, 132, 217, 0.14)' },
+  packCardSelected: { borderColor: color.accent, backgroundColor: color.accentMuted },
   badge: {
     position: 'absolute', top: -10, left: spacing.md,
     backgroundColor: color.gold, borderRadius: radius.pill, paddingVertical: 2, paddingHorizontal: 10,

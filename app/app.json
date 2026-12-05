@@ -38,7 +38,7 @@
           "image": "./assets/icon.png",
           "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#0E0B1F"
+          "backgroundColor": "#080C18"
         }
       ],
       "expo-status-bar",

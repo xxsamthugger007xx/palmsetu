@@ -16,7 +16,7 @@ export function LockedPreview({ lines = 4 }: { lines?: number }) {
       {BARS.slice(0, lines).map((w, i) => (
         <View key={i} style={[styles.bar, { width: `${w * 100}%`, opacity: 1 - i * 0.12 }]} />
       ))}
-      <LinearGradient colors={['rgba(14,11,31,0)', color.bg]} style={styles.fade} pointerEvents="none" />
+      <LinearGradient colors={['rgba(8,12,24,0)', color.bg]} style={styles.fade} pointerEvents="none" />
       <View style={styles.lock}><Lock size={16} color={color.gold} strokeWidth={2} /></View>
     </View>
   );

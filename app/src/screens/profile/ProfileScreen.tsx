@@ -35,7 +35,7 @@ import { AiUsageMeter } from '../../components/AiUsageMeter';
 import { VerifyEmailCard } from '../../components/VerifyEmailCard';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { color, featureTint, radius, spacing } from '../../theme/tokens';
+import { color, featureTint, radius, spacing, gradient } from '../../theme/tokens';
 import { FadeInUp } from '../../components/FadeInUp';
 import { SettingsRow } from './SettingsRow';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
@@ -128,7 +128,7 @@ export function ProfileScreen() {
     <PageContainer onRefresh={loadProfileData}>
       <FadeInUp>
       <LinearGradient
-        colors={[color.surfaceElevated, color.surface]}
+        colors={gradient.hero}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, borderRadius: radius.xl, borderWidth: 1, borderColor: tier === 'premium' ? color.goldBorder : color.border }}
@@ -177,12 +177,12 @@ export function ProfileScreen() {
       <VerifyEmailCard style={{ marginTop: spacing.md }} />
 
       {tier !== 'premium' && (
-      <Card elevated style={{ marginTop: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Card elevated style={{ marginTop: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderColor: color.goldBorder, backgroundColor: color.goldMuted }}>
         <View>
           <Text variant="bodySm" weight="semibold">{t('profile.upgradeTitle')}</Text>
           <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>{t('profile.upgradeDesc')}</Text>
         </View>
-        <Text variant="bodySm" tone="accent" weight="semibold" onPress={() => navigation.navigate('Paywall')}>{t('common.upgrade')}</Text>
+        <Text variant="bodySm" weight="semibold" style={{ color: color.gold }} onPress={() => navigation.navigate('Paywall')}>{t('common.upgrade')}</Text>
       </Card>
       )}
 

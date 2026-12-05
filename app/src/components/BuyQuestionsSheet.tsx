@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.55)',
   },
   sheet: {
-    backgroundColor: '#15112A', // dark indigo, per design brief
+    backgroundColor: color.surface, // dark indigo, per design brief
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingHorizontal: spacing.lg,
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   },
   packCardSelected: {
     borderColor: color.accent,
-    backgroundColor: 'rgba(145, 132, 217, 0.14)', // subtle pink/purple highlight, per design brief
+    backgroundColor: color.accentMuted, // subtle pink/purple highlight, per design brief
   },
   badge: {
     position: 'absolute',

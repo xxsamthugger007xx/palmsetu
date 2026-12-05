@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Sparkles } from 'lucide-react-native';
 import { Text } from '../Text';
 import { CountProgressRing } from '../ProgressRing';
-import { color, radius, spacing } from '../../theme/tokens';
+import { color, radius, spacing, gradient } from '../../theme/tokens';
 import { DailyResetProgress } from '../../utils/wellnessCompute';
 import { useTranslation } from 'react-i18next';
 
@@ -64,7 +64,7 @@ export function DailyResetHero({ progress, name }: Props) {
 
   return (
     <LinearGradient
-      colors={[color.surfaceElevated, color.surface]}
+      colors={gradient.hero}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.card}

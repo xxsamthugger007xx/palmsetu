@@ -9,7 +9,7 @@ import { PageContainer } from '../../components/PageContainer';
 import { Text } from '../../components/Text';
 import { GoogleSignInButton } from '../../components/GoogleSignInButton';
 import { TurnstileWidget } from '../../components/TurnstileWidget';
-import { color, spacing } from '../../theme/tokens';
+import { color, spacing, gradient } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuth } from '../../context/AuthContext';
 import { useWelcomeAuth } from '../../context/WelcomeAuthContext';
@@ -56,7 +56,7 @@ export function WelcomeAuthScreen() {
   return (
     <PageContainer onRefresh={async () => {}}>
       <LinearGradient
-        colors={[color.accentMuted, color.surface]}
+        colors={gradient.hero}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.hero}

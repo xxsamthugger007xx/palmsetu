@@ -5,7 +5,7 @@ import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Home, ScanLine, Compass, Leaf, User, Heart, LucideIcon } from 'lucide-react-native';
 import { Text } from './Text';
-import { color, featureTint, radius, spacing } from '../theme/tokens';
+import { color, radius, spacing } from '../theme/tokens';
 import { MainTabParamList } from '../navigation/types';
 
 const TAB_ICON: Record<keyof MainTabParamList, LucideIcon> = {
@@ -100,7 +100,7 @@ function Indicator({ layout }: { layout: TabLayout | null }) {
        * second independent background layer. */}
       <View pointerEvents="none" style={styles.indicatorGlow} />
       <LinearGradient
-        colors={[featureTint.soulmate.solid, color.primary]}
+        colors={[color.primary, color.primaryDeep]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.indicatorFill}
@@ -218,12 +218,12 @@ const styles = StyleSheet.create({
     height: BAR_HEIGHT,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: 'rgba(199, 183, 255, 0.22)',
+    borderColor: 'rgba(160, 178, 230, 0.24)',
     overflow: 'hidden',
   },
   tint: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(43, 28, 74, 0.38)',
+    backgroundColor: 'rgba(17, 23, 41, 0.55)',
   },
   tabButton: {
     flex: 1,
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     top: -3,
     bottom: -3,
     borderRadius: radius.pill,
-    backgroundColor: featureTint.soulmate.solid,
+    backgroundColor: color.primary,
     opacity: 0.35,
   },
   indicatorFill: {

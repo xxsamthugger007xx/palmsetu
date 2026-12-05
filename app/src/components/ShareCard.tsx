@@ -33,7 +33,7 @@ export function ShareCard({ kind, eyebrow, title, body, children, tagline, viewR
   const tint = featureTint[kind];
   return (
     <View ref={viewRef} collapsable={false} style={styles.card}>
-      <LinearGradient colors={['#0E0B1F', '#1d1545', '#0E0B1F']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['#080C18', '#2E2A78', '#16385A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={[styles.glow, { backgroundColor: tint.solid }]} />
       <View style={[styles.border, { borderColor: tint.solid }]} />
       <Text variant="caption" style={[styles.eyebrow, { color: tint.solid }]}>{eyebrow}</Text>

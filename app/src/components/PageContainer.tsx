@@ -2,7 +2,8 @@ import { devWarn } from '../utils/log';
 import React from 'react';
 import { Animated, Platform, RefreshControl, StyleSheet, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, spacing } from '../theme/tokens';
+import { LinearGradient } from 'expo-linear-gradient';
+import { color, gradient, spacing } from '../theme/tokens';
 import { PullRefreshIndicator, RefreshPhase } from './PullRefreshIndicator';
 import { pullOffset } from '../services/pullOffsetTracker';
 import { StarField } from './StarField';
@@ -110,10 +111,13 @@ export function PageContainer({ children, scroll = true, style, onRefresh, stars
     []
   );
 
+  const aurora = <LinearGradient pointerEvents="none" colors={gradient.aurora} style={styles.aurora} />;
+
   if (!scroll) {
-    if (!stars) return <View style={[styles.root, padding, style]}>{children}</View>;
+    if (!stars) return <View style={styles.root}>{aurora}<View style={[{ flex: 1 }, padding, style]}>{children}</View></View>;
     return (
       <View style={{ flex: 1, backgroundColor: color.bg }}>
+        {aurora}
         <StarField />
         <View style={[padding, style, { flex: 1 }]}>{children}</View>
       </View>
@@ -136,7 +140,7 @@ export function PageContainer({ children, scroll = true, style, onRefresh, stars
 
   const scroller = (
     <Animated.ScrollView
-      style={[styles.root, stars && { backgroundColor: 'transparent' }]}
+      style={styles.scroller}
       contentContainerStyle={[padding, style]}
       showsVerticalScrollIndicator={false}
       bounces
@@ -163,10 +167,10 @@ export function PageContainer({ children, scroll = true, style, onRefresh, stars
       {children}
     </Animated.ScrollView>
   );
-  if (!stars) return scroller;
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
-      <StarField />
+      {aurora}
+      {stars && <StarField />}
       {scroller}
     </View>
   );
@@ -176,5 +180,16 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: color.bg,
+  },
+  scroller: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  aurora: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 380,
   },
 });

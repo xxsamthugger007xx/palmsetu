@@ -13,7 +13,7 @@ import { PageContainer } from '../../components/PageContainer';
 import { SectionHeader } from '../../components/SectionHeader';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { color, featureTint, radius, spacing } from '../../theme/tokens';
+import { color, featureTint, radius, spacing, gradient } from '../../theme/tokens';
 import { FadeInUp } from '../../components/FadeInUp';
 import { tick, success } from '../../services/haptics';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -291,7 +291,7 @@ export function WellnessScreen() {
           <SectionHeader title={t('wellness.affirmationSectionTitle')} />
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate('AffirmationDetail', { content: inspiration })}>
             <LinearGradient
-              colors={[color.accentMuted, color.surface]}
+              colors={gradient.hero}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.affirmationCard}

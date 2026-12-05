@@ -46,8 +46,8 @@ export function UpgradeButton({ onPress }: Props) {
         hitSlop={8}
         style={({ pressed }) => [styles.inner, pressed && styles.pressed]}
       >
-        <Crown size={13} color={color.accent} strokeWidth={2} />
-        <Text variant="label" tone="accent" style={styles.label}>{t('ui.UpgradeButton.upgrade')}</Text>
+        <Crown size={13} color={color.gold} strokeWidth={2} />
+        <Text variant="label" style={[styles.label, { color: color.gold }]}>{t('ui.UpgradeButton.upgrade')}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -68,9 +68,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 6,
     borderRadius: radius.pill ?? 999,
-    backgroundColor: color.accentMuted,
+    backgroundColor: color.goldMuted,
     borderWidth: 1,
-    borderColor: color.accentBorder,
+    borderColor: color.goldBorder,
   },
   pressed: {
     opacity: 0.75,

@@ -79,7 +79,7 @@ export function MatchTypeSheet({
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: {
-    backgroundColor: '#15112A',
+    backgroundColor: color.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingHorizontal: spacing.lg,
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', padding: spacing.md,
     borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface,
   },
-  rowSelected: { borderColor: color.accent, backgroundColor: 'rgba(145, 132, 217, 0.14)' },
+  rowSelected: { borderColor: color.accent, backgroundColor: color.accentMuted },
   iconWrap: {
     width: 32, height: 32, borderRadius: radius.md, backgroundColor: color.accentMuted,
     alignItems: 'center', justifyContent: 'center',

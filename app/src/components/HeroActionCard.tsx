@@ -4,7 +4,7 @@ import { useReduceMotion } from '../hooks/useReduceMotion';
 import { LinearGradient } from 'expo-linear-gradient';
 import { LucideIcon, ArrowRight } from 'lucide-react-native';
 import { Text } from './Text';
-import { color, radius, spacing } from '../theme/tokens';
+import { color, radius, spacing, gradient } from '../theme/tokens';
 
 interface Props {
   icon: LucideIcon;
@@ -23,7 +23,7 @@ interface Props {
 }
 
 /** The one big "do this next" card at the top of Home: bold, glowing, with a single clear action. */
-export function HeroActionCard({ icon: Icon, title, description, cta, onPress, colors = ['#5B4BD6', '#2B2741'], compact }: Props) {
+export function HeroActionCard({ icon: Icon, title, description, cta, onPress, colors = gradient.feature, compact }: Props) {
   const still = useReduceMotion();
   const shine = useRef(new Animated.Value(0)).current;
   const float = useRef(new Animated.Value(0)).current;

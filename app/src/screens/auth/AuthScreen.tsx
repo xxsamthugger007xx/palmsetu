@@ -11,7 +11,7 @@ import { Text } from '../../components/Text';
 import { Button, IconButton } from '../../components/Button';
 import { TurnstileWidget } from '../../components/TurnstileWidget';
 import { GoogleSignInButton } from '../../components/GoogleSignInButton';
-import { color, radius, spacing } from '../../theme/tokens';
+import { color, radius, spacing, gradient } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuth } from '../../context/AuthContext';
 import { useWelcomeAuth } from '../../context/WelcomeAuthContext';
@@ -134,7 +134,7 @@ export function AuthScreen() {
       </View>
 
       <LinearGradient
-        colors={[color.accentMuted, color.surface]}
+        colors={gradient.hero}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.hero}

@@ -21,7 +21,7 @@ import { Text } from '../../components/Text';
 import { FadeDivider } from '../../components/FadeDivider';
 import { InstrumentDial } from '../../components/InstrumentDial';
 import { MoodPulseSelector, MoodMarkBadge, moodLabel } from '../../components/wellness/MoodPulse';
-import { color, radius, spacing } from '../../theme/tokens';
+import { color, radius, spacing, gradient } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { useUserProfile } from '../../context/UserProfileContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -223,7 +223,7 @@ export function HomeScreen() {
         <HeroActionCard
           compact
           icon={Hand}
-          colors={['#8A5CD6', '#3A2A6B']}
+          colors={gradient.feature}
           title={t('home.hero.palmTitle')}
           description={t('home.hero.palmDesc')}
           cta={t('home.hero.palmCta')}
