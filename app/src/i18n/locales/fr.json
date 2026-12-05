@@ -1,4 +1,5 @@
 {
+  "welcomeAuth": {"title": "Bienvenue sur Palm Setu", "subtitle": "Connectez-vous pour garder vos lectures sur tous vos appareils, ou commencez tout de suite en tant qu’invité."},
   "nav": {
     "home": "Accueil",
     "palmScan": "Lecture de main",

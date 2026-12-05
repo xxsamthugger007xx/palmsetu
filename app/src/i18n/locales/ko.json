@@ -1,4 +1,5 @@
 {
+  "welcomeAuth": {"title": "Palm Setu에 오신 것을 환영합니다", "subtitle": "로그인하면 어떤 기기에서도 리딩을 안전하게 보관할 수 있어요. 게스트로 바로 시작할 수도 있어요."},
   "nav": {
     "home": "홈",
     "palmScan": "손금 스캔",

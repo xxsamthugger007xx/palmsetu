@@ -247,12 +247,16 @@ export function RootNavigator() {
       }}
     >
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {!hasSelectedLanguage ? (
+        {!hasSeenWelcomeAuth && !profile ? (
+          // The very first screen a new user sees: sign in, or continue as a guest.
+          <>
+            <Stack.Screen name="WelcomeAuth" component={WelcomeAuthScreen} />
+            <Stack.Screen name="Auth" component={AuthScreen} />
+          </>
+        ) : !hasSelectedLanguage ? (
           <Stack.Screen name="LanguageSelect" component={LanguageSelectScreen} />
         ) : !hasSeenIntro ? (
           <Stack.Screen name="OnboardingIntro" component={IntroScreen} />
-        ) : !hasSeenWelcomeAuth && !profile ? (
-          <Stack.Screen name="WelcomeAuth" component={WelcomeAuthScreen} />
         ) : !profile ? (
           <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         ) : needsAstrologyOnboarding ? (

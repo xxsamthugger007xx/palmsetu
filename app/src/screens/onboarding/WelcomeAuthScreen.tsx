@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, Image } from 'react-native';
+import { StyleSheet, View, Image, Linking } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
-import { IconButton } from '../../components/Button';
+import { Button } from '../../components/Button';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { PageContainer } from '../../components/PageContainer';
@@ -16,14 +15,12 @@ import { useAuth } from '../../context/AuthContext';
 import { useWelcomeAuth } from '../../context/WelcomeAuthContext';
 import { asApiError } from '../../services/apiRequest';
 
+// The server hosts the legal pages, so the links always match the backend this build talks to.
+const LEGAL_BASE = (process.env.EXPO_PUBLIC_LEGAL_BASE_URL ?? process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
+
 /**
- * One-time screen shown right after the intro carousel, before the guest
- * name/gender form - a chance to sign in with a real Google account from
- * the very start, instead of only discovering that option later (e.g. from
- * Profile's guest banner). "Skip" (or successfully signing in) both
- * permanently dismiss this screen via WelcomeAuthContext, same persisted-
- * flag pattern as the intro carousel - a guest who skips is never shown
- * this again, and can still sign in later from Profile at any time.
+ * The first screen a new user sees: sign in (Google or email) or continue as a guest. Either choice dismisses it for
+ * good (persisted by WelcomeAuthContext); a guest can still sign in later from Profile.
  */
 export function WelcomeAuthScreen() {
   const { t } = useTranslation();
@@ -34,7 +31,7 @@ export function WelcomeAuthScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSkip = () => {
+  const handleGuest = () => {
     completeWelcomeAuth();
   };
 
@@ -58,20 +55,6 @@ export function WelcomeAuthScreen() {
 
   return (
     <PageContainer onRefresh={async () => {}}>
-      <View style={styles.header}>
-        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
-        <Text
-          variant="bodySm"
-          tone="accent"
-          weight="semibold"
-          onPress={handleSkip}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.skip')}
-        >
-          {t('common.skip')}
-        </Text>
-      </View>
-
       <LinearGradient
         colors={[color.accentMuted, color.surface]}
         start={{ x: 0, y: 0 }}
@@ -82,10 +65,10 @@ export function WelcomeAuthScreen() {
           <Image source={require('../../../assets/palm-setu-mark.png')} style={styles.logoImage} resizeMode="cover" />
         </View>
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, textAlign: 'center' }}>
-          Sign in to save your journey
+          {t('welcomeAuth.title')}
         </Text>
         <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs, textAlign: 'center' }}>
-          Keep your readings synced across devices and never lose them.
+          {t('welcomeAuth.subtitle')}
         </Text>
       </LinearGradient>
 
@@ -97,34 +80,44 @@ export function WelcomeAuthScreen() {
         />
       </View>
 
+      <Button
+        label={t('authGoogle.useEmail')}
+        variant="secondary"
+        fullWidth
+        style={{ marginTop: spacing.md }}
+        onPress={() => navigation.navigate('Auth', { fromWelcome: true })}
+      />
+
+      <View style={styles.orRow}>
+        <View style={styles.orLine} />
+        <Text variant="caption" tone="muted" style={{ marginHorizontal: spacing.sm }}>{t('authGoogle.or')}</Text>
+        <View style={styles.orLine} />
+      </View>
+
+      <Button label={t('ui.AuthScreen.continueAsGuest')} variant="secondary" fullWidth onPress={handleGuest} />
+
       {error && (
         <Text variant="bodySm" tone="danger" style={{ marginTop: spacing.md, textAlign: 'center' }}>
           {error}
         </Text>
       )}
 
-      <Text
-        variant="caption"
-        tone="muted"
-        style={{ marginTop: spacing.xl, textAlign: 'center' }}
-        onPress={handleSkip}
-      >
-        Not ready? Continue as a guest instead.
-      </Text>
-
       <View style={{ marginTop: spacing.md }}>
         <TurnstileWidget onToken={setTurnstileToken} />
       </View>
+
+      <Text variant="caption" tone="muted" style={{ marginTop: spacing.lg, textAlign: 'center' }}>
+        <Text variant="caption" tone="accent" onPress={() => Linking.openURL(`${LEGAL_BASE}/terms`)}>{t('ui.AuthScreen.termsOfService')}</Text>
+        {'  ·  '}
+        <Text variant="caption" tone="accent" onPress={() => Linking.openURL(`${LEGAL_BASE}/privacy`)}>{t('ui.AuthScreen.privacyPolicy')}</Text>
+      </Text>
     </PageContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+  orRow: { flexDirection: 'row', alignItems: 'center', marginVertical: spacing.lg },
+  orLine: { flex: 1, height: 1, backgroundColor: color.border },
   hero: {
     alignItems: 'center',
     borderRadius: 20,

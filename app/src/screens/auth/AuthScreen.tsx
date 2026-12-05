@@ -13,6 +13,7 @@ import { GoogleSignInButton } from '../../components/GoogleSignInButton';
 import { color, radius, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuth } from '../../context/AuthContext';
+import { useWelcomeAuth } from '../../context/WelcomeAuthContext';
 import { authApi } from '../../services/authApi';
 import { useTranslation } from 'react-i18next';
 
@@ -30,6 +31,9 @@ export function AuthScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'Auth'>>();
   const { signUp, logIn, signInWithGoogle } = useAuth();
+  const { completeWelcomeAuth } = useWelcomeAuth();
+  // Opened from the first-run welcome screen, where the main tabs don't exist yet: finishing the welcome step is what moves on.
+  const fromWelcome = route.params?.fromWelcome === true;
 
   const [tab, setTab] = useState<'signup' | 'login'>(route.params?.mode ?? 'signup');
   const [email, setEmail] = useState('');
@@ -39,8 +43,13 @@ export function AuthScreen() {
   const [error, setError] = useState<string | null>(null);
   const [forgot, setForgot] = useState(false);
   // Google is the quick way in; the email form stays tucked away until someone asks for it.
-  const [showEmail, setShowEmail] = useState(false);
+  const [showEmail, setShowEmail] = useState(route.params?.fromWelcome === true);
   const [resetSent, setResetSent] = useState(false);
+
+  const finishSignIn = async () => {
+    if (fromWelcome) await completeWelcomeAuth();
+    else navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'MainTabs' }] }));
+  };
 
   const handleSubmit = async () => {
     setError(null);
@@ -59,7 +68,7 @@ export function AuthScreen() {
       } else {
         await logIn(email.trim(), password, turnstileToken ?? undefined);
       }
-      navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'MainTabs' }] }));
+      await finishSignIn();
     } catch (__err) {
       const err = asApiError(__err);
       if (err.code === 'EMAIL_TAKEN') setError(t('ui.AuthScreen.anAccountWithThisEmail'));
@@ -77,7 +86,7 @@ export function AuthScreen() {
     setSubmitting(true);
     try {
       await signInWithGoogle(idToken, turnstileToken ?? undefined);
-      navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'MainTabs' }] }));
+      await finishSignIn();
     } catch (__err) {
       const err = asApiError(__err);
       if (err.code === 'GOOGLE_NOT_CONFIGURED') setError(t('authGoogle.notConfigured'));
@@ -107,15 +116,20 @@ export function AuthScreen() {
     }
   };
 
-  const continueAsGuest = () => {
+  const goBack = () => {
     if (navigation.canGoBack()) navigation.goBack();
     else navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'MainTabs' }] }));
+  };
+
+  const continueAsGuest = () => {
+    if (fromWelcome) completeWelcomeAuth();
+    else goBack();
   };
 
   return (
     <PageContainer onRefresh={async () => {}}>
       <View style={styles.header}>
-        <IconButton icon={ChevronLeft} onPress={continueAsGuest} />
+        <IconButton icon={ChevronLeft} onPress={goBack} />
       </View>
 
       <LinearGradient

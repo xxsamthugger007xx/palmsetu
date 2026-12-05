@@ -1,4 +1,5 @@
 {
+  "welcomeAuth": {"title": "Welcome to Palm Setu", "subtitle": "Sign in to keep your readings safe on any device, or start right away as a guest."},
   "nav": {
     "home": "Home",
     "palmScan": "Palm Scan",

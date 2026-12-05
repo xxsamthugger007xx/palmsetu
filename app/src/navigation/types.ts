@@ -100,7 +100,7 @@ export type RootStackParamList = {
   // mode: which tab to open on - defaults to signup (the primary CTA from
   // contextual save-prompts). intent carries the contextual copy the
   // prompt that sent the user here should show (see SignUpPrompt).
-  Auth: { mode?: 'signup' | 'login'; intent?: string } | undefined;
+  Auth: { mode?: 'signup' | 'login'; intent?: string; fromWelcome?: boolean } | undefined;
   AdminOverview: undefined;
   AdminUsers: undefined;
   AdminUserDetail: { userId: string };

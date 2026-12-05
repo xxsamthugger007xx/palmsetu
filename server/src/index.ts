@@ -116,7 +116,9 @@ if (!deckCheck.valid) {
 console.log(`[solune] Tarot deck validated: ${tarotCatalogue.length} cards.`);
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
-app.get('/', (_req, res) => res.redirect('/admin-panel/'));
+// Public landing page (also the app home page on Google's sign-in consent screen). The admin panel lives at /admin-panel.
+app.get('/', (_req, res) => res.sendFile(path.join(__dirname, '../public/home/index.html')));
+app.use('/home-assets', express.static(path.join(__dirname, '../public/home')));
 
 // The /dev/set-tier backdoor that used to live here has been removed now
 // that real billing exists (routes/billing.ts's POST /billing/confirm-purchase,

@@ -1,4 +1,5 @@
 {
+  "welcomeAuth": {"title": "欢迎使用 Palm Setu", "subtitle": "登录即可在任何设备上保存您的解读，也可以直接以访客身份开始。"},
   "nav": {
     "home": "首页",
     "palmScan": "手相扫描",
