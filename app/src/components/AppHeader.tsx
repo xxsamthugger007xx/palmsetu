@@ -5,16 +5,12 @@ import { spacing } from '../theme/tokens';
 import { color } from '../theme/tokens';
 import { Text } from './Text';
 import { IconButton } from './Button';
-import { AIAvatar } from './AIAvatar';
-import { Gender } from '../context/UserProfileContext';
 
 type Props = {
   greeting: string;
   name: string;
-  gender: Gender;
-  avatarIndex?: number | null;
-  avatarKey?: string | null;
-  onAvatarPress?: () => void;
+  /** Tapping the greeting and name. */
+  onNamePress?: () => void;
   onNotificationsPress?: () => void;
   hasNotifications?: boolean;
   /** One line under the name: "today for you". */
@@ -23,13 +19,12 @@ type Props = {
   trailing?: React.ReactNode;
 };
 
-export function AppHeader({ greeting, name, gender, avatarIndex, avatarKey, onAvatarPress, onNotificationsPress, hasNotifications, subtitle, trailing }: Props) {
+export function AppHeader({ greeting, name, onNamePress, onNotificationsPress, hasNotifications, subtitle, trailing }: Props) {
   return (
     <View style={{ marginBottom: spacing.lg }}>
     <View style={styles.row}>
-      <Pressable accessibilityRole="button" onPress={onAvatarPress} style={styles.identity}>
-        <AIAvatar name={name} gender={gender} avatarIndex={avatarIndex} avatarKey={avatarKey} size={48} />
-        <View style={{ marginLeft: spacing.md }}>
+      <Pressable accessibilityRole="button" onPress={onNamePress} style={styles.identity}>
+        <View>
           <Text variant="bodySm" tone="secondary">{greeting}</Text>
           <Text variant="display" weight="semibold">{name}</Text>
         </View>

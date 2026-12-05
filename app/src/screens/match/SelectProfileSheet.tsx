@@ -29,7 +29,7 @@ function ProfileListCard({ profile, onPress }: { profile: MatchProfile; onPress:
   const { t } = useTranslation();
   return (
     <Card onPress={onPress} style={styles.listCard}>
-      <AIAvatar name={`${profile.firstName} ${profile.lastName}`} gender={toAvatarGender(profile.gender)} showBadge={false} size={44} />
+      <AIAvatar name={`${profile.firstName} ${profile.lastName}`} gender={toAvatarGender(profile.gender)} size={44} />
       <View style={{ flex: 1, marginLeft: spacing.sm }}>
         <Text variant="bodySm" weight="semibold">{profile.firstName} {profile.lastName}</Text>
         <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>

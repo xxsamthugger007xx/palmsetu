@@ -486,9 +486,9 @@ export function MatchReportDetailScreen() {
               <Card key={d.name} elevated style={{ marginTop: spacing.md }}>
                 <View style={styles.doshaHeaderRow}>
                   <View style={styles.doshaAvatars}>
-                    <AIAvatar name={profileAName} gender={myProfile?.gender ?? 'prefer-not-to-say'} size={32} showBadge={false} />
+                    <AIAvatar name={profileAName} gender={myProfile?.gender ?? 'prefer-not-to-say'} size={32} />
                     <View style={{ marginLeft: -10 }}>
-                      <AIAvatar name={profileBName} gender={profileB ? toAvatarGender(profileB.gender) : 'prefer-not-to-say'} size={32} showBadge={false} />
+                      <AIAvatar name={profileBName} gender={profileB ? toAvatarGender(profileB.gender) : 'prefer-not-to-say'} size={32} />
                     </View>
                   </View>
                   <Text variant="subtitle" weight="semibold" style={{ flex: 1, marginLeft: spacing.sm }}>{d.name}</Text>

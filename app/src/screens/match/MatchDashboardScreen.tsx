@@ -163,7 +163,7 @@ export function MatchDashboardScreen() {
         <View style={styles.profilesRow}>
           <View style={styles.profileSlot}>
             <View>
-              <AIAvatar name={profile?.name ?? '?'} gender={profile?.gender ?? 'prefer-not-to-say'} showBadge={false} size={64} />
+              <AIAvatar name={profile?.name ?? '?'} gender={profile?.gender ?? 'prefer-not-to-say'} size={64} />
               <Pressable
                 onPress={() => navigation.navigate('EditProfile')}
                 style={styles.pencilBadge}
@@ -181,7 +181,7 @@ export function MatchDashboardScreen() {
           <View style={styles.profileSlot}>
             <View>
               {selectedProfile ? (
-                <AIAvatar name={`${selectedProfile.firstName} ${selectedProfile.lastName}`} gender={toAvatarGender(selectedProfile.gender)} showBadge={false} size={64} />
+                <AIAvatar name={`${selectedProfile.firstName} ${selectedProfile.lastName}`} gender={toAvatarGender(selectedProfile.gender)} size={64} />
               ) : (
                 <Pressable onPress={() => setShowSelectProfile(true)} style={styles.emptySlot} accessibilityRole="button">
                   <Plus size={24} color={color.accent} strokeWidth={1.75} />

@@ -299,7 +299,7 @@ export function ManualProfileForm({
   return (
     <View>
       <View style={{ alignItems: 'center', marginBottom: spacing.md }}>
-        <AIAvatar name={`${state.firstName} ${state.lastName}`} gender={state.gender === 'man' ? 'man' : state.gender === 'woman' ? 'woman' : 'non-binary'} showBadge={false} size={64} />
+        <AIAvatar name={`${state.firstName} ${state.lastName}`} gender={state.gender === 'man' ? 'man' : state.gender === 'woman' ? 'woman' : 'non-binary'} size={64} />
       </View>
       <Card style={{ marginBottom: spacing.md }}>
         <SummaryRow label={t('matching.manualForm.name')} value={`${state.firstName} ${state.lastName}`} />

@@ -7,7 +7,6 @@ import { useNavigation } from '@react-navigation/native';
 import { PageContainer } from '../../components/PageContainer';
 import { Text } from '../../components/Text';
 import { Button, IconButton } from '../../components/Button';
-import { AIAvatar } from '../../components/AIAvatar';
 import { color, radius, spacing } from '../../theme/tokens';
 import { FocusPicker } from '../../components/FocusPicker';
 import { FocusArea, Gender, useUserProfile } from '../../context/UserProfileContext';
@@ -52,10 +51,6 @@ export function OnboardingScreen() {
   return (
     <PageContainer>
       <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
-      <View style={styles.avatarWrap}>
-        <AIAvatar name={name || '?'} gender={gender ?? 'prefer-not-to-say'} size={88} />
-      </View>
-
       <Text variant="display" weight="semibold" style={{ marginTop: spacing.lg, textAlign: 'center' }}>
         {t('onboarding.title')}
       </Text>
@@ -116,10 +111,6 @@ export function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  avatarWrap: {
-    alignItems: 'center',
-    marginTop: spacing.xxl,
-  },
   input: {
     borderWidth: 1,
     borderColor: color.border,

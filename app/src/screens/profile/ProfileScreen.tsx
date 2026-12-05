@@ -35,8 +35,6 @@ import { AiUsageMeter } from '../../components/AiUsageMeter';
 import { VerifyEmailCard } from '../../components/VerifyEmailCard';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { AIAvatar } from '../../components/AIAvatar';
-import { AvatarPickerModal } from '../../components/AvatarPickerModal';
 import { color, featureTint, radius, spacing } from '../../theme/tokens';
 import { FadeInUp } from '../../components/FadeInUp';
 import { SettingsRow } from './SettingsRow';
@@ -82,9 +80,8 @@ function HeaderChip({ icon: Icon, label, tint }: { icon: LucideIcon; label: stri
 export function ProfileScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { profile, clearProfile, setAvatarKey } = useUserProfile();
+  const { profile, clearProfile } = useUserProfile();
   const { isEnabled } = useFeatureFlags();
-  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const { isGuest, account, logOut, deleteAccount } = useAuth();
   const { languageCode } = useLanguage();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -139,18 +136,11 @@ export function ProfileScreen() {
         {/* Long-press opens the hidden admin panel. Not a documented gesture
             anywhere in the UI - see navigation/RootNavigator.tsx comment. */}
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Change avatar"
-          onPress={() => setShowAvatarPicker(true)}
           onLongPress={ADMIN_ENTRY_ENABLED ? () => navigation.navigate('AdminEntry') : undefined}
           delayLongPress={1200}
         >
-          <AIAvatar name={profile.name} gender={profile.gender} avatarIndex={profile.avatarIndex} avatarKey={profile.avatarKey} size={72} />
+          <Text variant="title" weight="semibold">{profile.name}</Text>
         </Pressable>
-        <Text variant="caption" tone="accent" weight="semibold" style={{ marginTop: spacing.xs }} onPress={() => setShowAvatarPicker(true)}>
-          Change avatar
-        </Text>
-        <Text variant="title" weight="semibold" style={{ marginTop: spacing.sm }}>{profile.name}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.sm }}>
           {moonSign && <HeaderChip icon={Moon} label={t('home.moonInSign', { sign: signName(t, moonSign) })} tint={color.accent} />}
           {streakDays > 0 && <HeaderChip icon={Flame} label={`${streakDays} ${t('streak.dayStreak')}`} tint={color.gold} />}
@@ -367,12 +357,6 @@ export function ProfileScreen() {
         />
       )}
 
-      <AvatarPickerModal
-        visible={showAvatarPicker}
-        selectedKey={profile.avatarKey}
-        onSelect={(key) => { setAvatarKey(key).catch(() => {}); }}
-        onClose={() => setShowAvatarPicker(false)}
-      />
     </PageContainer>
   );
 }

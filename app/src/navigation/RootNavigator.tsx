@@ -353,7 +353,7 @@ export function RootNavigator() {
             <Stack.Screen name="Auth" component={AuthScreen} />
 
             {/* Hidden admin panel - not reachable from any tab or visible menu.
-                Reached only via a long-press on the Profile screen's avatar.
+                Reached only via a long-press on the Profile screen's name.
                 See AdminEntryScreen for the (prototype-grade) access check. */}
             <Stack.Screen name="AdminEntry" component={AdminEntryScreen} />
             <Stack.Screen name="AdminOverview" component={AdminOverviewScreen} />

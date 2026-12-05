@@ -187,9 +187,6 @@ export function HomeScreen() {
       <AppHeader
         greeting={t(timeOfDayGreetingKey())}
         name={profile.name}
-        gender={profile.gender}
-        avatarIndex={profile.avatarIndex}
-        avatarKey={profile.avatarKey}
         hasNotifications
         onNotificationsPress={() => navigation.navigate('NotificationSettings')}
         subtitle={todayForYou}
