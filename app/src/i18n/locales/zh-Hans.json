@@ -2,7 +2,7 @@
   "welcomeAuth": {"title": "欢迎使用 Palm Setu", "subtitle": "登录即可在任何设备上保存您的解读，也可以直接以访客身份开始。"},
   "nav": {
     "home": "首页",
-    "palmScan": "手相扫描",
+    "palmScan": "手相",
     "discover": "发现",
     "wellness": "健康",
     "profile": "我的",
@@ -78,6 +78,7 @@
     "energyLabel": "能量：",
     "tryTodayLabel": "今日尝试：",
     "dailyGuidanceEmpty": "添加你的出生信息以解锁个性化的每日指引。",
+    "dailyGuidanceUnavailable": "您的指引尚未准备好。下拉即可刷新。",
     "feelingTitle": "你今天感觉如何？",
     "goToWellness": "前往健康",
     "palmInsightTitle": "你的手相洞察",

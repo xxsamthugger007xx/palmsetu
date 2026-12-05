@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palm Setu - phone preview</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05070d; }
+  body { display: flex; align-items: center; justify-content: center; }
+  /* A 412 x 892 phone screen, scaled down when the window is shorter than that. */
+  .phone { width: 412px; height: 892px; border: 10px solid #1c2233; border-radius: 44px; overflow: hidden; flex: none; zoom: var(--z, 1); }
+  iframe { width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+  <!-- Development helper only: shows the web build of the app at phone size (http://localhost:<port>/phone.html). -->
+  <div class="phone"><iframe src="/" title="Palm Setu app" allow="camera; clipboard-write"></iframe></div>
+  <script>
+    const fit = () => document.documentElement.style.setProperty('--z', Math.min(1, (innerHeight - 24) / 912));
+    addEventListener('resize', fit); fit();
+  </script>
+</body>
+</html>

@@ -2,7 +2,7 @@
   "welcomeAuth": {"title": "Palm Setu에 오신 것을 환영합니다", "subtitle": "로그인하면 어떤 기기에서도 리딩을 안전하게 보관할 수 있어요. 게스트로 바로 시작할 수도 있어요."},
   "nav": {
     "home": "홈",
-    "palmScan": "손금 스캔",
+    "palmScan": "손금",
     "discover": "탐색",
     "wellness": "웰니스",
     "profile": "프로필",
@@ -78,6 +78,7 @@
     "energyLabel": "에너지: ",
     "tryTodayLabel": "오늘 시도해보세요: ",
     "dailyGuidanceEmpty": "맞춤형 데일리 가이드를 잠금 해제하려면 출생 정보를 추가하세요.",
+    "dailyGuidanceUnavailable": "가이드가 아직 준비되지 않았어요. 아래로 당겨 새로고침하세요.",
     "feelingTitle": "오늘 기분이 어떠신가요?",
     "goToWellness": "웰니스로 이동",
     "palmInsightTitle": "당신의 손금 인사이트",

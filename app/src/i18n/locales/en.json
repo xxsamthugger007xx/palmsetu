@@ -2,7 +2,7 @@
   "welcomeAuth": {"title": "Welcome to Palm Setu", "subtitle": "Sign in to keep your readings safe on any device, or start right away as a guest."},
   "nav": {
     "home": "Home",
-    "palmScan": "Palm Scan",
+    "palmScan": "Palm",
     "discover": "Discover",
     "wellness": "Wellness",
     "match": "Match",
@@ -78,6 +78,7 @@
     "energyLabel": "Energy: ",
     "tryTodayLabel": "Try today: ",
     "dailyGuidanceEmpty": "Add your birth details to unlock your personalized daily guidance.",
+    "dailyGuidanceUnavailable": "Your guidance isn't ready yet. Pull down to refresh.",
     "feelingTitle": "HOW ARE YOU FEELING TODAY?",
     "goToWellness": "Go to Wellness",
     "palmInsightTitle": "YOUR PALM INSIGHT",

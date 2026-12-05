@@ -59,7 +59,8 @@ export function DailyGuidanceCard({ dailyHoroscope }: { dailyHoroscope: DailyHor
   // keeps today's card in sync with HomeScreen's own loading/retry state
   // rather than introducing a second, possibly-stale source of truth for it.
   const shown = selectedDate === todayLocalDate ? (dailyHoroscope ?? week?.[todayLocalDate] ?? null) : week?.[selectedDate] ?? null;
-  const dayLoading = !shown && !weekLoadFailed && selectedDate !== todayLocalDate;
+  // Still waiting while the week hasn't arrived - including for today, so the card never claims there is nothing yet.
+  const dayLoading = !shown && !week && !weekLoadFailed;
 
   // Purely local - no async, no network, no loading state. Every day's data
   // was already fetched by the effect above.
@@ -129,7 +130,7 @@ export function DailyGuidanceCard({ dailyHoroscope }: { dailyHoroscope: DailyHor
         </>
       ) : (
         <Text variant="bodySm" tone="muted" style={{ marginTop: spacing.sm }}>
-          {t('home.dailyGuidanceEmpty')}
+          {t('home.dailyGuidanceUnavailable')}
         </Text>
       )}
     </Card>

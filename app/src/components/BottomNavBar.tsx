@@ -24,10 +24,15 @@ function NavLabel({ focused, label, Icon }: { focused: boolean; label: string; I
   return (
     <View style={styles.labelColumn}>
       <Icon size={18} color={focused ? color.onPrimary : color.textMuted} strokeWidth={focused ? 2.25 : 1.75} />
+      {/* Six tabs share a phone's width: one line each, never wrapping out of the bar. */}
       <Text
         variant="caption"
         weight={focused ? 'semibold' : 'regular'}
-        style={{ color: focused ? color.onPrimary : color.textMuted, marginTop: 2 }}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.85}
+        maxFontSizeMultiplier={1.15}
+        style={{ color: focused ? color.onPrimary : color.textMuted, marginTop: 2, fontSize: 11, lineHeight: 15 }}
       >
         {label}
       </Text>
@@ -202,8 +207,8 @@ const BAR_HEIGHT = 64;
 const styles = StyleSheet.create({
   wrap: {
     position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
+    left: spacing.sm,
+    right: spacing.sm,
   },
   shadowWrapper: {
     borderRadius: radius.pill,
@@ -229,8 +234,10 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 2,
   },
   labelColumn: {
+    alignSelf: 'stretch',
     alignItems: 'center',
     justifyContent: 'center',
   },

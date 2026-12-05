@@ -50,7 +50,7 @@ export function HeroActionCard({ icon: Icon, title, description, cta, onPress, c
           </Animated.View>
           <View style={{ flex: 1, marginLeft: spacing.sm }}>
             <Text variant="bodySm" weight="semibold" tone="onPrimary">{title}</Text>
-            <Text variant="caption" style={styles.descCompact} numberOfLines={1}>{description}</Text>
+            <Text variant="caption" style={styles.descCompact} numberOfLines={2}>{description}</Text>
           </View>
           <View style={styles.ctaCompact}>
             <ArrowRight size={14} color="#2B2741" strokeWidth={2.25} />

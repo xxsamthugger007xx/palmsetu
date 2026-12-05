@@ -2,7 +2,7 @@
   "welcomeAuth": {"title": "Palm Setuへようこそ", "subtitle": "サインインすると、どの端末でも鑑定結果を保存できます。ゲストとしてすぐに始めることもできます。"},
   "nav": {
     "home": "ホーム",
-    "palmScan": "手相スキャン",
+    "palmScan": "手相",
     "discover": "発見",
     "wellness": "ウェルネス",
     "profile": "プロフィール",
@@ -78,6 +78,7 @@
     "energyLabel": "エネルギー：",
     "tryTodayLabel": "今日試してみること：",
     "dailyGuidanceEmpty": "パーソナライズされた今日のガイダンスのロックを解除するには、生年月日情報を追加してください。",
+    "dailyGuidanceUnavailable": "ガイダンスの準備ができていません。下に引いて更新してください。",
     "feelingTitle": "今日の気分はいかがですか？",
     "goToWellness": "ウェルネスへ移動",
     "palmInsightTitle": "あなたの手相インサイト",

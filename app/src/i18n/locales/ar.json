@@ -2,10 +2,10 @@
   "welcomeAuth": {"title": "مرحبًا بك في Palm Setu", "subtitle": "سجّل الدخول للاحتفاظ بقراءاتك على أي جهاز، أو ابدأ فورًا كضيف."},
   "nav": {
     "home": "الرئيسية",
-    "palmScan": "قراءة الكف",
+    "palmScan": "الكف",
     "discover": "استكشف",
     "wellness": "العافية",
-    "profile": "الملف الشخصي",
+    "profile": "ملفي",
     "match": "Match"
   },
   "common": {
@@ -78,6 +78,7 @@
     "energyLabel": "الطاقة: ",
     "tryTodayLabel": "جرّب اليوم: ",
     "dailyGuidanceEmpty": "أضف تفاصيل ميلادك لفتح إرشادك اليومي الشخصي.",
+    "dailyGuidanceUnavailable": "إرشادك ليس جاهزًا بعد. اسحب للأسفل للتحديث.",
     "feelingTitle": "كيف تشعر اليوم؟",
     "goToWellness": "الذهاب إلى العافية",
     "palmInsightTitle": "رؤيتك لقراءة الكف",
