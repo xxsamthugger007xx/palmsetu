@@ -1241,7 +1241,7 @@
         "title": "Pembacaan Telapak Tangan Lanjutan",
         "tagline": "Lebih dalam dari laporan gratis pertama Anda.",
         "p1": "Laporan telapak tangan terperinci tanpa batas (paket gratis: 1)",
-        "p2": "Pertanyaan lanjutan berbasis AI tanpa batas per bacaan (paket gratis: 2)",
+        "p2": "Pertanyaan lanjutan berbasis AI tanpa batas per bacaan",
         "p3": "Setiap garis dan fitur yang terdeteksi terbuka, tidak satu per satu",
         "p4": "Akses penuh ke riwayat laporan tersimpan Anda"
       },
@@ -1270,7 +1270,7 @@
       "ai": {
         "title": "Pengalaman AI yang Dipersonalisasi",
         "tagline": "Lebih banyak percakapan, berdasarkan data Anda sendiri.",
-        "p1": "Hingga 200 pesan Pendamping AI per hari (paket gratis: 15)",
+        "p1": "Hingga 200 pesan Pendamping AI per hari",
         "p2": "Jawaban kontekstual yang memakai bacaan dan profil tersimpan Anda",
         "p3": "Pertanyaan lanjutan AI di laporan Tarot, Telapak Tangan, dan Batu Permata"
       },
@@ -1281,7 +1281,7 @@
         "p2": "Semua teknik pernapasan dan meditasi terpandu terbuka",
         "p3": "Semua tantangan kesejahteraan terbuka",
         "p4": "Tampilan riwayat suasana hati lengkap (paket gratis: 7 hari terakhir)",
-        "p5": "Lebih banyak wawasan jurnal AI per hari (paket gratis: 2)"
+        "p5": "Lebih banyak wawasan jurnal AI per hari"
       }
     },
     "compare": {
@@ -1314,12 +1314,12 @@
       },
       "assistant": {
         "label": "Chat Astrolog AI",
-        "free": "5 jawaban AI/hari",
+        "free": "Jawaban dasar",
         "premium": "Chat AI penuh"
       },
       "companion": {
         "label": "Pesan Pendamping AI",
-        "free": "15/hari",
+        "free": "Tidak termasuk",
         "premium": "200/hari"
       },
       "habits": {

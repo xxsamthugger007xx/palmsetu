@@ -51,5 +51,6 @@ const styles = StyleSheet.create({
   comparisonCol: {
     flex: 1,
     textAlign: 'right',
+    paddingLeft: spacing.sm, // keeps the two columns from running into each other
   },
 });

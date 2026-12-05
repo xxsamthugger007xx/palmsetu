@@ -72,9 +72,9 @@ export function PlanCards({ plans, selected, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   planCard: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: color.surface,
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: color.border,
     borderRadius: radius.lg,
     padding: spacing.md,
     position: 'relative',
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   // The best-value plan is bigger and glows, so it is the obvious choice.
   planCardBest: {
     paddingVertical: spacing.lg,
-    borderColor: 'rgba(217, 184, 114, 0.55)',
+    borderColor: color.goldBorder,
     shadowColor: tarotColor.gold,
     shadowOpacity: 0.35,
     shadowRadius: 14,
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   },
   planCardSelected: {
     borderColor: tarotColor.gold,
-    backgroundColor: 'rgba(217, 184, 114, 0.08)',
+    backgroundColor: '#2A2420',
   },
   planBadge: {
     position: 'absolute',

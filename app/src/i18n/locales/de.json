@@ -1246,7 +1246,7 @@
         "title": "Erweiterte Handlesung",
         "tagline": "Gehe tiefer als dein erster kostenloser Bericht.",
         "p1": "Unbegrenzte ausführliche Handlese-Berichte (kostenlos: 1)",
-        "p2": "Unbegrenzte KI-Nachfragen pro Deutung (kostenlos: 2)",
+        "p2": "Unbegrenzte KI-Nachfragen pro Deutung",
         "p3": "Jede erkannte Linie und jedes Merkmal freigeschaltet, nicht nur eines nach dem anderen",
         "p4": "Voller Zugriff auf deinen gespeicherten Berichtsverlauf"
       },
@@ -1275,7 +1275,7 @@
       "ai": {
         "title": "Personalisiertes KI-Erlebnis",
         "tagline": "Mehr Gespräch, basierend auf deinen eigenen Daten.",
-        "p1": "Bis zu 200 Nachrichten pro Tag mit dem KI-Begleiter (kostenlos: 15)",
+        "p1": "Bis zu 200 Nachrichten pro Tag mit dem KI-Begleiter",
         "p2": "Kontextbezogene Antworten mit deinen gespeicherten Deutungen und deinem Profil",
         "p3": "KI-Nachfragen in Tarot-, Handlese- und Edelstein-Berichten"
       },
@@ -1286,7 +1286,7 @@
         "p2": "Alle Atemtechniken und geführten Meditationen freigeschaltet",
         "p3": "Alle Wellness-Challenges freigeschaltet",
         "p4": "Vollständiger Stimmungsverlauf (kostenlos: die letzten 7 Tage)",
-        "p5": "Mehr KI-Tagebuch-Einblicke pro Tag (kostenlos: 2)"
+        "p5": "Mehr KI-Tagebuch-Einblicke pro Tag"
       }
     },
     "compare": {
@@ -1319,12 +1319,12 @@
       },
       "assistant": {
         "label": "KI-Astrologen-Chat",
-        "free": "5 KI-Antworten/Tag",
+        "free": "Basisantworten",
         "premium": "Voller KI-Chat"
       },
       "companion": {
         "label": "KI-Begleiter-Nachrichten",
-        "free": "15/Tag",
+        "free": "Nicht enthalten",
         "premium": "200/Tag"
       },
       "habits": {

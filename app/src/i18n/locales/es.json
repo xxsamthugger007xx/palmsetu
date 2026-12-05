@@ -1246,7 +1246,7 @@
         "title": "Lectura de palma avanzada",
         "tagline": "Ve más allá de tu primer informe gratuito.",
         "p1": "Informes de palma detallados ilimitados (el plan gratis incluye 1)",
-        "p2": "Preguntas de seguimiento con IA ilimitadas por lectura (el plan gratis incluye 2)",
+        "p2": "Preguntas de seguimiento con IA ilimitadas por lectura",
         "p3": "Todas las líneas y rasgos detectados desbloqueados, no uno a uno",
         "p4": "Acceso completo a tu historial de informes guardados"
       },
@@ -1275,7 +1275,7 @@
       "ai": {
         "title": "Experiencia de IA personalizada",
         "tagline": "Más conversación, basada en tus propios datos.",
-        "p1": "Hasta 200 mensajes diarios con el Compañero IA (el plan gratis incluye 15)",
+        "p1": "Hasta 200 mensajes diarios con el Compañero IA",
         "p2": "Respuestas con contexto que usan tus lecturas y perfil guardados",
         "p3": "Seguimientos con IA en los informes de tarot, palma y piedras preciosas"
       },
@@ -1286,7 +1286,7 @@
         "p2": "Todas las técnicas de respiración y meditaciones guiadas desbloqueadas",
         "p3": "Todos los retos de bienestar desbloqueados",
         "p4": "Vista completa del historial de ánimo (el plan gratis muestra los últimos 7 días)",
-        "p5": "Más ideas de IA para el diario cada día (el plan gratis incluye 2)"
+        "p5": "Más ideas de IA para el diario cada día"
       }
     },
     "compare": {
@@ -1319,12 +1319,12 @@
       },
       "assistant": {
         "label": "Chat con el Astrólogo IA",
-        "free": "5 respuestas IA/día",
+        "free": "Respuestas básicas",
         "premium": "Chat IA completo"
       },
       "companion": {
         "label": "Mensajes del Compañero IA",
-        "free": "15/día",
+        "free": "No incluido",
         "premium": "200/día"
       },
       "habits": {

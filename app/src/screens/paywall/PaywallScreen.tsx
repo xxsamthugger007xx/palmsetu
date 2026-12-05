@@ -180,7 +180,9 @@ export function PaywallScreen() {
 
   return (
     <View style={styles.root}>
-      <LinearGradient colors={[tarotColor.indigo, tarotColor.violet, tarotColor.midnight]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['#33277A', '#13314C', tarotColor.midnight]} locations={[0, 0.3, 0.62]} style={StyleSheet.absoluteFill} />
+      {/* Warm light behind the crown: Premium is the gold part of the app. */}
+      <LinearGradient pointerEvents="none" colors={['rgba(242, 190, 92, 0.20)', 'rgba(242, 190, 92, 0)']} style={styles.goldGlow} />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: insets.top + spacing.sm, paddingBottom: 220 }}
@@ -304,12 +306,13 @@ export function PaywallScreen() {
 
       {/* --- Sticky bottom CTA ------------------------------------------- */}
       <View style={[styles.ctaBar, { paddingBottom: insets.bottom + spacing.sm }]}>
-        <LinearGradient colors={['rgba(18,16,31,0)', tarotColor.midnight]} style={styles.ctaFade} pointerEvents="none" />
+        <LinearGradient colors={['rgba(8,12,24,0)', tarotColor.midnight]} style={styles.ctaFade} pointerEvents="none" />
         <Pressable accessibilityRole="button"
           onPress={handleCheckout}
           disabled={checkoutState === 'pending' || !selectedPlan}
           style={({ pressed }) => [styles.ctaButton, pressed && { opacity: 0.9 }]}
         >
+          <LinearGradient pointerEvents="none" colors={['#FFD98A', '#F2A65A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
           <Text variant="bodySm" weight="semibold" style={{ color: tarotColor.midnight }}>
             {checkoutState === 'pending' ? t('paywall.processing') : planCtaLabel(selectedPlan, t, couponResult?.valid ? couponResult.discountedPriceCents : undefined)}
           </Text>
@@ -324,6 +327,7 @@ export function PaywallScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tarotColor.midnight },
+  goldGlow: { position: 'absolute', top: 0, left: 0, right: 0, height: 240 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -340,7 +344,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(217, 184, 114, 0.14)',
+    backgroundColor: color.goldMuted,
     borderWidth: 1,
     borderColor: tarotColor.goldMuted,
     alignItems: 'center',
@@ -430,6 +434,7 @@ const styles = StyleSheet.create({
     height: 36,
   },
   ctaButton: {
+    overflow: 'hidden',
     backgroundColor: tarotColor.gold,
     borderRadius: radius.pill,
     paddingVertical: spacing.sm + 4,

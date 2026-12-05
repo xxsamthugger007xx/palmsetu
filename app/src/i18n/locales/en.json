@@ -1246,7 +1246,7 @@
         "title": "Advanced Palm Reading",
         "tagline": "Go deeper than your first free report.",
         "p1": "Unlimited detailed palm reports (free plan includes 1)",
-        "p2": "Unlimited AI-powered follow-up questions per reading (free plan includes 2)",
+        "p2": "Unlimited AI-powered follow-up questions per reading",
         "p3": "Every detected line and feature unlocked, not just one at a time",
         "p4": "Full access to your saved report history"
       },
@@ -1275,7 +1275,7 @@
       "ai": {
         "title": "Personalised AI Experience",
         "tagline": "More conversation, grounded in your own data.",
-        "p1": "Up to 200 AI Companion messages per day (free plan includes 15)",
+        "p1": "Up to 200 AI Companion messages per day",
         "p2": "Context-aware answers using your saved readings and profile",
         "p3": "AI-powered follow-ups across Tarot, Palm and Gemstone reports"
       },
@@ -1286,7 +1286,7 @@
         "p2": "All breathing techniques and guided meditations unlocked",
         "p3": "All wellness challenges unlocked",
         "p4": "Full mood-history view (free plan shows the last 7 days)",
-        "p5": "More AI journal insights per day (free plan includes 2)"
+        "p5": "AI journal insights"
       }
     },
     "compare": {
@@ -1319,12 +1319,12 @@
       },
       "assistant": {
         "label": "AI Astrologer chat",
-        "free": "5 AI answers/day",
+        "free": "Basic answers",
         "premium": "Full AI chat"
       },
       "companion": {
         "label": "AI Companion messages",
-        "free": "15/day",
+        "free": "Not included",
         "premium": "200/day"
       },
       "habits": {

@@ -1246,7 +1246,7 @@
         "title": "Lecture de paume avancée",
         "tagline": "Allez plus loin que votre premier rapport gratuit.",
         "p1": "Rapports de paume détaillés illimités (la formule gratuite en inclut 1)",
-        "p2": "Questions de suivi par IA illimitées par lecture (la formule gratuite en inclut 2)",
+        "p2": "Questions de suivi par IA illimitées par lecture",
         "p3": "Toutes les lignes et caractéristiques détectées débloquées, pas une seule à la fois",
         "p4": "Accès complet à l’historique de vos rapports enregistrés"
       },
@@ -1275,7 +1275,7 @@
       "ai": {
         "title": "Expérience IA personnalisée",
         "tagline": "Plus de conversation, fondée sur vos propres données.",
-        "p1": "Jusqu’à 200 messages par jour avec le Compagnon IA (la formule gratuite en inclut 15)",
+        "p1": "Jusqu’à 200 messages par jour avec le Compagnon IA",
         "p2": "Réponses contextuelles utilisant vos lectures et votre profil enregistrés",
         "p3": "Suivis par IA dans les rapports de tarot, de paume et de pierres précieuses"
       },
@@ -1286,7 +1286,7 @@
         "p2": "Toutes les techniques de respiration et méditations guidées débloquées",
         "p3": "Tous les défis bien-être débloqués",
         "p4": "Vue complète de l’historique d’humeur (la formule gratuite montre les 7 derniers jours)",
-        "p5": "Plus d’analyses IA du journal par jour (la formule gratuite en inclut 2)"
+        "p5": "Plus d’analyses IA du journal par jour"
       }
     },
     "compare": {
@@ -1319,12 +1319,12 @@
       },
       "assistant": {
         "label": "Chat avec l’Astrologue IA",
-        "free": "5 réponses IA/jour",
+        "free": "Réponses de base",
         "premium": "Chat IA complet"
       },
       "companion": {
         "label": "Messages du Compagnon IA",
-        "free": "15/jour",
+        "free": "Non inclus",
         "premium": "200/jour"
       },
       "habits": {

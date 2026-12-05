@@ -25,7 +25,7 @@ export function ReportSampleCard() {
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs }}>{t('paywall.sample.opening')}</Text>
       <View style={{ marginTop: spacing.sm }}>
         {FADED_BARS.map((w, i) => <View key={i} style={[styles.bar, { width: `${w * 100}%`, opacity: 1 - i * 0.14 }]} />)}
-        <LinearGradient colors={['rgba(42,34,80,0)', tarotColor.indigo]} style={styles.fade} pointerEvents="none" />
+        <LinearGradient colors={['rgba(46,36,120,0)', tarotColor.indigo]} style={styles.fade} pointerEvents="none" />
         <View style={styles.lock}><Lock size={16} color={tarotColor.gold} strokeWidth={2} /></View>
       </View>
       <Text variant="caption" tone="muted" style={{ marginTop: spacing.sm }}>{t('paywall.sample.note')}</Text>

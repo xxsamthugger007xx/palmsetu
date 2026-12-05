@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { TextInput } from '../../components/TextInput';
@@ -7,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, Send, RotateCcw } from 'lucide-react-native';
 import { Text } from '../../components/Text';
 import { IconButton } from '../../components/Button';
-import { color, radius, spacing } from '../../theme/tokens';
+import { color, radius, spacing, gradient } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { request } from '../../services/apiRequest';
 import { useTranslation } from 'react-i18next';
@@ -87,6 +88,7 @@ export function CompanionScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <LinearGradient pointerEvents="none" colors={gradient.aurora} style={styles.aurora} />
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
         <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
         <Text variant="bodySm" weight="semibold">{t('ui.CompanionScreen.aiCompanion')}</Text>
@@ -134,6 +136,7 @@ export function CompanionScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.bg },
+  aurora: { position: 'absolute', top: 0, left: 0, right: 0, height: 380 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
