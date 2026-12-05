@@ -5,11 +5,11 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { useNavigation, useRoute, RouteProp, CommonActions } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Share2, Sparkles, Heart, Info, Gift } from 'lucide-react-native';
+import { Share2, Sparkles, Heart, Info, Gift, ChevronLeft } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { color, radius, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { soulmateApi } from '../../services/soulmateApi';
@@ -81,6 +81,7 @@ export function SoulmateResultScreen() {
   if (state === 'loading') {
     return (
       <PageContainer>
+        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
         <Text variant="bodySm" tone="muted" style={{ marginTop: spacing.xl, textAlign: 'center' }}>{t('ui.SoulmateResultScreen.loadingYourSketch')}</Text>
       </PageContainer>
     );
@@ -89,6 +90,7 @@ export function SoulmateResultScreen() {
   if (state === 'error' || !sketch) {
     return (
       <PageContainer>
+        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
         <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xl, textAlign: 'center' }}>
           {t('ui.SoulmateResultScreen.couldnTLoadThisSketch')}
         </Text>
@@ -99,6 +101,7 @@ export function SoulmateResultScreen() {
 
   return (
     <PageContainer onRefresh={load}>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
       <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('ui.SoulmateResultScreen.yourSoulmateSketch')}</Text>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: 4, marginBottom: spacing.lg }}>
         {new Date(sketch.createdAt).toLocaleDateString(appLocale(), { year: 'numeric', month: 'long', day: 'numeric' })}

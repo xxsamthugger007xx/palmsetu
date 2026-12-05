@@ -26,9 +26,11 @@ import { buildAdminRouter, handleAdminLogin } from './routes/admin';
 import { buildAssistantRouter } from './routes/assistant';
 import { buildAuthRouter } from './routes/auth';
 import { buildSoulmateRouter } from './routes/soulmate';
+import { buildQuestionsRouter } from './routes/questions';
 import { buildAppSessionRouter } from './routes/appSession';
 import { buildStreakRouter } from './routes/streak';
 import { buildBillingRouter } from './routes/billing';
+import { buildMatchingRouter } from './routes/matching';
 import { buildConfigRouter } from './routes/config';
 import { recordApiTiming } from './ops/apiMonitoring';
 import { migrateVastuPropertiesIfNeeded } from './vastu/migratePropertyProfiles';
@@ -54,7 +56,7 @@ const keepRawBody = (req: express.Request, _res: express.Response, buf: Buffer) 
 // Only routes that accept images (palm photos / soulmate photos / admin uploads)
 // get the large body limit; every other route is capped at 1 MB. The first
 // matching parser consumes the body, so the global one below skips those paths.
-app.use(['/palm', '/soulmate', '/admin'], express.json({ limit: '15mb', verify: keepRawBody }));
+app.use(['/palm', '/soulmate', '/admin', '/questions'], express.json({ limit: '15mb', verify: keepRawBody }));
 app.use(express.json({ limit: '1mb', verify: keepRawBody }));
 // Resolves req.auth (real account / guest session / legacy demo-user) on
 // every request - see auth/context.ts for the exact precedence. Mounted
@@ -70,7 +72,7 @@ app.use('/config', buildConfigRouter());
 
 // Per-user cap on write/AI requests to the routes that call the (paid) AI provider.
 const aiLimiter = rateLimit({ name: 'ai', windowMs: 60_000, max: 30 });
-for (const prefix of ['/palm', '/companion', '/wellness', '/tarot', '/astrology', '/gemstone', '/vastu', '/soulmate', '/assistant']) {
+for (const prefix of ['/palm', '/companion', '/wellness', '/tarot', '/astrology', '/gemstone', '/vastu', '/soulmate', '/assistant', '/matching']) {
   // Reads (GET) are cheap and the app fires many in parallel on screen load, so only
   // writes/AI generations (POST/PUT/PATCH/DELETE) count toward this cap.
   app.use(prefix, (req, res, next) => (req.method === 'GET' || req.method === 'HEAD' ? next() : aiLimiter(req, res, (e?: any) => (e ? next(e) : enforceAiBudget(req, res, next)))));
@@ -133,9 +135,11 @@ app.use('/astrology', buildAstrologyRouter(aiProvider));
 app.use('/gemstone', buildGemstoneRouter(aiProvider));
 app.use('/vastu', buildVastuRouter(aiProvider));
 app.use('/soulmate', buildSoulmateRouter());
+app.use('/questions', buildQuestionsRouter());
 app.use('/app-session', buildAppSessionRouter());
 app.use('/streak', buildStreakRouter());
 app.use('/billing', buildBillingRouter());
+app.use('/matching', buildMatchingRouter(aiProvider));
 app.use('/assistant', buildAssistantRouter(aiProvider));
 app.post('/admin/login', handleAdminLogin);
 app.use('/admin', buildAdminRouter(aiProvider));

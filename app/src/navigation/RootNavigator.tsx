@@ -7,9 +7,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Home, ScanLine, Compass, Leaf, User } from 'lucide-react-native';
 import { RootStackParamList, MainTabParamList } from './types';
-import { color } from '../theme/tokens';
+import { color, spacing } from '../theme/tokens';
+import { BottomNavBar } from '../components/BottomNavBar';
 import { useUserProfile } from '../context/UserProfileContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useOnboardingIntro } from '../context/OnboardingIntroContext';
@@ -107,6 +107,9 @@ import { GoalDetailScreen, GoalsCompletedScreen } from '../screens/wellness/Goal
 import { AffirmationDetailScreen } from '../screens/wellness/AffirmationDetailScreen';
 import { InspirationBrowseScreen } from '../screens/wellness/InspirationBrowseScreen';
 import { NotificationSettingsScreen } from '../screens/wellness/NotificationSettingsScreen';
+import { MatchDashboardScreen } from '../screens/match/MatchDashboardScreen';
+import { PastMatchesScreen } from '../screens/match/PastMatchesScreen';
+import { MatchReportDetailScreen } from '../screens/match/MatchReportDetailScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tabs = createBottomTabNavigator<MainTabParamList>();
@@ -123,14 +126,6 @@ const navTheme: Theme = {
   },
 };
 
-const tabIcon: Record<keyof MainTabParamList, typeof Home> = {
-  Home: Home,
-  PalmScan: ScanLine,
-  Discover: Compass,
-  Wellness: Leaf,
-  Profile: User,
-};
-
 function MainTabs() {
   const { t } = useTranslation();
   const tabLabel: Record<keyof MainTabParamList, string> = {
@@ -138,34 +133,24 @@ function MainTabs() {
     PalmScan: t('nav.palmScan'),
     Discover: t('nav.discover'),
     Wellness: t('nav.wellness'),
+    Match: t('nav.match'),
     Profile: t('nav.profile'),
   };
 
   return (
     <Tabs.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarActiveTintColor: color.accent,
-        tabBarInactiveTintColor: color.textMuted,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
-        tabBarStyle: {
-          backgroundColor: color.surface,
-          borderTopColor: color.border,
-          borderTopWidth: 1,
-          height: 64,
-          paddingTop: 8,
-          paddingBottom: 10,
-        },
-        tabBarIcon: ({ color: tint }) => {
-          const Icon = tabIcon[route.name as keyof MainTabParamList];
-          return <Icon size={22} color={tint} strokeWidth={1.75} />;
-        },
-      })}
+      screenOptions={{ headerShown: false }}
+      // Fully custom bar (see components/BottomNavBar.tsx) - the floating
+      // glass capsule, its ambient glow and the per-tab animation all live
+      // there; this screen only still owns which 5 real screens exist and
+      // what each is labelled, exactly as before.
+      tabBar={(props) => <BottomNavBar {...props} />}
     >
       <Tabs.Screen name="Home" component={HomeScreen} options={{ title: tabLabel.Home }} />
       <Tabs.Screen name="PalmScan" component={PalmHubScreen} options={{ title: tabLabel.PalmScan }} />
       <Tabs.Screen name="Discover" component={DiscoverScreen} options={{ title: tabLabel.Discover }} />
       <Tabs.Screen name="Wellness" component={WellnessScreen} options={{ title: tabLabel.Wellness }} />
+      <Tabs.Screen name="Match" component={MatchDashboardScreen} options={{ title: tabLabel.Match }} />
       <Tabs.Screen name="Profile" component={ProfileScreen} options={{ title: tabLabel.Profile }} />
     </Tabs.Navigator>
   );
@@ -183,9 +168,10 @@ const ROUTE_TO_FEATURE: Partial<Record<keyof RootStackParamList | keyof MainTabP
   GemstoneLanding: 'gemstone', GemstoneGoal: 'gemstone', GemstoneReport: 'gemstone', GemstoneHistory: 'gemstone',
   VastuLanding: 'vastu', VastuCompass: 'vastu', VastuPropertyForm: 'vastu', VastuReport: 'vastu', VastuHistory: 'vastu',
   PalmScan: 'palm', PalmReport: 'palm',
+  Match: 'matching', MatchPastMatches: 'matching', MatchReportDetail: 'matching',
 };
 
-const MAIN_TAB_ROUTE_NAMES = new Set<keyof MainTabParamList>(['Home', 'PalmScan', 'Discover', 'Wellness', 'Profile']);
+const MAIN_TAB_ROUTE_NAMES = new Set<keyof MainTabParamList>(['Home', 'PalmScan', 'Discover', 'Wellness', 'Match', 'Profile']);
 
 /** The floating "Ask AI" button appears on every main dashboard tab (Home,
  * Palm Scan, Discover, Wellness, Profile), but never once the user drills
@@ -226,14 +212,20 @@ export function RootNavigator() {
   const showFloatingButton = !!profile && SHOW_FLOATING_BUTTON_ON.has(currentRouteName as keyof MainTabParamList);
   const screenContext = currentRouteName ? ROUTE_TO_FEATURE[currentRouteName as keyof RootStackParamList] : undefined;
   const onMainTab = MAIN_TAB_ROUTE_NAMES.has(currentRouteName as keyof MainTabParamList);
-  // Clear the tab bar (height 64 + its own bottom padding) only when a tab
-  // screen is active; stack screens have no tab bar to clear. The Wellness
-  // home screen's redesigned bottom sections (Habit journey rows, the Goals
-  // snippet) run interactive rows all the way to the bottom of the scroll
-  // content, so it gets extra clearance to keep the floating orb from
-  // sitting on top of a tappable row.
+  // The floating glass capsule (BottomNavBar) sits at `insets.bottom +
+  // spacing.sm` from the screen edge and is 64 tall, so its top edge is at
+  // `insets.bottom + spacing.sm + 64`. The AI orb's own resting position is
+  // `spacing.xl + bottomOffset` from the bottom, and should land just
+  // slightly overlapping that top edge (the "raised above the capsule"
+  // look) rather than stacked cleanly on top of it with a gap. Only applies
+  // when a tab screen is active; stack screens have no capsule to clear.
+  // The Wellness home screen's redesigned bottom sections (Habit journey
+  // rows, the Goals snippet) run interactive rows all the way to the
+  // bottom of the scroll content, so it gets extra clearance on top of
+  // that so the orb never sits on top of a tappable row.
+  const capsuleTopEdge = insets.bottom + spacing.sm + 64;
   const bottomOffset = onMainTab
-    ? 64 + insets.bottom + (currentRouteName === 'Wellness' ? 28 : 0)
+    ? capsuleTopEdge - spacing.xl - 16 + (currentRouteName === 'Wellness' ? 28 : 0)
     : insets.bottom;
 
   return (
@@ -278,7 +270,15 @@ export function RootNavigator() {
             <Stack.Screen name="Companion" component={CompanionScreen} options={{ presentation: 'modal' }} />
             {/* Centralized assistant, distinct from the narrower Companion (wellness/palmistry) chat above -
                 reasons across all of the user's real tarot/astrology/gemstone/vastu/palm data. */}
-            <Stack.Screen name="AssistantChat" component={AssistantChatScreen} options={{ presentation: 'modal' }} />
+            {/* fullScreenModal, not modal - 'modal' renders as an iOS page
+                sheet (peeks the previous screen above it, inset top/bottom
+                safe areas computed for a sheet rather than the full window),
+                which both wastes space as a dead gap at the top and throws
+                off the keyboard-avoiding math on this screen, letting the
+                keyboard cover the input. fullScreenModal covers the whole
+                window like any other pushed screen while still presenting
+                with the modal slide-up transition. */}
+            <Stack.Screen name="AssistantChat" component={AssistantChatScreen} options={{ presentation: 'fullScreenModal' }} />
             <Stack.Screen name="AssistantHistory" component={AssistantHistoryScreen} />
             <Stack.Screen name="Paywall" component={PaywallScreen} options={{ presentation: 'modal' }} />
             <Stack.Screen name="TarotLanding" component={TarotLandingScreen} />
@@ -305,6 +305,8 @@ export function RootNavigator() {
             <Stack.Screen name="HoroscopeLauncher" component={HoroscopeLauncherScreen} />
             <Stack.Screen name="Numerology" component={NumerologyScreen} />
             <Stack.Screen name="MyReports" component={MyReportsScreen} />
+            <Stack.Screen name="MatchPastMatches" component={PastMatchesScreen} />
+            <Stack.Screen name="MatchReportDetail" component={MatchReportDetailScreen} />
             <Stack.Screen name="Language" component={LanguageScreen} />
             <Stack.Screen name="EditProfile" component={EditProfileScreen} />
             <Stack.Screen name="AccountManagement" component={AccountManagementScreen} />
@@ -361,6 +363,7 @@ export function RootNavigator() {
       {showFloatingButton && (
         <FloatingAIButton
           bottomOffset={bottomOffset}
+          centered={onMainTab}
           onPress={() => navRef.current?.navigate('AssistantChat', screenContext ? { screenContext } : undefined)}
         />
       )}

@@ -2,12 +2,12 @@ import React from 'react';
 import { TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Check, Plus } from 'lucide-react-native';
+import { Check, Plus, ChevronLeft } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { SectionHeader } from '../../components/SectionHeader';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { ErrorBanner, ErrorState } from '../../components/ErrorState';
 import { ListSkeleton } from '../../components/ListSkeleton';
 import { color, spacing } from '../../theme/tokens';
@@ -89,7 +89,10 @@ export function HabitsScreen() {
 
   return (
     <PageContainer onRefresh={loadHabitsData}>
-      <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.xs }}>{t('ui.HabitsScreen.habits')}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm, marginBottom: spacing.xs }}>
+        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+        <Text variant="display" weight="semibold" style={{ marginLeft: spacing.xs }}>{t('ui.HabitsScreen.habits')}</Text>
+      </View>
       <Text variant="body" tone="secondary" style={{ marginBottom: spacing.lg }}>
         {tier === 'free' ? `Free plan: up to ${maxFree} active habits.` : 'Unlimited active habits.'}
       </Text>

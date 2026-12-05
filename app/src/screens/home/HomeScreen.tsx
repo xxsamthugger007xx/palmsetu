@@ -36,6 +36,7 @@ import { formatLongDate } from '../../utils/formatDate';
 import { timeOfDayGreetingKey } from './homeSections';
 import { TransitsCard } from './TransitsCard';
 import { DailyGuidanceCard } from './DailyGuidanceCard';
+import { TodaysTimingsCard } from './TodaysTimingsCard';
 import { StreakCard } from '../../components/StreakCard';
 import { useDailyStreak } from '../../hooks/useDailyStreak';
 import { useIsPremium } from '../../hooks/useIsPremium';
@@ -290,6 +291,7 @@ export function HomeScreen() {
 
       {streak && (streak.atRisk || streak.milestone) && <StreakCard streak={streak} onRemindersPress={streak.current > 0 && streak.current < 3 ? () => navigation.navigate('NotificationSettings') : undefined} />}
       {astroProfile && <FadeInUp delay={320}><DailyGuidanceCard dailyHoroscope={dailyHoroscope} /></FadeInUp>}
+      {astroProfile && <FadeInUp delay={360}><TodaysTimingsCard localDate={astrologyApi.todayLocalDate()} /></FadeInUp>}
 
       <FadeInUp delay={380}>
       <Card elevated style={{ marginBottom: spacing.sm }}>

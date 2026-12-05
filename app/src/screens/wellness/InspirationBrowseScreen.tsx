@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Sparkles, Heart, Share2, RefreshCw } from 'lucide-react-native';
+import { ChevronLeft, Sparkles, Heart, Share2, RefreshCw } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { SectionHeader } from '../../components/SectionHeader';
 import { Card } from '../../components/Card';
@@ -77,9 +77,12 @@ export function InspirationBrowseScreen() {
     return map;
   }, [items, favoriteIds, showFavoritesOnly]);
 
+  const backButton = <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />;
+
   if (loading) {
     return (
       <PageContainer>
+        {backButton}
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.InspirationBrowseScreen.inspiration')}</Text>
         <ListSkeleton rows={3} />
       </PageContainer>
@@ -89,6 +92,7 @@ export function InspirationBrowseScreen() {
   if (error) {
     return (
       <PageContainer>
+        {backButton}
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.InspirationBrowseScreen.inspiration')}</Text>
         <EmptyState icon={RefreshCw} title={t('ui.SoulmateGeneratingScreen.somethingWentWrong')} description={error} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} />
       </PageContainer>
@@ -97,6 +101,7 @@ export function InspirationBrowseScreen() {
 
   return (
     <PageContainer onRefresh={load}>
+      {backButton}
       <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('ui.InspirationBrowseScreen.inspiration')}</Text>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs, marginBottom: spacing.sm }}>
         {t('ui.InspirationBrowseScreen.browseTheFullLibraryOrganized')}

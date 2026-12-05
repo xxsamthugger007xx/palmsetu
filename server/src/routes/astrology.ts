@@ -4,20 +4,29 @@ import { v4 as uuid } from 'uuid';
 import { AiProvider } from '../ai/types';
 import { ASTROLOGY_SYSTEM_PROMPT } from '../ai/astrologySystemPrompt';
 import { containsCrisisLanguage, CRISIS_RESPONSE } from '../ai/crisisDetection';
-import { computeNatalSummary, computeKundli, birthInstantUtc, ENGINE_VERSION } from '../astrology/engine';
-import { generateDailyHoroscope } from '../astrology/horoscopeService';
+import { computeNatalSummary, computeKundli, birthInstantUtc, ENGINE_VERSION, computeTransitContext } from '../astrology/engine';
+import { generateDailyHoroscope, buildStaticHoroscope } from '../astrology/horoscopeService';
+import { LUCKY_COLOR_METHOD_VERSION } from '../astrology/luckyColorService';
+import { sunriseSunset, computeChoghadiyaWindows, ChoghadiyaWindow } from '../astrology/choghadiya';
+import {
+  computeRahuKaal, computeYamagandaKaal, computeGulikaKaal, computeAbhijitMuhurat,
+  computeShubhMuhuratWindows, computePersonalizedBestTime, TimeWindow,
+} from '../astrology/panchang';
 import { generateSoulEnergyReading } from '../astrology/soulEnergyService';
 import { generateSharedReport } from '../relationships/relationshipReportService';
 import {
   createInvitation, acceptInvitation, revokeInvitation, disconnectRelationship, InvitationError,
 } from '../relationships/invitationService';
 import {
-  birthProfiles, dailyHoroscopesByKey, astrologyFollowupCounts,
+  birthProfiles, dailyHoroscopesByKey, dailyTimingsByKey, astrologyFollowupCounts,
   partnerInvitations, relationshipsById, activeRelationshipByUser, relationshipConsents,
   relationshipDailyReportsByKey, deliveryPreferences, getUserTier,
   kundliChartsById, soulEnergyReadingsByKey, recordTransaction, userIdentities, onboardingDrafts,
 } from '../data/store';
-import { FOCUS_AREAS, AstrologySystem, BirthProfile, ConsentType, DailyHoroscope, OnboardingDraft, RelationshipDailyReport, UserIdentity } from '../types/astrology';
+import {
+  FOCUS_AREAS, AstrologySystem, BirthProfile, ConsentType, DailyHoroscope, OnboardingDraft, RelationshipDailyReport, UserIdentity,
+  ActivityCategory, DailyTimings, SerializedChoghadiyaWindow,
+} from '../types/astrology';
 import { KundliChart, KundliChartStyle } from '../types/kundli';
 import { recordCompletedReading } from '../memory/memoryService';
 
@@ -68,6 +77,20 @@ const birthProfileSchema = z.object({
 });
 
 const localDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Seven "YYYY-MM-DD" dates, `anchor` -3 to +3 - mirrors the app's own
+ * sevenDayRange() so the week endpoint always returns exactly the dates the
+ * homepage's 7-day strip shows. UTC-noon arithmetic avoids any DST edge
+ * nudging a date across a day boundary (same convention used elsewhere in
+ * this file/engine for date-string math). */
+function sevenDayRangeAround(anchor: string): string[] {
+  const center = new Date(`${anchor}T12:00:00Z`);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(center);
+    d.setUTCDate(d.getUTCDate() + (i - 3));
+    return d.toISOString().slice(0, 10);
+  });
+}
 
 // Identity (name, gender) is collected during onboarding, before any birth
 // date/time/place exists, so it cannot be validated/stored as part of
@@ -267,31 +290,29 @@ export function buildAstrologyRouter(aiProvider: AiProvider) {
     res.json(merged);
   });
 
-  // --- Daily horoscope (lazy-generated, idempotent per user+date+system) -----
-  router.get('/daily', async (req, res) => {
-    const userId = currentUserId(req);
-    const profile = requireProfile(res, userId);
-    if (!profile) return;
+  // A record computed by an older version of a calculation must never be
+  // served as current just because the engine/profile versions still
+  // match - a fixed bug in the colour/numerology method itself, not the
+  // chart engine, wouldn't otherwise trigger regeneration.
+  function isCurrentHoroscope(existing: DailyHoroscope | undefined, profile: BirthProfile): existing is DailyHoroscope {
+    if (!existing) return false;
+    const hasNewFields = !!existing.numerology && !!existing.luckyColor;
+    const luckyColorIsCurrent = existing.luckyColor?.methodVersion === LUCKY_COLOR_METHOD_VERSION;
+    const matchesProfile = existing.profileVersion === profile.updatedAt;
+    return !!existing.calculationReference?.startsWith(ENGINE_VERSION) && hasNewFields && matchesProfile && luckyColorIsCurrent;
+  }
 
-    const dateParsed = localDateSchema.safeParse(req.query.localDate);
-    if (!dateParsed.success) return res.status(400).json({ error: 'Query param localDate=YYYY-MM-DD is required' });
-    const localDate = dateParsed.data;
-    const system = (req.query.system as AstrologySystem) || profile.preferredSystem;
-    if (system !== 'vedic' && system !== 'western') return res.status(400).json({ error: 'system must be vedic or western' });
-
+  /** Cache-or-generate for one user+date+system - the single shared path
+   * behind both /daily (one date) and /daily/week (seven dates generated
+   * concurrently via Promise.all, so a week of un-cached days costs one AI
+   * round-trip's worth of wall-clock time, not seven sequential ones). */
+  async function getOrGenerateDailyHoroscope(userId: string, profile: BirthProfile, localDate: string, system: AstrologySystem, recentColorNames: string[] = []): Promise<DailyHoroscope> {
     const key = `${userId}:${localDate}:${system}`;
     const existing = dailyHoroscopesByKey.get(key);
-    // Idempotent per user+date+system - never regenerate on refresh, EXCEPT
-    // when the cached record was computed by an older engine version. The
-    // engine's transit output shape can genuinely change (e.g. gaining
-    // sidereal fields it didn't have before), and a record from before that
-    // change is missing fields the current client expects - serving it as-is
-    // produces broken values (NaN) rather than an honest regeneration.
-    const existingIsCurrent = existing?.calculationReference?.startsWith(ENGINE_VERSION);
-    if (existing && existingIsCurrent) return res.json(existing);
+    if (isCurrentHoroscope(existing, profile)) return existing;
 
     try {
-      const content = await generateDailyHoroscope(profile, localDate, system, aiProvider);
+      const content = await generateDailyHoroscope(profile, localDate, system, aiProvider, recentColorNames);
       const horoscope: DailyHoroscope = {
         id: uuid(),
         userId,
@@ -306,7 +327,7 @@ export function buildAstrologyRouter(aiProvider: AiProvider) {
       // Genuine completion point: generation succeeded. The failure branch
       // below never records a memory - a failed horoscope is not a memory.
       recordCompletedReading(userId, 'astrology', horoscope.id, getUserTier(userId), summarizeHoroscope(horoscope));
-      res.json(horoscope);
+      return horoscope;
     } catch (err) {
       const failed: DailyHoroscope = {
         id: uuid(),
@@ -320,14 +341,192 @@ export function buildAstrologyRouter(aiProvider: AiProvider) {
         relationshipGuidance: '', selfCarePrompt: '', doSuggestions: [], mindfulOfSuggestions: [],
         dailyChallenge: '', reflectionQuestion: '', astrologicalExplanation: '',
         dataCompleteness: profile.natal.birthTimeKnown ? 'full' : 'partial',
+        numerology: { personalYear: 0, personalMonth: 0, personalDay: 0, luckyNumber: 0, methodVersion: 'none' },
+        luckyColor: { name: '', hex: '#000000', reason: '', category: 'wearable_clothing', personalization: 'moon-sign-only', methodVersion: 'none' },
         contentVersion: CONTENT_VERSION,
+        profileVersion: profile.updatedAt,
         generationStatus: 'failed',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
       dailyHoroscopesByKey.set(key, failed);
-      res.status(500).json({ error: 'Generation failed. Use the retry endpoint.', horoscope: failed });
+      throw Object.assign(new Error('Generation failed'), { horoscope: failed });
     }
+  }
+
+  /** The lucky-colour names already on file for the 1-2 real calendar days
+   * immediately before `localDate`, for THIS user+system - lets a single
+   * /daily call avoid repeating yesterday's wearable colour even when
+   * nothing has pre-computed a whole week around it (e.g. the very first
+   * call before /daily/week has ever run, or a date outside any
+   * previously-fetched week). Only looks at already-cached, CURRENT
+   * records - never triggers generation itself. */
+  function recentColorNamesBefore(userId: string, localDate: string, system: AstrologySystem, profile: BirthProfile, lookbackDays = 2): string[] {
+    const names: string[] = [];
+    for (let i = 1; i <= lookbackDays; i++) {
+      const d = new Date(`${localDate}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - i);
+      const priorDate = d.toISOString().slice(0, 10);
+      const prior = dailyHoroscopesByKey.get(`${userId}:${priorDate}:${system}`);
+      if (isCurrentHoroscope(prior, profile) && prior.luckyColor?.name) names.push(prior.luckyColor.name);
+    }
+    return names;
+  }
+
+  /** Pure, synchronous prediction of what lucky-colour name `localDate`
+   * WOULD get, given `recentColorNames` - no AI call, no cache write. Used
+   * only to chain the colour-diversity window across a batch of dates
+   * before any of their real (possibly concurrent, possibly AI-involving)
+   * generation happens - see /daily/week below for why this has to be a
+   * separate up-front pass rather than threaded through the real
+   * concurrent generation calls themselves. */
+  function predictColorName(profile: BirthProfile, localDate: string, system: AstrologySystem, recentColorNames: string[]): string {
+    const transit = computeTransitContext(localDate);
+    return buildStaticHoroscope(profile, transit, system, localDate, recentColorNames).luckyColor.name;
+  }
+
+  // --- Daily horoscope (lazy-generated, idempotent per user+date+system) -----
+  router.get('/daily', async (req, res) => {
+    const userId = currentUserId(req);
+    const profile = requireProfile(res, userId);
+    if (!profile) return;
+
+    const dateParsed = localDateSchema.safeParse(req.query.localDate);
+    if (!dateParsed.success) return res.status(400).json({ error: 'Query param localDate=YYYY-MM-DD is required' });
+    const localDate = dateParsed.data;
+    const system = (req.query.system as AstrologySystem) || profile.preferredSystem;
+    if (system !== 'vedic' && system !== 'western') return res.status(400).json({ error: 'system must be vedic or western' });
+
+    try {
+      const recentColorNames = recentColorNamesBefore(userId, localDate, system, profile);
+      const horoscope = await getOrGenerateDailyHoroscope(userId, profile, localDate, system, recentColorNames);
+      res.json(horoscope);
+    } catch (err: any) {
+      res.status(500).json({ error: 'Generation failed. Use the retry endpoint.', horoscope: err.horoscope });
+    }
+  });
+
+  // --- Daily horoscope, seven days at once (performance: date-switching on
+  // the homepage must not trigger a fresh AI call per tap - the client
+  // fetches this ONCE for the visible week and switches between the
+  // already-loaded results locally). Days already cached and current
+  // resolve instantly; only genuinely missing/stale days hit the AI
+  // provider, and those run CONCURRENTLY, not one after another. -----------
+  router.get('/daily/week', async (req, res) => {
+    const userId = currentUserId(req);
+    const profile = requireProfile(res, userId);
+    if (!profile) return;
+
+    const dateParsed = localDateSchema.safeParse(req.query.localDate);
+    if (!dateParsed.success) return res.status(400).json({ error: 'Query param localDate=YYYY-MM-DD (the center/anchor date) is required' });
+    const anchor = dateParsed.data;
+    const system = (req.query.system as AstrologySystem) || profile.preferredSystem;
+    if (system !== 'vedic' && system !== 'western') return res.status(400).json({ error: 'system must be vedic or western' });
+
+    const dates = sevenDayRangeAround(anchor);
+
+    // Colour diversity (avoiding yesterday's exact wearable shade) requires
+    // knowing the PRECEDING day's colour before computing the next one -
+    // inherently sequential. But the real generation below (AI calls for
+    // whichever days are missing/stale) needs to run CONCURRENTLY for
+    // performance. Resolving this: a cheap, synchronous, zero-I/O pre-pass
+    // walks the 7 dates in order, using each cached day's REAL stored
+    // colour where one already exists, and otherwise PREDICTING (via the
+    // same pure function the real generation will use) what colour an
+    // un-cached day would get - which is deterministic, so the prediction
+    // and the real later computation always agree. This gives every date
+    // its correct "recent colours" window up front, so the real generation
+    // calls that follow can then all run in parallel with no ordering
+    // dependency between them.
+    const recentColorNamesForDate: string[][] = [];
+    let recentWindow: string[] = recentColorNamesBefore(userId, dates[0], system, profile);
+    for (const d of dates) {
+      recentColorNamesForDate.push([...recentWindow]);
+      const existing = dailyHoroscopesByKey.get(`${userId}:${d}:${system}`);
+      const name = isCurrentHoroscope(existing, profile) ? existing.luckyColor.name : predictColorName(profile, d, system, recentWindow);
+      recentWindow = [name, ...recentWindow].slice(0, 2);
+    }
+
+    const results = await Promise.allSettled(dates.map((d, i) => getOrGenerateDailyHoroscope(userId, profile, d, system, recentColorNamesForDate[i])));
+    const days = results.map((r, i) => (r.status === 'fulfilled' ? r.value : (r.reason as any).horoscope as DailyHoroscope));
+    const allFailed = results.every((r) => r.status === 'rejected');
+    res.status(allFailed ? 500 : 200).json({ days });
+  });
+
+  // --- "Today's Auspicious Timings" carousel: Shubh Muhurat, Abhijit
+  // Muhurat, Rahu/Yamaganda/Gulika Kaal, Choghadiya, and personalized best
+  // times for every activity category - all computed deterministically
+  // from real sunrise/sunset + the user's real birth location, never AI,
+  // never random, never hardcoded. One request returns the WHOLE day's
+  // dataset so swiping the carousel never triggers a new calculation or
+  // network call. -----------------------------------------------------------
+  const TIMINGS_CALCULATION_VERSION = 'panchang-1.0';
+  const ACTIVITY_CATEGORIES: ActivityCategory[] = ['career', 'business', 'finance', 'relationships', 'travel', 'education'];
+
+  function serializeWindow(w: TimeWindow | null): { start: string; end: string } | null {
+    return w ? { start: w.start.toISOString(), end: w.end.toISOString() } : null;
+  }
+  function serializeChoghadiya(windows: ChoghadiyaWindow[] | null): SerializedChoghadiyaWindow[] | null {
+    return windows ? windows.map((w) => ({ name: w.name, quality: w.quality, start: w.start.toISOString(), end: w.end.toISOString() })) : null;
+  }
+
+  function computeDailyTimings(userId: string, profile: BirthProfile, localDate: string): DailyTimings {
+    const now = new Date().toISOString();
+    const existing = dailyTimingsByKey.get(`${userId}:${localDate}`);
+    const isCurrent = existing?.calculationVersion === TIMINGS_CALCULATION_VERSION && existing?.profileVersion === profile.updatedAt;
+    if (existing && isCurrent) return existing;
+
+    const hasLocation = profile.birthLatitude != null && profile.birthLongitude != null;
+    const date = new Date(`${localDate}T12:00:00Z`);
+    const lat = profile.birthLatitude ?? 0;
+    const lon = profile.birthLongitude ?? 0;
+
+    // Every one of these independently returns null (never a guessed value)
+    // if sunrise/sunset can't be found for the location - the response is
+    // then honestly "data unavailable" for that field, never fabricated.
+    const sun = hasLocation ? sunriseSunset(date, lat, lon) : null;
+    const choghadiya = hasLocation ? computeChoghadiyaWindows(date, lat, lon) : null;
+    const personalizedBestTimes: DailyTimings['personalizedBestTimes'] = {};
+    if (hasLocation) {
+      for (const activity of ACTIVITY_CATEGORIES) {
+        const best = computePersonalizedBestTime(date, lat, lon, activity);
+        if (best) personalizedBestTimes[activity] = { ...best, window: serializeWindow(best.window)! };
+      }
+    }
+
+    const timings: DailyTimings = {
+      id: uuid(), // always fresh on a genuine (re)computation, matching the daily-horoscope regeneration convention
+      userId,
+      localDate,
+      timezone: profile.timezone,
+      profileVersion: profile.updatedAt,
+      calculationVersion: TIMINGS_CALCULATION_VERSION,
+      dataAvailable: hasLocation && !!sun,
+      sunrise: sun?.sunrise.toISOString() ?? null,
+      sunset: sun?.sunset.toISOString() ?? null,
+      abhijitMuhurat: hasLocation ? serializeWindow(computeAbhijitMuhurat(date, lat, lon)) : null,
+      rahuKaal: hasLocation ? serializeWindow(computeRahuKaal(date, lat, lon)) : null,
+      yamagandaKaal: hasLocation ? serializeWindow(computeYamagandaKaal(date, lat, lon)) : null,
+      gulikaKaal: hasLocation ? serializeWindow(computeGulikaKaal(date, lat, lon)) : null,
+      choghadiya: serializeChoghadiya(choghadiya),
+      shubhMuhurat: serializeChoghadiya(hasLocation ? computeShubhMuhuratWindows(date, lat, lon) : null),
+      personalizedBestTimes,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+    dailyTimingsByKey.set(`${userId}:${localDate}`, timings);
+    return timings;
+  }
+
+  router.get('/timings', (req, res) => {
+    const userId = currentUserId(req);
+    const profile = requireProfile(res, userId);
+    if (!profile) return;
+
+    const dateParsed = localDateSchema.safeParse(req.query.localDate);
+    if (!dateParsed.success) return res.status(400).json({ error: 'Query param localDate=YYYY-MM-DD is required' });
+
+    res.json(computeDailyTimings(userId, profile, dateParsed.data));
   });
 
   router.post('/daily/retry', async (req, res) => {

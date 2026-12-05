@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { StyleSheet, View, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
+import { ChevronLeft } from 'lucide-react-native';
+import { IconButton } from '../../components/Button';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { PageContainer } from '../../components/PageContainer';
@@ -57,7 +59,7 @@ export function WelcomeAuthScreen() {
   return (
     <PageContainer onRefresh={async () => {}}>
       <View style={styles.header}>
-        <View />
+        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
         <Text
           variant="bodySm"
           tone="accent"

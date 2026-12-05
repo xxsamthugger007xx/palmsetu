@@ -50,6 +50,9 @@ export function PlanCards({ plans, selected, onSelect }: Props) {
                       {t('paywall.save', { percent: plan.savingsPercentVsMonthly })}
                     </Text>
                   )}
+                  <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
+                    {t('paywall.questionsIncluded', { count: plan.questionAllowance })}
+                  </Text>
                 </View>
                 <View style={styles.planRight}>
                   <Text variant={best ? 'title' : 'subtitle'} weight="semibold" style={best ? { color: tarotColor.gold } : undefined}>{formatRupees(plan.priceCents)}</Text>

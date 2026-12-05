@@ -112,6 +112,8 @@ export interface DailyHoroscope {
   reflectionQuestion: string;
   astrologicalExplanation: string;
   dataCompleteness: 'full' | 'partial';
+  numerology: { personalYear: number; personalMonth: number; personalDay: number; luckyNumber: number; methodVersion: string };
+  luckyColor: { name: string; hex: string; category: 'wearable_clothing'; reason: string; personalization: 'full' | 'moon-sign-only'; methodVersion: string };
   contentVersion: string;
   generationStatus: GenerationStatus;
   createdAt: string;
@@ -168,6 +170,50 @@ export interface RelationshipDailyReport {
   contentVersion: string;
   generationStatus: GenerationStatus;
   createdAt: string;
+}
+
+// --- "Today's Auspicious Timings" homepage carousel -------------------------
+
+export type ActivityCategory = 'career' | 'business' | 'finance' | 'relationships' | 'travel' | 'education';
+
+export interface SerializedTimeWindow {
+  start: string; // ISO
+  end: string; // ISO
+}
+
+export interface SerializedChoghadiyaWindow extends SerializedTimeWindow {
+  name: 'Udveg' | 'Char' | 'Labh' | 'Amrit' | 'Kaal' | 'Shubh' | 'Rog';
+  quality: 'good' | 'neutral' | 'bad';
+}
+
+export interface PersonalizedBestTimeResult {
+  activity: ActivityCategory;
+  window: SerializedTimeWindow;
+  choghadiyaName: SerializedChoghadiyaWindow['name'];
+  overlapsAbhijit: boolean;
+  weekdayRulerMatchesActivity: boolean;
+  reason: string;
+}
+
+export interface DailyTimings {
+  id: string;
+  userId: string;
+  localDate: string;
+  timezone: string;
+  profileVersion: string;
+  calculationVersion: string;
+  dataAvailable: boolean;
+  sunrise: string | null;
+  sunset: string | null;
+  abhijitMuhurat: SerializedTimeWindow | null;
+  rahuKaal: SerializedTimeWindow | null;
+  yamagandaKaal: SerializedTimeWindow | null;
+  gulikaKaal: SerializedTimeWindow | null;
+  choghadiya: SerializedChoghadiyaWindow[] | null;
+  shubhMuhurat: SerializedChoghadiyaWindow[] | null;
+  personalizedBestTimes: Partial<Record<ActivityCategory, PersonalizedBestTimeResult>>;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface DailyDeliveryPreference {

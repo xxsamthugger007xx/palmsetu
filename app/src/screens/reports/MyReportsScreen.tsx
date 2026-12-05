@@ -3,11 +3,12 @@ import { View, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
-  Layers, Sparkles, Gem, Compass, ScanLine, ChevronRight, Pencil,
+  Layers, Sparkles, Gem, Compass, ScanLine, ChevronRight, ChevronLeft, Pencil,
 } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
+import { IconButton } from '../../components/Button';
 import { color, radius, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +33,7 @@ export function MyReportsScreen() {
 
   return (
     <PageContainer onRefresh={async () => {}}>
+      {navigation.canGoBack() && <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />}
       <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('ui.MyReportsScreen.myReports')}</Text>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: 2, marginBottom: spacing.lg }}>
         {t('ui.MyReportsScreen.allYourPreviousReadingsAnd')}

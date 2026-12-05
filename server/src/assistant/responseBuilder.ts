@@ -17,7 +17,9 @@ import { classifyMode, generationOptionsForMode, AssistantMode } from './modeCla
 import { answerWithoutAi } from './offlineKnowledge';
 import { retrieveRelevantMemories, extractAndStoreFacts } from '../memory/memoryService';
 import { describeChoghadiyaForPrompt } from '../astrology/choghadiya';
+import { describePanchangTimingsForPrompt } from '../astrology/panchang';
 import { computeDashaTimeline, describeDashaTimelineForPrompt } from '../astrology/dashaTimeline';
+import { buildPredictiveAstrologyContext, describePredictiveContextForPrompt } from '../astrology/predictiveContext';
 
 const FEATURES_NOT_IMPLEMENTED = ['numerology', 'moolaank', 'bhagyank'];
 
@@ -222,7 +224,130 @@ function dataStageLabel(feature: AssistantFeature): string {
   }
 }
 
-function defaultFollowUps(feature: AssistantFeature | null, data: UserFeatureData): string[] {
+// Same generic, personal-prediction-style prompts as GET
+// /assistant/suggested-questions (routes/assistant.ts) - kept here too so the
+// follow-up chips shown AFTER a reply read like real astrologer questions a
+// user would actually keep asking, not a flat "what can you help with?" the
+// moment the first question has been answered.
+// A lightweight topic tag (not a separate classifier/AI call) so the model's
+// "personal interpretation" step is anchored to the right life area instead
+// of guessing - "career_success" vs "business" vs "marriage" etc. changes
+// which real dasha-lord meaning is relevant to foreground, even though the
+// underlying computed timeline is the same. Shared between the small-talk
+// ('unknown' feature) branch and the grounded-astrology branch below.
+const TIMING_PHRASING_REGEX = /\b(when will|when do i|when does|when is the (right|best) time|how soon|how long until|will i (get|become|achieve|find|meet|have)|will my|will this|should i (leave|quit|change|switch))\b/i;
+
+// "Rahu Kaal", "Yamaganda Kaal", "Gulika Kaal", "Abhijit Muhurat",
+// "Choghadiya", "Shubh Muhurat" and "Panchang" are real DAILY TIMING
+// PERIODS computed from the user's actual birth location (see
+// astrology/panchang.ts and describePanchangTimingsForPrompt) - a question
+// about them is always a real-chart-grounded question, regardless of
+// whether it happens to contain "my"/"I" or a when-will phrasing. Module-
+// level (not just-in-time inside one function) so both the glossary
+// short-circuit guard AND isChartTopicQuestion below share one definition.
+const PANCHANG_TIMING_REGEX = /\b(rahu|yamagand\w*|gulika)\s*kaal\b|\babhijit\s*muhurat\b|\bchoghadiya\b|\bshubh\s*muhurat\b|\bpanchang\b/i;
+
+/** Which SPECIFIC Panchang period the user actually named, so the model can
+ * be told to answer that one FIRST and directly, instead of free-styling
+ * through every period it was given context on (the exact complaint this
+ * fixes: asked about Rahu Kaal specifically, got Yamaganda/Gulika/Abhijit
+ * AND an unrelated Moon-phase aside before/alongside the real answer). */
+function namedPanchangPeriod(message: string): string | null {
+  if (/\brahu\s*kaal\b/i.test(message)) return 'Rahu Kaal';
+  if (/\byamagand\w*\s*kaal\b/i.test(message)) return 'Yamaganda Kaal';
+  if (/\bgulika\s*kaal\b/i.test(message)) return 'Gulika Kaal';
+  if (/\babhijit\s*muhurat\b/i.test(message)) return 'Abhijit Muhurat';
+  if (/\bchoghadiya\b/i.test(message)) return 'the current Choghadiya period';
+  if (/\bshubh\s*muhurat\b/i.test(message)) return 'Shubh Muhurat';
+  return null;
+}
+
+/**
+ * Broader than TIMING_PHRASING_REGEX: also catches a DESCRIPTIVE question
+ * about a real chart-grounded life topic that isn't phrased as "when will"
+ * at all - e.g. "tell me about my life partner", "what does my chart say
+ * about my career". Without this, a question like that got zero real chart/
+ * dasha data attached (gated behind the narrower timing-phrasing regex) and
+ * fell back to an unhelpful "I don't have specific details" non-answer -
+ * unacceptable for a paid, per-question feature. Any question combining a
+ * personal reference ("my"/"i") with a real life-topic keyword should get
+ * the real chart data, whether or not it explicitly asks "when."
+ */
+function isChartTopicQuestion(message: string): boolean {
+  if (TIMING_PHRASING_REGEX.test(message)) return true;
+  if (PANCHANG_TIMING_REGEX.test(message)) return true;
+  const hasPersonalReference = /\b(my|i)\b/i.test(message);
+  const topicKeywords = /\b(partner|marriage|married|spouse|wife|husband|love|relationship|career|job|profession|promot\w*|business|money|financ\w*|wealth\w*|income|success)\b/i;
+  return hasPersonalReference && topicKeywords.test(message);
+}
+
+function topicTagFromMessage(message: string): string {
+  if (/\b(marry|married|marriage|wedding)\b/i.test(message)) return 'marriage';
+  if (/\b(love|relationship|boyfriend|girlfriend|partner|crush|ex\b|breakup|dating)\b/i.test(message)) return 'love/relationship';
+  if (/\b(business|startup|venture|company)\b/i.test(message)) return 'business';
+  if (/\b(jobs?|promot\w*|career\w*|work\w*|profession\w*)\b/i.test(message)) return 'career/job';
+  if (/\b(money|financ\w*|rich|wealth\w*|income|salary)\b/i.test(message)) return 'money/finance';
+  if (/\b(exam|study|education|college|degree|admission)\b/i.test(message)) return 'education/exam';
+  return 'general success/outcome';
+}
+
+/**
+ * Distinguishes related-but-different sub-outcomes within the same topic
+ * bucket, so "when will I be financially stable" and "when will I get
+ * money" don't get the exact same undifferentiated answer - each maps to a
+ * different real-life stage, and the model is told explicitly which one
+ * this question actually asked about.
+ */
+function subOutcomeInstructionFor(topicTag: string | null, message: string): string | null {
+  const text = message.toLowerCase();
+  if (topicTag === 'money/finance') {
+    if (/\bstable|stability|secure|security\b/.test(text)) {
+      return `The user specifically asked about LASTING FINANCIAL STABILITY, not a quick windfall - this means a ` +
+        `period of sustained, consistent income/security over time, which is usually a LATER or LONGER stage than ` +
+        `an initial opportunity window. Distinguish: (a) the nearer-term period that may bring a first opportunity ` +
+        `or improvement, from (b) the period most associated with it becoming consistent/stable. Lead with ` +
+        `whichever of these the data below most strongly supports, and name it as "opportunity" or "stability" ` +
+        `explicitly so the user knows which one you mean.`;
+    }
+    if (/\bincome|earn|salary|raise\b/.test(text)) {
+      return `The user is asking about income increasing, not long-term wealth or stability - focus on the nearest ` +
+        `real period associated with earning opportunity/growth, not a distant multi-year stability period.`;
+    }
+    return `The user is asking generally about money/wealth - distinguish a nearer-term opportunity window from a ` +
+      `longer-term accumulation/stability period if the data below supports both, and say which one you're citing.`;
+  }
+  if (topicTag === 'career/job') {
+    if (/\bpromot/.test(text)) return `The user asked specifically about a PROMOTION (advancement in an existing role), not getting a new job - focus on recognition/advancement-relevant periods.`;
+    if (/\bjob\b/.test(text)) return `The user asked about GETTING a job (a new position), not general career growth or promotion - focus on opportunity/opening-relevant periods, not long-term career stability.`;
+    return `The user asked about career growth/stability generally - distinguish an opportunity window from a longer consolidation period if the data supports both.`;
+  }
+  if (topicTag === 'marriage') {
+    return `The user asked specifically about MARRIAGE, not just meeting someone or dating - if the data below more ` +
+      `clearly supports an earlier "meeting/relationship" theme than a "commitment/marriage" theme, say so honestly ` +
+      `rather than conflating the two.`;
+  }
+  if (topicTag === 'love/relationship' && /\bmeet\b/.test(text)) {
+    return `The user asked about MEETING someone, not marriage or long-term commitment - focus on a nearer-term ` +
+      `period relevant to new connections, not a distant marriage-specific window.`;
+  }
+  if (topicTag === 'business') {
+    if (/\bprofit|succeed|success\b/.test(text)) {
+      return `The user asked whether the business will become PROFITABLE/successful, not just when to start it - ` +
+        `focus on gains/growth-relevant periods, distinguishing an initial-traction stage from sustained profitability.`;
+    }
+    return `Distinguish launching/starting a business from it becoming profitable/successful if the data supports different periods for each.`;
+  }
+  return null;
+}
+
+const GENERIC_PREDICTION_FOLLOW_UPS = [
+  'When will I get married?',
+  'When will I be financially stable?',
+  'When will I achieve success in my career?',
+  'Will I find love this year?',
+];
+
+function defaultFollowUps(feature: AssistantFeature | null, data: UserFeatureData, lastMessage?: string): string[] {
   const out: string[] = [];
   if (feature === 'tarot' && data.tarot) out.push('What does my latest card mean?');
   if (feature === 'tarot' && data.tarotRecent.length >= 2) out.push('Compare my last two readings');
@@ -231,6 +356,17 @@ function defaultFollowUps(feature: AssistantFeature | null, data: UserFeatureDat
   if (feature === 'vastu' && data.vastu) out.push('Which rooms in my property need attention?');
   if (feature === 'palm' && data.palm) out.push('What does my heart line suggest?');
   if (feature === 'palm' && data.palmRecent.length >= 2) out.push('Compare my last two palm readings');
+  // Always pad up to a few chips, regardless of whether a feature-specific
+  // one already matched - stopping at just one feature-specific question
+  // (e.g. only "What's my moon sign?" for 'astrology') left the user with a
+  // single narrow chip instead of a real set of things to ask next.
+  const askedLower = (lastMessage ?? '').toLowerCase();
+  for (const q of GENERIC_PREDICTION_FOLLOW_UPS) {
+    if (out.length >= 3) break;
+    const alreadyPresent = out.some((existing) => existing.toLowerCase() === q.toLowerCase());
+    const alreadyAsked = askedLower.includes(q.toLowerCase().replace(/[?.]$/, ''));
+    if (!alreadyPresent && !alreadyAsked) out.push(q);
+  }
   if (out.length === 0) out.push('What can you help me with?');
   return out;
 }
@@ -296,7 +432,7 @@ async function answerFromReferenceContent(opts: {
     reply,
     detectedFeature: feature,
     premiumCard: null,
-    suggestedFollowUps: defaultFollowUps(feature, data),
+    suggestedFollowUps: defaultFollowUps(feature, data, message),
     estimatedInputTokens: estimateTokens(systemPrompt + knowledgeBlock + message),
     estimatedOutputTokens: estimateTokens(reply),
     success,
@@ -381,7 +517,28 @@ export async function buildAssistantReply(
   if (feature === 'unknown' && (detectAstrologyTopic(message, 'vedic') || detectAstrologyTopic(message, 'western'))) {
     feature = 'astrology';
   }
-  if (feature === 'unknown' && screenContext && screenContext !== 'unknown') {
+  // A generic future/prediction question ("when will I succeed", "will I
+  // get married", "how will my day go") must stay 'unknown' and go through
+  // the general small-talk branch's real dasha/Choghadiya timeline logic,
+  // rather than being force-classified into one of the five reading
+  // categories. Left unchecked, the AI classifier below reliably mis-picks
+  // "astrology" for these (a plausible-sounding bucket for anything
+  // fortune-related) since it is forced to choose one of exactly five
+  // categories and has no real "generic prediction" option - that silently
+  // routed this exact kind of question into the old feature-grounded
+  // astrology pipeline, which has no timeline data at all. Checking this
+  // cheaply and deterministically here also saves a real extra AI call for
+  // the common case.
+  // Only exclude "my" when it points at a SPECIFIC saved reading/artifact
+  // ("my card", "my palm", "my chart") - "when will my career improve" is
+  // still a generic prediction question, not a request to re-read an
+  // existing report, and must not be excluded here.
+  const referencesSpecificReading = /\bmy\b.*\b(card|tarot|palm|chart|gemstone|vastu|kundli|horoscope reading)\b/i.test(message);
+  const genericPredictionQuestion = !referencesSpecificReading && /\b(when will|when do i|when does|when is the (right|best) time|how soon|how long until|will i (get|become|achieve|find|meet|have)|will my|should i (leave|quit|change|switch))\b/i.test(message);
+
+  if (feature === 'unknown' && genericPredictionQuestion) {
+    // leave as 'unknown' - do not let screenContext or the AI classifier override it
+  } else if (feature === 'unknown' && screenContext && screenContext !== 'unknown') {
     feature = screenContext;
   } else if (feature === 'unknown') {
     try {
@@ -431,6 +588,9 @@ export async function buildAssistantReply(
         `Journal entries in the last 30 days: ${data.wellness.journalEntryCountLast30Days} (count only - you do not have access to their content).`
       : '';
 
+    const isDailyHoroscopeRequest = /\b(today'?s horoscope|horoscope for today|my horoscope today|what('?s| is) my horoscope|daily horoscope|what should i focus on today|focus on today)\b/i.test(message);
+    const isPredictionQuestion = !isDailyHoroscopeRequest && /\b(when will|when do i|when does|when is the (right|best) time|how soon|how long until|will i (get|become|achieve|find|meet|have)|will my|will this|will it work|should i (leave|quit|change|switch)|what('?s| is) my (biggest strength|future))\b/i.test(message);
+
     const astroProfile = data.astrology.profile;
     let choghadiyaContext = '';
     let dashaContext = '';
@@ -439,18 +599,47 @@ export async function buildAssistantReply(
         new Date(), astroProfile.birthLatitude, astroProfile.birthLongitude, astroProfile.timezone,
       );
       if (choghadiya) choghadiyaContext = `\n\n${choghadiya}`;
-
-      const timeline = computeDashaTimeline(
-        astroProfile.birthDate, astroProfile.birthTime, astroProfile.timezone,
-        astroProfile.birthLatitude, astroProfile.birthLongitude,
+      // Rahu/Yamaganda/Gulika Kaal + Abhijit Muhurat - without this, the
+      // model has no real data for these and correctly refuses rather than
+      // inventing a time (see describePanchangTimingsForPrompt's own
+      // comment) - this is the fix for that refusal, not a relaxed rule.
+      const panchangTimings = describePanchangTimingsForPrompt(
+        new Date(), astroProfile.birthLatitude, astroProfile.birthLongitude, astroProfile.timezone,
       );
-      if (timeline) dashaContext = `\n\n${describeDashaTimelineForPrompt(timeline)}`;
+      if (panchangTimings) choghadiyaContext += `\n\n${panchangTimings}`;
+
+      // Full real D1 chart + house lords + real current transits, only when
+      // an exact birth time is on file (houses/ascendant require it - never
+      // computed from a guessed/default time). Falls back to dasha-only
+      // (still real, just without house-based reasoning) otherwise.
+      const predictiveCtx = buildPredictiveAstrologyContext({
+        birthDate: astroProfile.birthDate, birthTime: astroProfile.birthTime, timezone: astroProfile.timezone,
+        latitude: astroProfile.birthLatitude, longitude: astroProfile.birthLongitude,
+        birthTimeKnown: astroProfile.natal.birthTimeKnown,
+      });
+      if (predictiveCtx) {
+        dashaContext = `\n\n${describePredictiveContextForPrompt(predictiveCtx, message)}`;
+      } else {
+        const timeline = computeDashaTimeline(
+          astroProfile.birthDate, astroProfile.birthTime, astroProfile.timezone,
+          astroProfile.birthLatitude, astroProfile.birthLongitude,
+        );
+        if (timeline) {
+          dashaContext = `\n\n${describeDashaTimelineForPrompt(timeline)}\n\n` +
+            `Note: exact birth time is not on file for this user, so house/ascendant-based analysis is not reliable - ` +
+            `do not claim house placements or an ascendant; stick to the dasha timeline above.`;
+        }
+      }
     }
     const astroContext = astroProfile
       ? `\n\nThe user's real astrology details (use these to give astrology-flavoured, practical answers about their day, ` +
         `plans or feelings - e.g. a meeting, interview, trip or decision - while never guaranteeing an outcome): ` +
         `moon sign ${astroProfile.natal.moonSignSidereal ?? astroProfile.natal.moonSignTropical} (${astroProfile.preferredSystem} system)` +
-        `${data.astrology.latestHoroscope ? `; today's horoscope (${data.astrology.latestHoroscope.localDate}): ${data.astrology.latestHoroscope.summary}` : ''}.` +
+        // Daily horoscope text is deliberately omitted for a prediction/timing
+        // question - including it here is exactly what caused the model to
+        // open every answer with "today's horoscope" regardless of what was
+        // actually asked.
+        `${!isPredictionQuestion && data.astrology.latestHoroscope ? `; today's horoscope (${data.astrology.latestHoroscope.localDate}): ${data.astrology.latestHoroscope.summary}` : ''}.` +
         choghadiyaContext + dashaContext
       : `\n\nThe user has no birth profile on file; for questions about their day or plans, answer practically and suggest ` +
         `adding their birth details for a more personal astrological view.`;
@@ -458,6 +647,88 @@ export async function buildAssistantReply(
     const focusAreas = userIdentities.get(userId)?.focus ?? [];
     const focusContext = focusAreas.length
       ? `\n\nThe user told us they most want guidance on: ${focusAreas.join(', ')}. Lean towards these when it fits, without forcing them in.`
+      : '';
+
+    // Real historical-memory continuity for this general/prediction branch -
+    // same cheap keyword/recency retrieval already used by the feature-
+    // grounded branch below (memoryService.ts), just not feature-scoped
+    // (null = search across all of the user's past readings/reports), so a
+    // follow-up like "did things change since we last talked about my job"
+    // has real continuity instead of starting fresh every message.
+    const generalMemories = retrieveRelevantMemories(userId, message, null, 5);
+    const memoryContext = generalMemories.length
+      ? `\n\nReal historical records for this user (with their real dates) - you may reference these for continuity ` +
+        `with past conversations, but never invent dates/facts beyond what is literally listed:\n` +
+        generalMemories.map((m) => `- [${m.createdAt.slice(0, 10)}] ${m.summary}`).join('\n')
+      : '';
+
+    // Three distinct shapes of question land in this branch, and conflating
+    // them is exactly what produced the reported bug: a specific "when will
+    // I achieve success" question was getting answered with an unrelated
+    // daily-horoscope opener. Each gets its own instruction below instead of
+    // one instruction trying to cover all three. (isDailyHoroscopeRequest/
+    // isPredictionQuestion are computed earlier, before astroContext, so
+    // that block can also omit horoscope text for a prediction question.)
+    const bannedPhrasesInstruction =
+      `Never use these generic filler phrases or close variants of them: "good things are coming", "the stars only set ` +
+      `the mood", "believe in yourself", "everything happens for a reason", "the universe has a plan", "stay positive", ` +
+      `"in the future", "soon", "eventually", "later in life", "a favorable time is coming" - every one of these is a ` +
+      `vague stand-in for a real date you actually have; use the real date instead. Every sentence should carry real, ` +
+      `specific content - not atmosphere. Do NOT add a separate closing disclaimer beat like "this is a timing frame ` +
+      `for planning, not a promise of a particular result" or "treat this as guidance, not a guarantee" or "a qualified ` +
+      `advisor can look at your actual situation" - the user explicitly does not want this meta-commentary. Answer ` +
+      `with direct confidence; only mention consulting a professional if the user is asking you to make an actual ` +
+      `medical/legal/financial decision for them (not for an astrological timing question like this one).`;
+
+    const plainLanguageInstruction =
+      `PLAIN LANGUAGE IS MANDATORY: never assume the user knows astrology terminology. The first time you use a ` +
+      `technical term in this reply - mahadasha, antardasha, pratyantardasha, a house number, a house lord, nakshatra, ` +
+      `transit, yoga, ascendant/Lagna - immediately explain what it means in one plain clause, the way you'd explain ` +
+      `it to someone who has never studied astrology. Never just name a house number on its own; say what it relates ` +
+      `to (e.g. "your 10th house, which relates to career and public reputation" not just "house 10"). Do this inline, ` +
+      `naturally, not as a separate glossary.`;
+
+    const topicTag = isPredictionQuestion ? topicTagFromMessage(message) : null;
+    const subOutcomeInstruction = isPredictionQuestion ? subOutcomeInstructionFor(topicTag, message) : null;
+
+    const predictionInstruction = isPredictionQuestion
+      ? `\n\nThe user is asking a SPECIFIC PREDICTION/TIMING question about ${topicTag}, not a request for today's horoscope - do NOT open ` +
+        `with "today's horoscope" or lead with moon sign/nakshatra as an opener.\n` +
+        (subOutcomeInstruction ? `SUB-OUTCOME: ${subOutcomeInstruction}\n` : '') +
+        `Structure the answer naturally in this ` +
+        `order, without printing these labels as headings:\n` +
+        `A. HEADLINE ANSWER - THIS MUST BE ITS OWN SEPARATE SHORT MESSAGE, 1 SENTENCE ONLY, separated by a blank line ` +
+        `from everything that follows: state ONLY the one clear PRIMARY timeframe (the real month/year/date-range ` +
+        `most relevant to the specific sub-outcome above) and whether it is CURRENTLY ACTIVE, UPCOMING, or the ` +
+        `closest real window - nothing else, no reasoning, no planet names, no explanation yet. The user wants the ` +
+        `exact answer up front, by itself, before any unpacking. Example shape only (not real content): "Your ` +
+        `strongest window is June to August 2027, and it's not yet active." or "This is already active now, running ` +
+        `through March 2027."\n` +
+        `B. DIRECT ANSWER TO THE QUESTION (2-4 sentences, its own beat): now answer the actual question itself ` +
+        `straightaway - e.g. for "will I get a government job" say plainly whether the chart shows supportive ` +
+        `indications for service/government-type work, not just "a period is approaching." Only mention a second ` +
+        `period here if it represents a genuinely different, useful stage (e.g. "opportunity now, stability later") - ` +
+        `never list three or four dates side by side without explaining what each one specifically represents.\n` +
+        `C. WHY ASTROLOGICALLY: explain the relevant real factors in PLAIN LANGUAGE (see rule below) - what the ` +
+        `current dasha/antardasha lord and any relevant real house traditionally represent, using ONLY the real data ` +
+        `given below, never inventing a planet, house, or date beyond it.\n` +
+        `D. WHAT THIS MEANS IN REAL LIFE: translate the astrology into practical meaning specific to ${topicTag} - ` +
+        `e.g. interviews, applications, meeting someone, financial opportunity - never confusing a theme with a ` +
+        `guaranteed event.\n` +
+        `E. PRACTICAL ADVICE: 2-3 specific, genuinely relevant suggestions for their actual question.\n` +
+        `F. OPTIONAL FOLLOW-UP: end with ONE useful, specific follow-up question ONLY if there's a genuinely relevant ` +
+        `next thing to explore (e.g. a different real period that's also relevant) - do NOT end every reply with a ` +
+        `generic "want me to go deeper?" offer; it's fine to just end on the advice when there's nothing specific to add.\n` +
+        `${plainLanguageInstruction}\n` +
+        `FORMATTING: prefer ONE coherent response - a few short paragraphs is fine, but do not fragment the same fact ` +
+        `across multiple disconnected beats (e.g. the date in one paragraph, then the same date restated in another). ` +
+        `State each real date/window ONCE. If the dasha data below marks a period CURRENTLY ACTIVE, say so plainly ` +
+        `rather than presenting it as upcoming, and mention the next real FUTURE window only if it genuinely adds ` +
+        `value - don't list every period you were given.\n` +
+        `Use confident, specific astrological framing ("your calculated chart points toward...", "this period is ` +
+        `traditionally associated with...") rather than vague hedging, while still never claiming a guaranteed outcome. ` +
+        `${bannedPhrasesInstruction} Aim for roughly 150-350 words total for this kind of question - enough room for ` +
+        `real interpretation, not padding.`
       : '';
 
     const smallTalkMessages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
@@ -469,7 +740,7 @@ export async function buildAssistantReply(
           `vastu, or palm). Answer it helpfully and directly like a knowledgeable, friendly general assistant: ` +
           `general knowledge, advice, explanations, writing, planning, small talk, and wellness questions are all ` +
           `fine - do not refuse a topic just because it is outside astrology or palmistry. Give a complete, useful ` +
-          `answer (a few sentences, longer if the question needs it), and vary your phrasing from earlier replies. ` +
+          `answer, and vary your phrasing from earlier replies. ` +
           `Wellness questions should use the real wellness data below when it is given. If the question is really ` +
           `about the user's OWN tarot cards, chart, gemstone, vastu or palm reading, ask which one they mean ` +
           `rather than guessing. Never invent personal chart data, card draws, palm features or details about the ` +
@@ -480,20 +751,21 @@ export async function buildAssistantReply(
           `brief. If a Choghadiya time-window schedule is given below and the user mentioned (or you can infer) a specific ` +
           `clock time, say whether that time falls in a favorable or unfavorable window, and if unfavorable, name the ` +
           `nearest real favorable window from that schedule as a better alternative - never invent a time window that ` +
-          `isn't listed there. For a broader "when will I..." / "when will things change" / "will I succeed" question, use ` +
-          `the real dasha timeline below (when given) to answer with genuine confidence and a specific month/year, the way ` +
-          `a real Vedic astrologer speaking from a chart would - not a vague hedge. Frame it as what that real period ` +
-          `traditionally brings rather than a certainty, but DO commit to a real date and a real reason from the data ` +
-          `given, instead of refusing to be specific.${astroContext}${focusContext}${wellnessContext}`,
+          `isn't listed there.${predictionInstruction}${astroContext}${focusContext}${wellnessContext}${memoryContext}`,
       },
       ...history.slice(-6).map((m) => ({ role: m.role, content: m.content } as const)),
     ];
+
+    const smallTalkMode = classifyMode(message, false);
+    const smallTalkGenOptions = isPredictionQuestion
+      ? generationOptionsForMode('deep_analysis')
+      : generationOptionsForMode(smallTalkMode);
 
     let reply = fallbackReply;
     let success = true;
     const generationStart = Date.now();
     try {
-      reply = await aiProvider.complete(smallTalkMessages, generationOptionsForMode('fast'));
+      reply = await aiProvider.complete(smallTalkMessages, smallTalkGenOptions);
       if (!reply.trim()) reply = fallbackReply;
     } catch {
       reply = isAiDisabled(aiProvider)
@@ -510,7 +782,7 @@ export async function buildAssistantReply(
       reply,
       detectedFeature: null,
       premiumCard: null,
-      suggestedFollowUps: defaultFollowUps(null, data),
+      suggestedFollowUps: defaultFollowUps(null, data, message),
       estimatedInputTokens: estimateTokens(message),
       estimatedOutputTokens: estimateTokens(reply),
       success,
@@ -536,7 +808,23 @@ export async function buildAssistantReply(
   // graha/planet knowledge entry and silently short-circuit a personal
   // question into a generic one.
   const isPersonalChartQuestion = /\bmy\b/.test(message.toLowerCase());
-  if (feature === 'astrology' && !isPersonalChartQuestion) {
+  // "Rahu Kaal", "Yamaganda Kaal", "Gulika Kaal", "Abhijit Muhurat",
+  // "Choghadiya", "Shubh Muhurat" and "Panchang" are real DAILY TIMING
+  // PERIODS computed from the user's actual birth location (see
+  // astrology/panchang.ts and describePanchangTimingsForPrompt below) -
+  // never the static planet/sign glossary. Without this guard, a question
+  // like "what should I avoid during Rahu Kaal today" matched the "Rahu"
+  // GRAHA glossary entry below (a bare keyword match on "rahu"), which
+  // answers ONLY from the static planet-meaning reference and explicitly
+  // forbids the model from adding anything beyond it - so it could never
+  // use the real computed Panchang timing data injected further down in
+  // this function, and correctly-but-uselessly said it had no reference
+  // material for "today's window", even though that real data exists and
+  // is injected a few hundred lines down. This guard routes these
+  // questions around the glossary short-circuit so they reach that real,
+  // grounded branch instead.
+  const isPanchangTimingQuestion = PANCHANG_TIMING_REGEX.test(message);
+  if (feature === 'astrology' && !isPersonalChartQuestion && !isPanchangTimingQuestion) {
     const text = message.toLowerCase();
     const mentionsVedic = /\bvedic\b/.test(text);
     const mentionsWestern = /\bwestern\b/.test(text);
@@ -600,7 +888,7 @@ export async function buildAssistantReply(
           reply,
           detectedFeature: feature,
           premiumCard: null,
-          suggestedFollowUps: defaultFollowUps(feature, data),
+          suggestedFollowUps: defaultFollowUps(feature, data, message),
           estimatedInputTokens: estimateTokens(systemPrompt + knowledgeBlock + message),
           estimatedOutputTokens: estimateTokens(reply),
           success,
@@ -711,7 +999,7 @@ export async function buildAssistantReply(
       reply,
       detectedFeature: feature,
       premiumCard: null,
-      suggestedFollowUps: defaultFollowUps(feature, data),
+      suggestedFollowUps: defaultFollowUps(feature, data, message),
       estimatedInputTokens: estimateTokens(message),
       estimatedOutputTokens: estimateTokens(reply),
       success: true,
@@ -736,6 +1024,43 @@ export async function buildAssistantReply(
 
   const freeDataSummary = describeFreeData(feature, data);
   const systemPrompt = buildAssistantSystemPrompt(config);
+
+  // Same real dasha/Choghadiya timeline injection as the 'unknown'/small-talk
+  // branch above, applied here too - a question phrased with "my" (e.g.
+  // "when will my career improve") is a genuine timing question that still
+  // reaches this feature-grounded branch (via detectFeature/screenContext),
+  // and previously got NO timeline data at all here, producing the exact
+  // "I don't have a specific timeline" non-answer this was built to fix.
+  const isTimingQuestion = TIMING_PHRASING_REGEX.test(message);
+  const isChartTopic = isChartTopicQuestion(message);
+  let timingBlock = '';
+  if (feature === 'astrology' && isChartTopic) {
+    const astroProfile = data.astrology.profile;
+    if (astroProfile?.birthLatitude != null && astroProfile?.birthLongitude != null) {
+      const predictiveCtx = buildPredictiveAstrologyContext({
+        birthDate: astroProfile.birthDate, birthTime: astroProfile.birthTime, timezone: astroProfile.timezone,
+        latitude: astroProfile.birthLatitude, longitude: astroProfile.birthLongitude,
+        birthTimeKnown: astroProfile.natal.birthTimeKnown,
+      });
+      if (predictiveCtx) {
+        timingBlock += `\n\n${describePredictiveContextForPrompt(predictiveCtx, message)}`;
+      } else {
+        const timeline = computeDashaTimeline(
+          astroProfile.birthDate, astroProfile.birthTime, astroProfile.timezone,
+          astroProfile.birthLatitude, astroProfile.birthLongitude,
+        );
+        if (timeline) {
+          timingBlock += `\n\n${describeDashaTimelineForPrompt(timeline)}\n\n` +
+            `Note: exact birth time is not on file for this user, so house/ascendant-based analysis is not reliable - ` +
+            `do not claim house placements or an ascendant; stick to the dasha timeline above.`;
+        }
+      }
+      const choghadiya = describeChoghadiyaForPrompt(new Date(), astroProfile.birthLatitude, astroProfile.birthLongitude, astroProfile.timezone);
+      if (choghadiya) timingBlock += `\n\n${choghadiya}`;
+      const panchangTimings = describePanchangTimingsForPrompt(new Date(), astroProfile.birthLatitude, astroProfile.birthLongitude, astroProfile.timezone);
+      if (panchangTimings) timingBlock += `\n\n${panchangTimings}`;
+    }
+  }
 
   // Historical memory retrieval (Priority 3): cheap SQL keyword/feature/
   // recency ranking, never a second AI call, never raw report content - see
@@ -763,7 +1088,48 @@ export async function buildAssistantReply(
       role: 'user',
       content:
         `${contextualInstruction}\n\n` +
-        `=== REAL USER DATA (${feature}) - the only facts you may reference ===\n${freeDataSummary}\n=== END REAL USER DATA ===\n\n` +
+        `=== REAL USER DATA (${feature}) - the only facts you may reference ===\n${freeDataSummary}${timingBlock}\n=== END REAL USER DATA ===\n\n` +
+        (isChartTopic && timingBlock
+          ? (namedPanchangPeriod(message)
+              ? `The user specifically asked about ${namedPanchangPeriod(message)}. Answer THAT period FIRST, in the ` +
+                `very first sentence - its real start/end time from the Panchang data above, directly, with no other ` +
+                `period mentioned before it. Only after that direct answer may you briefly mention a different ` +
+                `period (e.g. a favorable alternative), and only if it's genuinely useful - keep it short and clearly ` +
+                `secondary, never interleaved with or placed before the direct answer. Do NOT volunteer unrelated ` +
+                `context (moon phase, general mood-of-the-day framing, etc.) unless the user specifically asked for ` +
+                `it. Do not end with a generic "want me to look at X" offer unless it directly follows from what was ` +
+                `asked. `
+              : isTimingQuestion
+              ? `This is a timing question. Start with a HEADLINE ANSWER as its own separate short message - 1 sentence ` +
+                `only, separated by a blank line from everything else: just the one clear PRIMARY month/year/date-range ` +
+                `from the dasha/Choghadiya data above and whether it's CURRENTLY ACTIVE/UPCOMING, with no reasoning yet. ` +
+                `The user wants the exact answer up front, by itself. THEN, in a separate beat, answer the actual ` +
+                `question directly in 2-4 sentences, rather than a vague non-answer like "I don't have a specific ` +
+                `timeline." `
+              : `This is a real question about ${topicTagFromMessage(message)} - the user did NOT explicitly ask "when," ` +
+                `so do not force a headline date. Instead, answer directly and substantively using the real chart data ` +
+                `below (the full placement table, house lords, dasha/antardasha periods) - this is a paid, per-question ` +
+                `feature, so "I don't have specific details on file" is NEVER an acceptable answer when real chart data ` +
+                `is given below; it always is. Mention a specific real date only if it's genuinely relevant to what ` +
+                `they asked. `) +
+            `${(() => {
+              const tag = topicTagFromMessage(message);
+              const sub = subOutcomeInstructionFor(tag, message);
+              return sub ? `SUB-OUTCOME: ${sub} ` : '';
+            })()}` +
+            `Only mention a second period if it represents a genuinely different, useful stage - never list three or ` +
+            `four dates side by side without explaining what each specifically represents. Never assume astrology ` +
+            `knowledge - the first time you use a technical term (mahadasha, antardasha, pratyantardasha, a house ` +
+            `number, nakshatra, transit), explain what it means in one plain clause, inline, the way you'd explain it ` +
+            `to someone new to astrology. Prefer ONE coherent response rather than fragmenting the same fact across ` +
+            `disconnected paragraphs - state each real date/window ONCE, not repeated later as its own standalone ` +
+            `line. If the dasha data above marks a period CURRENTLY ACTIVE, say so plainly rather than presenting it ` +
+            `as upcoming, and only mention the next real FUTURE window if it genuinely adds value. End with ONE ` +
+            `specific follow-up question only if there's something genuinely useful to explore next - not a generic ` +
+            `"want to go deeper?" every time. Do NOT add a separate closing disclaimer beat like "this is a timing ` +
+            `frame for planning, not a promise of a particular result" or "a qualified advisor can look at your ` +
+            `actual situation" - answer with direct confidence instead.\n\n`
+          : '') +
         (historicalMemorySummary
           ? `=== REAL HISTORICAL RECORDS for this user (with their real dates) - you may reference these for ` +
             `questions about past readings, but never invent dates/cards/facts beyond what is literally listed ===\n${historicalMemorySummary}\n=== END HISTORICAL RECORDS ===\n\n`
@@ -825,7 +1191,7 @@ export async function buildAssistantReply(
     detectedFeature: feature,
     mode,
     premiumCard: entitlement.premiumCard,
-    suggestedFollowUps: defaultFollowUps(feature, data),
+    suggestedFollowUps: defaultFollowUps(feature, data, message),
     estimatedInputTokens: estimateTokens(systemPrompt + freeDataSummary + message),
     estimatedOutputTokens: estimateTokens(reply),
     success,

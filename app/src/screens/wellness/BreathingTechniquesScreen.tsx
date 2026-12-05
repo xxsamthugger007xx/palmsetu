@@ -2,11 +2,12 @@ import React from 'react';
 import { View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Wind, Lock, RefreshCw } from 'lucide-react-native';
+import { Wind, Lock, RefreshCw, ChevronLeft } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
 import { EmptyState } from '../../components/EmptyState';
+import { IconButton } from '../../components/Button';
 import { color, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { wellnessApi, BreathingTechniqueCatalogueEntry } from '../../services/wellnessApi';
@@ -34,6 +35,13 @@ export function BreathingTechniquesScreen() {
 
   useFocusEffect(React.useCallback(() => { load(); }, [load]));
 
+  const header = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm }}>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+      <Text variant="display" weight="semibold" style={{ marginLeft: spacing.xs }}>{t('ui.BreathingTechniquesScreen.breathing')}</Text>
+    </View>
+  );
+
   const handleSelect = (technique: BreathingTechniqueCatalogueEntry) => {
     if (!technique.allowed) {
       navigation.navigate('Paywall');
@@ -45,7 +53,7 @@ export function BreathingTechniquesScreen() {
   if (loading) {
     return (
       <PageContainer>
-        <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.BreathingTechniquesScreen.breathing')}</Text>
+        {header}
         <ListSkeleton rows={3} />
       </PageContainer>
     );
@@ -54,7 +62,7 @@ export function BreathingTechniquesScreen() {
   if (error) {
     return (
       <PageContainer>
-        <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.BreathingTechniquesScreen.breathing')}</Text>
+        {header}
         <EmptyState icon={RefreshCw} title={t('ui.SoulmateGeneratingScreen.somethingWentWrong')} description={error} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} />
       </PageContainer>
     );
@@ -62,7 +70,7 @@ export function BreathingTechniquesScreen() {
 
   return (
     <PageContainer onRefresh={load}>
-      <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('ui.BreathingTechniquesScreen.breathing')}</Text>
+      {header}
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs, marginBottom: spacing.lg }}>
         {t('ui.BreathingTechniquesScreen.chooseAGuidedBreathingTechnique')}
       </Text>

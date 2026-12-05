@@ -10,6 +10,10 @@ export interface SubscriptionPlan {
   effectiveMonthlyCents: number;
   savingsPercentVsMonthly: number;
   badge: 'BEST_VALUE' | 'POPULAR_CHOICE' | null;
+  /** AI Astrologer questions included for this billing period (a total for
+   * the period, not a monthly-recurring amount) - server-configured, never
+   * hardcoded here. */
+  questionAllowance: number;
   storeProductId: { ios: string; android: string };
 }
 

@@ -1,12 +1,12 @@
 import React from 'react';
 import { Platform, Switch, TextInput, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { Bell, BellOff, RefreshCw } from 'lucide-react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { Bell, BellOff, ChevronLeft, RefreshCw } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { SectionHeader } from '../../components/SectionHeader';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { color, spacing } from '../../theme/tokens';
 import { wellnessApi, WellnessNotificationPreferences } from '../../services/wellnessApi';
@@ -36,6 +36,8 @@ function isValidTime(v: string) {
 
 export function NotificationSettingsScreen() {
   const { t } = useTranslation();
+  const navigation = useNavigation();
+  const backButton = <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />;
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [prefs, setPrefs] = React.useState<WellnessNotificationPreferences | null>(null);
@@ -126,17 +128,18 @@ export function NotificationSettingsScreen() {
   };
 
   if (loading) {
-    return <PageContainer><ListSkeleton rows={3} /></PageContainer>;
+    return <PageContainer>{backButton}<ListSkeleton rows={3} /></PageContainer>;
   }
 
   if (error && !prefs) {
-    return <PageContainer><EmptyState icon={RefreshCw} title={t('ui.SoulmateGeneratingScreen.somethingWentWrong')} description={error} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} /></PageContainer>;
+    return <PageContainer>{backButton}<EmptyState icon={RefreshCw} title={t('ui.SoulmateGeneratingScreen.somethingWentWrong')} description={error} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} /></PageContainer>;
   }
 
   if (!prefs) return null;
 
   return (
     <PageContainer onRefresh={load}>
+      {backButton}
       <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.xs }}>{t('ui.NotificationSettingsScreen.notifications')}</Text>
       <Text variant="bodySm" tone="secondary" style={{ marginBottom: spacing.sm }}>
         {t('ui.NotificationSettingsScreen.localRemindersScheduledOnThis')}

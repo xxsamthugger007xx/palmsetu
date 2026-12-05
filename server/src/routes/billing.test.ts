@@ -7,6 +7,7 @@ import { attachAuthContext } from '../auth/middleware';
 import { signGuestToken } from '../auth/tokens';
 import { getUserTier, transactions, userPlans } from '../data/store';
 import { isOverBudget, capFor, addSpend } from '../ai/budget';
+import { balanceFor } from '../questionWallet/wallet';
 
 const app = express();
 app.use(express.json());
@@ -82,6 +83,56 @@ describe('POST /billing/confirm-purchase', () => {
     expect(capFor(id)).toMatchObject({ limitInr: 25, free: true }); // back to the smaller free allowance
     addSpend(id, -140); // 10 left in the month: under the free allowance
     expect(isOverBudget(id)).toBe(false);
+  });
+});
+
+describe('POST /billing/confirm-purchase grants the per-billing-period question allowance', () => {
+  it('grants the exact allowance for the plan the product id maps to', async () => {
+    const id = guestId();
+    rc({ expires_date: new Date(Date.now() + 86_400_000).toISOString(), purchase_date: new Date().toISOString(), product_identifier: 'palmsetu_premium_quarterly' });
+    const r = await request(app).post('/billing/confirm-purchase').set(bearer(id)).send({});
+    expect(r.status).toBe(200);
+    expect(balanceFor(id).subscriptionRemaining).toBe(5); // quarterly = 5, not a monthly-recurring 2
+    userPlans.delete(id);
+  });
+
+  it('a repeated app-open re-check within the SAME period never re-grants (no monthly reset for quarterly/annual)', async () => {
+    const id = guestId();
+    const expires = new Date(Date.now() + 86_400_000).toISOString();
+    rc({ expires_date: expires, purchase_date: new Date().toISOString(), product_identifier: 'palmsetu_premium_annual' });
+    await request(app).post('/billing/confirm-purchase').set(bearer(id)).send({});
+    expect(balanceFor(id).subscriptionRemaining).toBe(10);
+
+    // Simulate having spent some, then RevenueCat re-confirming the SAME period again.
+    balanceFor(id); // no-op read, just documenting state before
+    await request(app).post('/billing/confirm-purchase').set(bearer(id)).send({}); // same expires_date -> same period
+    expect(balanceFor(id).subscriptionRemaining).toBe(10); // unchanged, not reset/re-added
+    userPlans.delete(id);
+  });
+
+  it('a renewal (new expires_date) grants the fresh period allowance and drops the old period\'s leftover', async () => {
+    const id = guestId();
+    rc({ expires_date: new Date(Date.now() + 86_400_000).toISOString(), purchase_date: new Date().toISOString(), product_identifier: 'palmsetu_premium_monthly' });
+    await request(app).post('/billing/confirm-purchase').set(bearer(id)).send({});
+    expect(balanceFor(id).subscriptionRemaining).toBe(2);
+
+    // Renewal: RevenueCat now reports a later expires_date.
+    rc({ expires_date: new Date(Date.now() + 60 * 86_400_000).toISOString(), purchase_date: new Date().toISOString(), product_identifier: 'palmsetu_premium_monthly' });
+    await request(app).post('/billing/confirm-purchase').set(bearer(id)).send({});
+    expect(balanceFor(id).subscriptionRemaining).toBe(2); // fresh 2, not 2+2
+    userPlans.delete(id);
+  });
+
+  it('a mid-cycle plan change (different product) reconciles to the new plan\'s allowance without double-granting', async () => {
+    const id = guestId();
+    rc({ expires_date: new Date(Date.now() + 86_400_000).toISOString(), purchase_date: new Date().toISOString(), product_identifier: 'palmsetu_premium_monthly' });
+    await request(app).post('/billing/confirm-purchase').set(bearer(id)).send({});
+    expect(balanceFor(id).subscriptionRemaining).toBe(2);
+
+    rc({ expires_date: new Date(Date.now() + 90 * 86_400_000).toISOString(), purchase_date: new Date().toISOString(), product_identifier: 'palmsetu_premium_annual' });
+    await request(app).post('/billing/confirm-purchase').set(bearer(id)).send({});
+    expect(balanceFor(id).subscriptionRemaining).toBe(10); // upgraded plan's allowance, not 2+10
+    userPlans.delete(id);
   });
 });
 

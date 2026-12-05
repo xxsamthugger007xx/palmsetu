@@ -3,10 +3,10 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation, useRoute, RouteProp, CommonActions } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Sparkles, AlertTriangle } from 'lucide-react-native';
+import { Sparkles, AlertTriangle, ChevronLeft } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { color, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { soulmateApi } from '../../services/soulmateApi';
@@ -79,6 +79,7 @@ export function SoulmateGeneratingScreen() {
   if (phase === 'failed') {
     return (
       <PageContainer>
+        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
         <View style={styles.center}>
           <View style={styles.failedIcon}>
             <AlertTriangle size={24} color={color.warning} strokeWidth={1.75} />

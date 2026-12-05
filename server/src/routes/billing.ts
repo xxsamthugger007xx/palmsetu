@@ -5,6 +5,8 @@ import { getSubscriptionPlans, getPlan, addPeriod, BillingPeriod } from '../data
 import { getUserTier, userPlans, recordTransaction } from '../data/store';
 import { recordEvent } from '../events/eventTracker';
 import { validateCouponForPlan, redeemCoupon } from '../data/coupons';
+import { allowanceForBillingPeriod } from '../data/subscriptionQuestionAllowances';
+import { grantSubscriptionAllowance } from '../questionWallet/wallet';
 
 /**
  * Subscription plan listing, purchase-funnel tracking, and real purchase
@@ -162,6 +164,8 @@ export function buildBillingRouter() {
       }
     }
 
+    const periodEnd = entitlement.expires_date ?? addPeriod(now, plan.billingPeriod);
+
     userPlans.set(userId, {
       userId,
       tier: 'premium',
@@ -170,9 +174,16 @@ export function buildBillingRouter() {
       priceCents: recordedPriceCents,
       currency: plan.currency,
       startedAt: entitlement.purchase_date ?? now,
-      renewsAt: entitlement.expires_date ?? addPeriod(now, plan.billingPeriod),
+      renewsAt: periodEnd,
       status: 'active',
     });
+
+    // Grants this billing period's AI Astrologer question allowance - safe
+    // to call on every confirm-purchase (RevenueCat re-checks on every app
+    // open/restore, not just once per renewal): periodKey dedupes against
+    // a prior grant for this exact period, so only a genuinely NEW period
+    // (first activation, a renewal, or a plan change) ever grants again.
+    grantSubscriptionAllowance(userId, allowanceForBillingPeriod(plan.billingPeriod), `${productId}:${periodEnd}`, periodEnd);
 
     // Only record one transaction per genuinely new activation - RevenueCat
     // will call this again on every app-open/restore check, which must

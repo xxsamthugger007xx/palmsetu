@@ -67,7 +67,7 @@ export function runMigrations() {
   // Mirror every former in-memory store 1:1 as a kv table.
   const kvTables = [
     'readings', 'dailyActivity', 'assistantFreeChat', 'aiMonthlySpend', 'revokedTokens', 'passwordResets', 'conversations', 'tarotReadings', 'tarotJournal', 'dailyTarot',
-    'tarotFollowupCounts', 'userPlans', 'birthProfiles', 'dailyHoroscopes',
+    'tarotFollowupCounts', 'userPlans', 'birthProfiles', 'dailyHoroscopes', 'dailyTimings',
     'astrologyFollowupCounts', 'partnerInvitations', 'relationships',
     'activeRelationshipByUser', 'relationshipConsents', 'relationshipDailyReports',
     'deliveryPreferences', 'gemstoneReports', 'gemstoneFollowupCounts',
@@ -92,10 +92,16 @@ export function runMigrations() {
     'incidents',
     // Subscription discount coupons (see data/coupons.ts).
     'coupons',
+    // AI Astrologer question-credit wallet + pack purchase orders (see
+    // questionWallet/wallet.ts and routes/questions.ts).
+    'questionWallets', 'questionPackOrders',
+    // Palm Setu Marriage Compatibility (see data/store.ts, matchWallet/wallet.ts,
+    // data/matchPackages.ts and routes/matching.ts).
+    'matchProfiles', 'matchCreditWallets', 'matchPackageOrders', 'compatibilityReports',
   ];
   for (const t of kvTables) createKvTable(t);
 
-  const logTables = ['moodCheckIns', 'transactions', 'assistantUsageLog', 'adminAuditLog', 'wellnessAnalyticsEvents', 'soulmateAnalyticsEvents', 'aiUsageEvents', 'tarotFollowupEvents', 'apiRequests'];
+  const logTables = ['moodCheckIns', 'transactions', 'assistantUsageLog', 'adminAuditLog', 'wellnessAnalyticsEvents', 'soulmateAnalyticsEvents', 'aiUsageEvents', 'tarotFollowupEvents', 'apiRequests', 'questionTransactions', 'matchCreditTransactions'];
   for (const t of logTables) createLogTable(t);
 
   // New structured memory tables (Priority 2).

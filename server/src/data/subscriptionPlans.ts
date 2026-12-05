@@ -1,4 +1,5 @@
 import { getConfig, setConfig } from './runtimeConfig';
+import { allowanceForBillingPeriod } from './subscriptionQuestionAllowances';
 
 /**
  * Canonical Palm Setu Premium subscription plans - the single source of
@@ -34,6 +35,10 @@ export interface SubscriptionPlan {
   effectiveMonthlyCents: number;
   savingsPercentVsMonthly: number; // 0 for the monthly plan itself
   badge: 'BEST_VALUE' | 'POPULAR_CHOICE' | null;
+  /** AI Astrologer questions included for this billing period (a TOTAL for
+   * the period, not a monthly-recurring amount) - see
+   * data/subscriptionQuestionAllowances.ts. Never hardcoded in the app. */
+  questionAllowance: number;
   /** Placeholder store product identifiers - NOT yet created in App Store
    * Connect / Google Play Console. See the implementation report for the
    * exact setup required before these can back a real purchase. */
@@ -71,6 +76,7 @@ function computePlans(base: SubscriptionBasePrices): SubscriptionPlan[] {
       effectiveMonthlyCents: monthlyCents,
       savingsPercentVsMonthly: 0,
       badge: null,
+      questionAllowance: allowanceForBillingPeriod('monthly'),
       storeProductId: { ios: 'palmsetu_premium_monthly', android: 'palmsetu_premium_monthly' },
     },
     {
@@ -84,6 +90,7 @@ function computePlans(base: SubscriptionBasePrices): SubscriptionPlan[] {
       // vs. paying the monthly price for 3 months
       savingsPercentVsMonthly: round((1 - quarterlyCents / (monthlyCents * 3)) * 100),
       badge: 'POPULAR_CHOICE',
+      questionAllowance: allowanceForBillingPeriod('quarterly'),
       storeProductId: { ios: 'palmsetu_premium_quarterly', android: 'palmsetu_premium_quarterly' },
     },
     {
@@ -97,6 +104,7 @@ function computePlans(base: SubscriptionBasePrices): SubscriptionPlan[] {
       // vs. paying the monthly price for 12 months
       savingsPercentVsMonthly: round((1 - annualCents / (monthlyCents * 12)) * 100),
       badge: 'BEST_VALUE',
+      questionAllowance: allowanceForBillingPeriod('annual'),
       storeProductId: { ios: 'palmsetu_premium_annual', android: 'palmsetu_premium_annual' },
     },
   ];

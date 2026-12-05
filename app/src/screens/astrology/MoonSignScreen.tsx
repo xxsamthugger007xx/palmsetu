@@ -2,7 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Moon, Info, Share2 } from 'lucide-react-native';
+import { Moon, Info, Share2, ChevronLeft } from 'lucide-react-native';
 import { IconButton } from '../../components/Button';
 import { ShareCard } from '../../components/ShareCard';
 import { shareCardImage } from '../../services/shareCard';
@@ -66,9 +66,12 @@ export function MoonSignScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  const BackButton = () => <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />;
+
   if (state === 'loading') {
     return (
       <PageContainer>
+        <BackButton />
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('ui.MoonSignScreen.moonSign')}</Text>
         <ListSkeleton rows={3} />
       </PageContainer>
@@ -78,6 +81,7 @@ export function MoonSignScreen() {
   if (state === 'needsProfile') {
     return (
       <PageContainer>
+        <BackButton />
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.MoonSignScreen.moonSign')}</Text>
         <EmptyState
           icon={Moon}
@@ -93,6 +97,7 @@ export function MoonSignScreen() {
   if (state === 'error' || !profile) {
     return (
       <PageContainer>
+        <BackButton />
         <EmptyState icon={Info} title={t('ui.AstrologyLandingScreen.couldnTLoadThisSection')} />
       </PageContainer>
     );
@@ -111,7 +116,8 @@ export function MoonSignScreen() {
         </ShareCard>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('ui.MoonSignScreen.moonSign')}</Text>
+        <BackButton />
+        <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, flex: 1, marginLeft: spacing.sm }}>{t('ui.MoonSignScreen.moonSign')}</Text>
         <IconButton icon={Share2} onPress={() => shareCardImage(shareRef, `${shareTitle}${shareBody ? ' - ' + shareBody : ''} (via Palm Setu)`)} />
       </View>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: 2, marginBottom: spacing.lg }}>

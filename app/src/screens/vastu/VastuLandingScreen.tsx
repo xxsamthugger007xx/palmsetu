@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Compass as CompassIcon, Home, History, ChevronRight, Info } from 'lucide-react-native';
+import { Compass as CompassIcon, Home, History, ChevronRight, ChevronLeft, Info } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
@@ -40,7 +40,10 @@ export function VastuLandingScreen() {
     <PageContainer onRefresh={load}>
       <FadeInUp>
       <View style={styles.header}>
-        <Text variant="display" weight="semibold">{t('ui.VastuCompassScreen.vastuCompass')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+          <Text variant="display" weight="semibold" style={{ marginLeft: spacing.xs }}>{t('ui.VastuCompassScreen.vastuCompass')}</Text>
+        </View>
         <IconButton icon={History} onPress={() => navigation.navigate('VastuHistory')} />
       </View>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: 4, marginBottom: spacing.lg }}>

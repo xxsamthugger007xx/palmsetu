@@ -3,11 +3,11 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Moon, Sun } from 'lucide-react-native';
+import { Moon, Sun, ChevronLeft } from 'lucide-react-native';
 import { PageContainer } from '../../../components/PageContainer';
 import { Card } from '../../../components/Card';
 import { Text } from '../../../components/Text';
-import { Button } from '../../../components/Button';
+import { Button, IconButton } from '../../../components/Button';
 import { color, spacing } from '../../../theme/tokens';
 import { AstrologyOnboardingStackParamList } from '../../../navigation/AstrologyOnboardingStack';
 import { astrologyApi } from '../../../services/astrologyApi';
@@ -72,8 +72,19 @@ export function OnboardingAstrologySystemScreen() {
     }
   };
 
+  // This is the first screen of the nested astrology-onboarding stack, so
+  // there is nothing to pop within the stack itself - navigation.goBack()
+  // here would silently no-op. Go up to the parent navigator instead, back
+  // to whatever screen launched this onboarding flow (matches sibling
+  // onboarding steps' plain goBack() wherever one actually exists to pop).
+  const handleBack = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.getParent()?.goBack();
+  };
+
   return (
     <PageContainer>
+      <IconButton icon={ChevronLeft} onPress={handleBack} />
       <Text variant="label" tone="muted" style={{ marginTop: spacing.lg }}>{t('ui.OnboardingAstrologySystemScreen.step1Of5')}</Text>
       <Text variant="display" weight="semibold" style={{ marginTop: spacing.xs }}>{t('ui.OnboardingAstrologySystemScreen.chooseYourAstrologySystem')}</Text>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs, marginBottom: spacing.lg }}>

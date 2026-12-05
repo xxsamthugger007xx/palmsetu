@@ -205,8 +205,20 @@ export function PalmReportScreen() {
         <View style={styles.overviewGrid}>
           <OverviewStat label={t('ui.PalmReportScreen.sectionsMatched')} value={`${freeReading.sections.length}`} />
           <OverviewStat label={t('ui.PalmReportScreen.imageQuality')} value={analysis.imageQuality.ok ? 'Good' : 'Needs retake'} />
+          <OverviewStat label={t('ui.PalmReportScreen.freePreviews')} value={`${sections.length}/${sections.length}`} highlight={sections.length > 0} />
           <OverviewStat label={t('ui.PalmReportScreen.unlocked')} value={`${unlockedCount}/${sections.length}`} highlight={unlockedCount > 0} />
         </View>
+        {/* "Sections matched" and "Free previews" always agree (every matched
+         * section gets a free preview below) - stated explicitly so the
+         * numbers never read as "nothing was given for free", which the old
+         * layout's "Unlocked 0/7" sitting right next to "Sections matched 7"
+         * did, even though a genuine free observation was already included
+         * for every one of those 7 sections. */}
+        {sections.length > 0 && (
+          <Text variant="caption" tone="success" style={{ marginTop: spacing.sm }}>
+            A free preview is included for all {sections.length} matched sections below.
+          </Text>
+        )}
         {analysis.uncertainFeatures.length > 0 && (
           <Text variant="caption" tone="muted" style={{ marginTop: spacing.sm }}>
             {analysis.uncertainFeatures.length} feature{analysis.uncertainFeatures.length === 1 ? '' : 's'} not clearly visible - left out rather than guessed.
@@ -233,7 +245,7 @@ export function PalmReportScreen() {
         <View style={styles.sectionHeader}>
           <Text variant="subtitle" weight="semibold">{t('ui.PalmReportScreen.readingSections')}</Text>
           {sections.length > 0 && (
-            <Text variant="caption" tone="muted">{unlockedCount}/{sections.length} unlocked</Text>
+            <Text variant="caption" tone="muted">{unlockedCount}/{sections.length} fully unlocked</Text>
           )}
         </View>
         <Text variant="caption" tone="muted" style={{ marginBottom: spacing.sm }}>
@@ -475,11 +487,13 @@ const styles = StyleSheet.create({
   },
   overviewGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     marginTop: spacing.sm,
+    rowGap: spacing.sm,
   },
   statItem: {
-    flex: 1,
+    minWidth: '45%',
   },
   sectionHeader: {
     flexDirection: 'row',

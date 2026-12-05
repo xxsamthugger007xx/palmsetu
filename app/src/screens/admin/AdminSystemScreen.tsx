@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { Cpu } from 'lucide-react-native';
+import { Cpu, ChevronLeft } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
+import { IconButton } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { color, spacing } from '../../theme/tokens';
 import { useAdminRole } from '../../context/AdminRoleContext';
@@ -11,6 +13,7 @@ import { adminApi, AdminSystem } from '../../services/adminApi';
 import { AdminTopNav } from './AdminTopNav';
 
 export function AdminSystemScreen() {
+  const navigation = useNavigation();
   const { adminRole } = useAdminRole();
   const [data, setData] = useState<AdminSystem | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,6 +32,7 @@ export function AdminSystemScreen() {
 
   return (
     <PageContainer onRefresh={load}>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
       <AdminTopNav active="AdminSystem" />
       <Text variant="title" weight="semibold" style={{ marginBottom: spacing.md }}>System health</Text>
 

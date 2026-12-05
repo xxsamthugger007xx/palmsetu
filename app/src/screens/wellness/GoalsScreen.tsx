@@ -2,12 +2,12 @@ import React from 'react';
 import { TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Target, Plus, RefreshCw, CheckCircle2 } from 'lucide-react-native';
+import { ChevronLeft, Target, Plus, RefreshCw, CheckCircle2 } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { SectionHeader } from '../../components/SectionHeader';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { color, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
@@ -72,9 +72,12 @@ export function GoalsScreen() {
     }
   };
 
+  const backButton = <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />;
+
   if (loading) {
     return (
       <PageContainer>
+        {backButton}
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.GoalsScreen.goals')}</Text>
         <ListSkeleton rows={3} />
       </PageContainer>
@@ -84,6 +87,7 @@ export function GoalsScreen() {
   if (error && goals.length === 0 && !showForm) {
     return (
       <PageContainer>
+        {backButton}
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.GoalsScreen.goals')}</Text>
         <EmptyState icon={RefreshCw} title={t('ui.SoulmateGeneratingScreen.somethingWentWrong')} description={error} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} />
       </PageContainer>
@@ -93,7 +97,10 @@ export function GoalsScreen() {
   return (
     <PageContainer onRefresh={load}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.sm, marginBottom: spacing.xs }}>
-        <Text variant="display" weight="semibold">{t('ui.GoalsScreen.goals')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {backButton}
+          <Text variant="display" weight="semibold">{t('ui.GoalsScreen.goals')}</Text>
+        </View>
       </View>
       <Text variant="bodySm" tone="secondary" style={{ marginBottom: spacing.lg }}>
         {t('ui.GoalsScreen.progressHereIsAlwaysWhat')}

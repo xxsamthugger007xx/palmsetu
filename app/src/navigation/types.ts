@@ -88,7 +88,7 @@ export type RootStackParamList = {
   VastuPropertyForm: undefined;
   VastuReport: { reportId: string };
   VastuHistory: undefined;
-  AssistantChat: { conversationId?: string; screenContext?: string } | undefined;
+  AssistantChat: { conversationId?: string; screenContext?: string; prefillMessage?: string } | undefined;
   AssistantHistory: undefined;
   MoonSign: undefined;
   WesternAstrology: undefined;
@@ -123,6 +123,10 @@ export type RootStackParamList = {
   AffirmationDetail: { content?: import('../services/wellnessApi').InspirationContent } | undefined;
   InspirationBrowse: undefined;
   NotificationSettings: undefined;
+  MatchPastMatches: undefined;
+  // Phase-4 stub target: the past-matches list pushes here on tap, but the
+  // real report view does not exist yet (see MatchReportDetailScreen.tsx).
+  MatchReportDetail: { reportId: string };
 };
 
 export type MainTabParamList = {
@@ -130,5 +134,6 @@ export type MainTabParamList = {
   PalmScan: undefined;
   Discover: undefined;
   Wellness: undefined;
+  Match: undefined;
   Profile: undefined;
 };

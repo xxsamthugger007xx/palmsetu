@@ -2,12 +2,12 @@ import React from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Plus, Search, Star } from 'lucide-react-native';
+import { ChevronLeft, Plus, Search, Star } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { SectionHeader } from '../../components/SectionHeader';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { color, radius, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { wellnessApi, JournalEntry } from '../../services/wellnessApi';
@@ -42,7 +42,10 @@ export function JournalScreen() {
   return (
     <PageContainer onRefresh={loadJournalData}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm, marginBottom: spacing.lg }}>
-        <Text variant="display" weight="semibold">{t('ui.JournalScreen.journal')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
+          <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+          <Text variant="display" weight="semibold">{t('ui.JournalScreen.journal')}</Text>
+        </View>
         <Button label={t('ui.JournalScreen.newEntry')} icon={Plus} size="sm" onPress={() => navigation.navigate('JournalEditor', {})} />
       </View>
 

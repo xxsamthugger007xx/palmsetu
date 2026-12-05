@@ -1,10 +1,12 @@
 import React from 'react';
 import { View } from 'react-native';
-import { LucideIcon } from 'lucide-react-native';
+import { LucideIcon, ChevronLeft } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
 import { PageContainer } from './PageContainer';
 import { EmptyState } from './EmptyState';
 import { StatusBadge } from './StatusBadge';
 import { Text } from './Text';
+import { IconButton } from './Button';
 import { spacing } from '../theme/tokens';
 import { useTranslation } from 'react-i18next';
 
@@ -22,8 +24,10 @@ type Props = {
  */
 export function ComingSoonScreen({ icon, title, description, note }: Props) {
   const { t } = useTranslation();
+  const navigation = useNavigation();
   return (
     <PageContainer>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
       <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{title}</Text>
       <View style={{ marginTop: spacing.xs }}>
         <StatusBadge label={t('ui.ComingSoonScreen.comingSoon')} status="accent" />

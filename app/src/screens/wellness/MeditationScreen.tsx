@@ -2,12 +2,13 @@ import React from 'react';
 import { View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Moon, Lock, RefreshCw, Clock } from 'lucide-react-native';
+import { Moon, Lock, RefreshCw, Clock, ChevronLeft } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { SectionHeader } from '../../components/SectionHeader';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
 import { EmptyState } from '../../components/EmptyState';
+import { IconButton } from '../../components/Button';
 import { color, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { wellnessApi, MeditationContent, MeditationCategory } from '../../services/wellnessApi';
@@ -64,10 +65,17 @@ export function MeditationScreen() {
 
   const recent = items.filter((i) => recentIds.includes(i.id)).slice(0, 5);
 
+  const header = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm }}>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+      <Text variant="display" weight="semibold" style={{ marginLeft: spacing.xs }}>{t('ui.MeditationScreen.meditationSleep')}</Text>
+    </View>
+  );
+
   if (loading) {
     return (
       <PageContainer>
-        <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.MeditationScreen.meditationSleep')}</Text>
+        {header}
         <ListSkeleton rows={3} />
       </PageContainer>
     );
@@ -76,7 +84,7 @@ export function MeditationScreen() {
   if (error) {
     return (
       <PageContainer>
-        <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.MeditationScreen.meditationSleep')}</Text>
+        {header}
         <EmptyState icon={RefreshCw} title={t('ui.SoulmateGeneratingScreen.somethingWentWrong')} description={error} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} />
       </PageContainer>
     );
@@ -84,7 +92,7 @@ export function MeditationScreen() {
 
   return (
     <PageContainer onRefresh={load}>
-      <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('ui.MeditationScreen.meditationSleep')}</Text>
+      {header}
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs, marginBottom: spacing.lg }}>
         {t('ui.MeditationScreen.guidedSessionsAndAmbientSounds')}
       </Text>

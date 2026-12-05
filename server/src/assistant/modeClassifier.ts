@@ -14,6 +14,12 @@ const DEEP_ANALYSIS_KEYWORDS = [
   'detailed', 'in-depth', 'in depth', 'comprehensive', 'complete analysis', 'full analysis',
   'dasha', 'marriage', 'compare', 'comparison', 'multiple placements', 'career analysis',
   'relationship analysis', 'deep dive', 'thorough', 'explain everything', 'all the details',
+  // A specific prediction/timing question ("when will I...", "will I get...")
+  // deserves real reasoning room and output length, not the 800-token fast
+  // cap - a one-line answer to "when will I achieve success" is exactly the
+  // generic, shallow reply this mode exists to avoid.
+  'when will', 'will i ', 'how soon', 'how long until', 'when do i', 'when does',
+  'when is the right time', 'when should i',
 ];
 
 const PREMIUM_REPORT_KEYWORDS = [

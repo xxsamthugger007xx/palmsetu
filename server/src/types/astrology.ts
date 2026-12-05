@@ -94,7 +94,19 @@ export interface DailyHoroscope {
   reflectionQuestion: string;
   astrologicalExplanation: string;
   dataCompleteness: 'full' | 'partial'; // partial = unknown birth time
+  /** Real, deterministic personal numerology for this date (never invented,
+   * never AI-generated) - see astrology/numerologyService.ts. */
+  numerology: { personalYear: number; personalMonth: number; personalDay: number; luckyNumber: number; methodVersion: string };
+  /** Real, deterministic lucky colour for this date and this user's own
+   * Moon sign/ascendant (never invented, never AI-generated, never a plain
+   * date-hash shared by every user) - see astrology/luckyColorService.ts. */
+  luckyColor: { name: string; hex: string; category: 'wearable_clothing'; reason: string; personalization: 'full' | 'moon-sign-only'; methodVersion: string };
   contentVersion: string;
+  /** `profile.updatedAt` at generation time - lets the cache detect that the
+   * user has since edited their birth details (DOB/birth time/place/system)
+   * and regenerate instead of serving numerology/luckyColor computed from
+   * the old birth data. */
+  profileVersion: string;
   generationStatus: GenerationStatus;
   createdAt: string;
   updatedAt: string;
@@ -175,6 +187,55 @@ export interface RelationshipDailyReport {
   contentVersion: string;
   generationStatus: GenerationStatus;
   createdAt: string;
+}
+
+// --- "Today's Auspicious Timings" homepage carousel -------------------------
+
+export type ActivityCategory = 'career' | 'business' | 'finance' | 'relationships' | 'travel' | 'education';
+
+export interface SerializedTimeWindow {
+  start: string; // ISO
+  end: string; // ISO
+}
+
+export interface SerializedChoghadiyaWindow extends SerializedTimeWindow {
+  name: 'Udveg' | 'Char' | 'Labh' | 'Amrit' | 'Kaal' | 'Shubh' | 'Rog';
+  quality: 'good' | 'neutral' | 'bad';
+}
+
+export interface PersonalizedBestTimeResult {
+  activity: ActivityCategory;
+  window: SerializedTimeWindow;
+  choghadiyaName: SerializedChoghadiyaWindow['name'];
+  overlapsAbhijit: boolean;
+  weekdayRulerMatchesActivity: boolean;
+  reason: string;
+}
+
+/** The complete "Today's Auspicious Timings" dataset for one user+date,
+ * fetched/cached in ONE request so the homepage carousel never makes a
+ * separate call per card or per swipe. `dataAvailable: false` means the
+ * user's profile has no birth location on file yet - every timing field is
+ * then null rather than a guessed/fabricated value. */
+export interface DailyTimings {
+  id: string;
+  userId: string;
+  localDate: string;
+  timezone: string;
+  profileVersion: string;
+  calculationVersion: string;
+  dataAvailable: boolean;
+  sunrise: string | null;
+  sunset: string | null;
+  abhijitMuhurat: SerializedTimeWindow | null;
+  rahuKaal: SerializedTimeWindow | null;
+  yamagandaKaal: SerializedTimeWindow | null;
+  gulikaKaal: SerializedTimeWindow | null;
+  choghadiya: SerializedChoghadiyaWindow[] | null;
+  shubhMuhurat: SerializedChoghadiyaWindow[] | null;
+  personalizedBestTimes: Partial<Record<ActivityCategory, PersonalizedBestTimeResult>>;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface DailyDeliveryPreference {

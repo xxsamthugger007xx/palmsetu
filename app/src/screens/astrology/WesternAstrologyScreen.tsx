@@ -2,11 +2,11 @@ import React, { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Sun, Info } from 'lucide-react-native';
+import { Sun, Info, ChevronLeft } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
@@ -52,9 +52,12 @@ export function WesternAstrologyScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  const BackButton = () => <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />;
+
   if (state === 'loading') {
     return (
       <PageContainer>
+        <BackButton />
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('ui.WesternAstrologyScreen.westernAstrology')}</Text>
         <ListSkeleton rows={3} />
       </PageContainer>
@@ -64,6 +67,7 @@ export function WesternAstrologyScreen() {
   if (state === 'needsProfile') {
     return (
       <PageContainer>
+        <BackButton />
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.WesternAstrologyScreen.westernAstrology')}</Text>
         <EmptyState
           icon={Sun}
@@ -79,6 +83,7 @@ export function WesternAstrologyScreen() {
   if (state === 'error') {
     return (
       <PageContainer>
+        <BackButton />
         <EmptyState icon={Info} title={t('ui.AstrologyLandingScreen.couldnTLoadThisSection')} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} />
       </PageContainer>
     );
@@ -86,6 +91,7 @@ export function WesternAstrologyScreen() {
 
   return (
     <PageContainer onRefresh={load}>
+      <BackButton />
       <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('ui.WesternAstrologyScreen.westernAstrology')}</Text>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: 2, marginBottom: spacing.lg }}>
         {t('ui.WesternAstrologyScreen.tropicalSunMoonAndTransits')}

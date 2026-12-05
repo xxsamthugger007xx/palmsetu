@@ -4,7 +4,8 @@
     "palmScan": "手相扫描",
     "discover": "发现",
     "wellness": "健康",
-    "profile": "我的"
+    "profile": "我的",
+    "match": "Match"
   },
   "common": {
     "continue": "继续",
@@ -26,7 +27,8 @@
     "greetingAfternoon": "下午好",
     "greetingEvening": "晚上好",
     "feelingToday": "今天感觉{{mood}}",
-    "tapToEditCheckIn": "点击编辑你的打卡记录"
+    "tapToEditCheckIn": "点击编辑你的打卡记录",
+    "done": "Done"
   },
   "intro": {
     "screen1Badge": "AI 驱动的手相解读",
@@ -571,8 +573,12 @@
       "yourCompanionIsAnAi": "你的伙伴是 AI，不是持证心理治疗师。遇到危机请联系当地紧急服务。"
     },
     "AssistantChatScreen": {
-      "aiAstrologer": "AI 占星师",
-      "askAboutYourReading": "询问你的解读……"
+      "aiAstrologer": "AI Astrologer",
+      "askAboutYourReading": "Ask about your reading...",
+      "readingFor": "Reading for {{name}}",
+      "welcomeName": "Welcome, {{name}}.",
+      "welcome": "Welcome.",
+      "whatsOnYourMind": "What's on your mind today?"
     },
     "PalmIntroScreen": {
       "beforeYouBegin": "开始之前",
@@ -635,7 +641,8 @@
       "saveAndContinue": "保存并继续",
       "couldNotUnlockThisSection": "无法解锁此部分，请重试。",
       "couldNotUnlockYourComplete": "无法解锁完整解读，请重试。",
-      "upgradeToSeeMore": "（升级即可查看更多）"
+      "upgradeToSeeMore": "（升级即可查看更多）",
+      "freePreviews": "Free previews"
     },
     "PalmHistoryScreen": {
       "deleteReading": "删除解读",
@@ -1178,6 +1185,26 @@
     },
     "TarotInfoModal": {
       "howTarotWorks": "塔罗如何运作"
+    },
+    "BuyQuestionsSheet": {
+      "buyMoreQuestions": "Buy more questions",
+      "getPersonalisedGuidance": "Get personalised guidance whenever you need it.",
+      "couldNotLoadPackages": "Could not load question packs. Please try again.",
+      "paymentsAreNotYetAvailable": "Payments are not yet available - please try again later.",
+      "paymentVerificationFailed": "Payment verification failed. If an amount was deducted, it will be refunded.",
+      "paymentDidNotComplete": "Payment did not complete. Please try again.",
+      "verifyingPayment": "Verifying your payment...",
+      "bestValue": "Best Value",
+      "questionsCount": "{{count}} Questions",
+      "couponApplied": "Code: {{code}}",
+      "discountOff": "{{percent}}% Off",
+      "neverExpire": "Your purchased questions never expire.",
+      "buyCta": "Buy {{count}} Questions at {{price}} →",
+      "testimonialQuote": "\"I ask before every major decision now. It's become a habit.\"",
+      "testimonialAttribution": "Shaurya Bhardwaj, Indore",
+      "haveACode": "Have a code?",
+      "apply": "Apply",
+      "invalidCoupon": "That code isn't valid."
     }
   },
   "errors": {
@@ -1343,7 +1370,8 @@
       "opening": "长而弯的感情线传统上象征开放、善于表达的爱的方式……",
       "note": "示例文字。你自己的报告会根据你的手相生成。"
     },
-    "trust": "可随时在 Google Play 取消 · 由 Google 安全结算"
+    "trust": "可随时在 Google Play 取消 · 由 Google 安全结算",
+    "questionsIncluded": "{{count}} AI questions included"
   },
   "streak": {
     "dayStreak": "天连续",
@@ -1372,7 +1400,14 @@
     "premiumAction": "查看高级版",
     "freeLeft": "本月剩余免费 AI 回答：{{n}}",
     "freeNone": "本月的免费 AI 回答已用完，基础回答仍可使用。",
-    "subtitle": "可以问你的解读，或任何问题"
+    "subtitle": "可以问你的解读，或任何问题",
+    "freeQuestionAvailable": "1 Free Question",
+    "questionsLeft": "{{count}} Question left",
+    "noQuestionsLeft": "No questions left",
+    "buyQuestions": "Buy Questions",
+    "subscriptionQuestionsRemaining": "Subscription questions: {{count}} remaining",
+    "purchasedQuestionsRemaining": "Purchased questions: {{count}} remaining",
+    "renewsOn": "Renews on {{date}}"
   },
   "authGoogle": {
     "continue": "使用 Google 继续",
@@ -1425,5 +1460,178 @@
     "Waning Gibbous": "亏凸月",
     "Last Quarter": "下弦月",
     "Waning Crescent": "残月"
+  },
+  "matching": {
+    "dashboard": {
+      "title": "Compatibility Match",
+      "subtitle": "Check your marriage compatibility with Palm Setu's Kundli Matching",
+      "viewPastMatches": "View Past Matches",
+      "matchesLeft_one": "{{count}} Match Left",
+      "matchesLeft_other": "{{count}} Matches Left",
+      "buyMoreMatches": "Buy More Matches",
+      "inProgressTitle": "Match in progress",
+      "stagePreparingCharts": "Preparing birth charts...",
+      "stageCalculatingGunaMilan": "Calculating Guna Milan...",
+      "stageAlmostReady": "Almost ready...",
+      "checkCompatibility": "Check Your Compatibility",
+      "you": "You",
+      "selectPerson": "Select person",
+      "editSelf": "Edit your profile",
+      "editSecondPerson": "Change selected profile",
+      "selectMatchType": "Select Match Type",
+      "checkCompatibilityCta": "Check Compatibility",
+      "retry": "Retry",
+      "calculationFailedGeneric": "Compatibility calculation failed. Your credit has not been charged."
+    },
+    "manualForm": {
+      "backToFamily": "Back to Family",
+      "backToRecents": "Back",
+      "firstName": "First Name",
+      "firstNamePlaceholder": "Enter first name",
+      "lastName": "Last Name",
+      "lastNamePlaceholder": "Enter last name",
+      "gender": "Gender",
+      "genderMale": "Male",
+      "genderFemale": "Female",
+      "genderNonBinary": "Non Binary",
+      "relationship": "Relationship",
+      "relationship_partner": "Partner",
+      "relationship_spouse": "Spouse",
+      "relationship_sibling": "Sibling",
+      "relationship_parent": "Parent",
+      "relationship_child": "Child",
+      "relationship_friend": "Friend",
+      "next": "Next",
+      "previous": "Previous",
+      "editDetails": "Edit Details",
+      "dateOfBirth": "Date of Birth",
+      "selectDate": "Select date of birth",
+      "placeOfBirth": "Place of Birth",
+      "selectPlace": "Select place of birth",
+      "timeOfBirth": "Time of Birth",
+      "selectTime": "Select time of birth",
+      "timeUnknownBadge": "Time unknown",
+      "dontKnowTime": "I don't know time of birth",
+      "dontKnowTimeNote": "Without an exact birth time, Bhava Milan, exact Mangal Dosha and Atmakaraka will be less precise in the report.",
+      "name": "Name",
+      "selectName": "Select {{name}}",
+      "thisPerson": "this person"
+    },
+    "selectProfile": {
+      "title": "Select Profile",
+      "tab_recents": "Recents",
+      "tab_manually": "Manually",
+      "tab_family": "Family",
+      "couldNotLoadProfiles": "Could not load profiles. Please try again.",
+      "noRecents": "No recent profiles yet.",
+      "noFamily": "No family members added yet.",
+      "addFamilyMember": "+ Add Family Member",
+      "timeUnknown": "Time unknown"
+    },
+    "matchType": {
+      "title": "Select Match Type",
+      "couldNotLoad": "Could not load match types. Please try again.",
+      "marriageKundali": "Marriage / Kundali Match"
+    },
+    "buySheet": {
+      "title": "Buy More Matches",
+      "subtitle": "Unlock more compatibility reports",
+      "couldNotLoadPackages": "Could not load packages. Please try again.",
+      "bestValue": "BEST VALUE",
+      "matchesCount": "{{count}} Matches",
+      "discountOff": "{{percent}}% OFF",
+      "buyCta": "Buy {{count}} Matches at {{price}} →",
+      "paymentsNotAvailable": "Payments are not yet available - the payment gateway has not been configured on this server.",
+      "verificationFailed": "Payment verification failed.",
+      "verifyingPayment": "Verifying payment...",
+      "paymentDidNotComplete": "Payment did not complete."
+    },
+    "pastMatches": {
+      "title": "Past Matches",
+      "couldNotLoad": "Could not load your past matches. Please try again.",
+      "empty": "No matches yet. Check your compatibility to see it here.",
+      "gunaScore": "{{score}}/36 Gunas",
+      "status_pending": "Pending",
+      "status_completed": "Completed",
+      "status_failed": "Failed"
+    },
+    "report": {
+      "back": "Back",
+      "sections": "Sections",
+      "downloadPdf": "Download PDF",
+      "pdfComingSoon": "PDF export is coming soon - it isn't available yet in this version.",
+      "sectionLabel": {
+        "certificate": "Certificate",
+        "userDetails": "User Details",
+        "birthCharts": "Birth Charts",
+        "gunaMilan": "Guna Milan",
+        "bhavaMilan": "Bhava Milan",
+        "grahaMilan": "Graha Milan",
+        "muchMore": "Much More to Know",
+        "doshas": "Doshas",
+        "remedies": "Remedies",
+        "founder": "Founder's Message"
+      },
+      "couldNotLoad": "Could not load this report. Please try again.",
+      "notReady": "This report isn't ready",
+      "certificateLabel": "CERTIFICATE OF COMPATIBILITY",
+      "marriageCompatibility": "Marriage Compatibility",
+      "gunaMilan": "Guna Milan",
+      "bhavaMilan": "Bhava Milan",
+      "grahaMilan": "Graha Milan",
+      "certificateId": "Certificate ID",
+      "issueDate": "Issue Date",
+      "shareCertificate": "Share Certificate",
+      "shareSummary": "{{nameA}} & {{nameB}} - Marriage Compatibility\n\nGuna Milan: {{guna}}/{{gunaMax}}\nBhava Milan: {{bhava}}/{{bhavaMax}}\nGraha Milan: {{graha}}/{{grahaMax}}\n\n{{recommendation}}\n\n- Palm Setu",
+      "recBelowThreshold": "The match is not recommended as the Guna Milan score ({{obtained}}/{{max}}) is below the acceptable threshold of {{threshold}}/{{max}}.",
+      "recAverage": "This is an average match - the Guna Milan score ({{obtained}}/{{max}}) meets the minimum traditional threshold of {{threshold}}/{{max}}.",
+      "recGood": "This is a good match based on the Guna Milan score ({{obtained}}/{{max}}).",
+      "recExcellent": "This is an excellent match based on the Guna Milan score ({{obtained}}/{{max}}).",
+      "recDoshaCaution": "Note: {{doshaName}} is present and traditionally considered significant - consider consulting an astrologer before proceeding.",
+      "userDetailsTitle": "User Details",
+      "sunSignVedic": "Sun Sign (Vedic)",
+      "sunSignWestern": "Sun Sign (Western)",
+      "moonSign": "Moon Sign",
+      "ascendant": "Ascendant",
+      "dob": "Date of Birth",
+      "place": "Place",
+      "timeOfBirth": "Time of Birth",
+      "unknown": "Unknown",
+      "birthChartsTitle": "Birth Charts",
+      "kundliTabFor": "{{name}}'s Kundli",
+      "ascendantLabel": "Ascendant: {{sign}}",
+      "chartNeedsBirthTimeSelf": "Your birth chart needs an exact birth time. Add it in Daily Cosmic Guidance to unlock it.",
+      "chartProfileUnresolved": "This profile's details could not be loaded for this report.",
+      "chartNeedsBirthTimeOther": "{{name}}'s birth chart needs an exact birth time and place, which aren't on file.",
+      "gunaMilanTitle": "Guna Milan (Ashtakoota Matching)",
+      "gunaMilanDescription": "An 8-factor, 36-point traditional Vedic Moon-sign compatibility check - the most widely used Kundli Milan score.",
+      "bhavaMilanTitle": "Bhava Milan (House Matching)",
+      "bhavaMilanDescription": "A 30-point check of how the two charts' houses relate to each other, covering marriage, spouse, family and intimacy.",
+      "grahaMilanTitle": "Graha Milan (Planet Matching)",
+      "grahaMilanDescription": "A 30-point check of planetary relationships between the two charts, including ego, emotional balance and soul connection.",
+      "unavailable": "Unavailable",
+      "unavailableMaxNote": "{{count}} points of this total could not be scored - an exact birth time/location is missing for one or both profiles.",
+      "categoryUnavailableGeneric": "This category needs an exact birth time and location that isn't on file for one or both profiles.",
+      "explanationUnavailable": "A detailed explanation is unavailable right now - the numbers above are complete and accurate.",
+      "muchMoreTitle": "Much More to Know",
+      "compatibleNumbers": "Compatible Numbers",
+      "compatibleColours": "Compatible Colours",
+      "karmicConnection": "Karmic Connection",
+      "doshasTitle": "Doshas",
+      "doshaYes": "Present",
+      "doshaNo": "Not Present",
+      "doshaApproximate": "Approximate - an exact birth time/location isn't on file for one or both profiles, so this uses a Moon-based fallback check.",
+      "remediesTitle": "Remedies to Strengthen Marriage",
+      "remedyMantras": "Mantras & Rituals",
+      "remedyGemstoneFor": "Gemstone ({{name}})",
+      "remedyCharity": "Charity",
+      "remedyUnavailable": "Detailed remedy recommendations aren't available for compatibility reports yet.",
+      "exploreGemstones": "Explore Gemstone Recommendations",
+      "founderTitle": "Founder's Message",
+      "founderMessage": "Thank you for trusting Palm Setu with one of life's most meaningful decisions. This report blends traditional Vedic Kundli Milan methodology with a modern, accessible presentation - built to inform and reflect, never to decide for you.",
+      "founderSignoff": "- The Palm Setu Team",
+      "disclaimer": "Astrological compatibility reports are based on the birth details provided by users and traditional astrological principles. These reports are intended for informational and personal reflection purposes and should not be treated as a guaranteed prediction of relationship outcomes or a substitute for professional advice.",
+      "profileBFallbackName": "This Person"
+    }
   }
 }

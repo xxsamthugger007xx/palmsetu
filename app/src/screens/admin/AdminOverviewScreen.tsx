@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { BarChart3 } from 'lucide-react-native';
+import { BarChart3, ChevronLeft } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
+import { IconButton } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { color, spacing } from '../../theme/tokens';
 import { useAdminRole } from '../../context/AdminRoleContext';
@@ -20,6 +22,7 @@ function Kpi({ label, value }: { label: string; value: string | number }) {
 }
 
 export function AdminOverviewScreen() {
+  const navigation = useNavigation();
   const { adminRole } = useAdminRole();
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +41,7 @@ export function AdminOverviewScreen() {
 
   return (
     <PageContainer onRefresh={load}>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
       <AdminTopNav active="AdminOverview" />
       <Text variant="title" weight="semibold" style={{ marginBottom: spacing.md }}>Overview</Text>
 

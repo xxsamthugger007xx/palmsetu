@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { Layers } from 'lucide-react-native';
+import { Layers, ChevronLeft } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
+import { IconButton } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { color, radius, spacing } from '../../theme/tokens';
 import { useAdminRole } from '../../context/AdminRoleContext';
@@ -33,6 +35,7 @@ function BreakdownGroup({ title, counts }: { title: string; counts: Record<strin
 }
 
 export function AdminFeaturesScreen() {
+  const navigation = useNavigation();
   const { adminRole } = useAdminRole();
   const [active, setActive] = useState<Feature>('tarot');
   const [data, setData] = useState<AdminFeatureBreakdown | null>(null);
@@ -57,6 +60,7 @@ export function AdminFeaturesScreen() {
 
   return (
     <PageContainer onRefresh={load}>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
       <AdminTopNav active="AdminFeatures" />
       <Text variant="title" weight="semibold" style={{ marginBottom: spacing.md }}>Feature breakdowns</Text>
 

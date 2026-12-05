@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Gem, History, ChevronRight, Info, Sparkles, Crown } from 'lucide-react-native';
+import { Gem, History, ChevronRight, ChevronLeft, Info, Sparkles, Crown } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
@@ -44,12 +44,13 @@ export function GemstoneLandingScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   if (state === 'loading') {
-    return <PageContainer><ListSkeleton rows={3} /></PageContainer>;
+    return <PageContainer><IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} /><ListSkeleton rows={3} /></PageContainer>;
   }
 
   if (state === 'needsProfile') {
     return (
       <PageContainer onRefresh={load}>
+        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.GemstoneLandingScreen.gemstoneGuide')}</Text>
         <EmptyState
           icon={Gem}
@@ -63,14 +64,17 @@ export function GemstoneLandingScreen() {
   }
 
   if (state === 'error') {
-    return <PageContainer><EmptyState icon={Info} title={t('ui.AstrologyLandingScreen.couldnTLoadThisSection')} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} /></PageContainer>;
+    return <PageContainer><IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} /><EmptyState icon={Info} title={t('ui.AstrologyLandingScreen.couldnTLoadThisSection')} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} /></PageContainer>;
   }
 
   return (
     <PageContainer>
       <FadeInUp>
       <View style={styles.header}>
-        <Text variant="display" weight="semibold">{t('ui.GemstoneLandingScreen.gemstoneGuide')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+          <Text variant="display" weight="semibold" style={{ marginLeft: spacing.xs }}>{t('ui.GemstoneLandingScreen.gemstoneGuide')}</Text>
+        </View>
         <IconButton icon={History} onPress={() => navigation.navigate('GemstoneHistory')} />
       </View>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: 4, marginBottom: spacing.lg }}>

@@ -2,11 +2,11 @@ import React from 'react';
 import { View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Sparkles, Heart, Share2, RefreshCw } from 'lucide-react-native';
+import { ChevronLeft, Sparkles, Heart, Share2, RefreshCw } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { color, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
@@ -79,16 +79,19 @@ export function AffirmationDetailScreen() {
     shareText(content.text);
   };
 
+  const backButton = <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />;
+
   if (loading) {
-    return <PageContainer><ListSkeleton rows={3} /></PageContainer>;
+    return <PageContainer>{backButton}<ListSkeleton rows={3} /></PageContainer>;
   }
 
   if (error || !content) {
-    return <PageContainer><EmptyState icon={RefreshCw} title={t('ui.SoulmateGeneratingScreen.somethingWentWrong')} description={error ?? 'No content available.'} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} /></PageContainer>;
+    return <PageContainer>{backButton}<EmptyState icon={RefreshCw} title={t('ui.SoulmateGeneratingScreen.somethingWentWrong')} description={error ?? 'No content available.'} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} /></PageContainer>;
   }
 
   return (
     <PageContainer onRefresh={load}>
+      {backButton}
       <Text variant="label" tone="accent" style={{ marginTop: spacing.sm }}>{TYPE_LABELS[content.type] ?? content.type}</Text>
 
       <Card elevated style={{ marginTop: spacing.md, marginBottom: spacing.lg }}>

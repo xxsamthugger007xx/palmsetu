@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Users as UsersIcon, ChevronRight } from 'lucide-react-native';
+import { Users as UsersIcon, ChevronRight, ChevronLeft } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { color, radius, spacing } from '../../theme/tokens';
 import { useAdminRole } from '../../context/AdminRoleContext';
@@ -40,6 +40,7 @@ export function AdminUsersScreen() {
 
   return (
     <PageContainer onRefresh={load}>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
       <AdminTopNav active="AdminUsers" />
       <Text variant="title" weight="semibold" style={{ marginBottom: spacing.md }}>Users</Text>
 

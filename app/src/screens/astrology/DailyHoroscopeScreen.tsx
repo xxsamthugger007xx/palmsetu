@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft, ChevronDown, ChevronUp, Info } from 'lucide-react-native';
@@ -14,7 +14,7 @@ import { color, radius, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { astrologyApi } from '../../services/astrologyApi';
 import { DailyHoroscope } from '../../types/astrology';
-import { formatLongDate } from '../../utils/formatDate';
+import { formatLongDate, sevenDayRange } from '../../utils/formatDate';
 import { useTranslation } from 'react-i18next';
 
 import { asApiError } from '../../services/apiRequest';
@@ -26,36 +26,64 @@ export function DailyHoroscopeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'DailyHoroscope'>>();
   const { localDate } = route.params;
+  // The day strip always shows TODAY -3..+3 - fixed, never re-centered on
+  // whichever date happens to be selected. The old version called
+  // sevenDayRange(localDate), so every tap shifted the whole strip to
+  // re-center on the newly tapped date, and each tap re-fetched that one
+  // date individually (a fresh AI generation the first time any given date
+  // was opened) - both the "dates don't load anywhere" feel and the
+  // shifting-strip confusion traced back to that. Now the whole week is
+  // fetched ONCE and switching is a local lookup, same fix already applied
+  // to the homepage's own 7-day card.
+  const todayLocalDate = astrologyApi.todayLocalDate();
 
-  const [state, setState] = useState<LoadState>('loading');
-  const [daily, setDaily] = useState<DailyHoroscope | null>(null);
+  const [week, setWeek] = useState<Record<string, DailyHoroscope> | null>(null);
+  const [weekLoadFailed, setWeekLoadFailed] = useState(false);
   const [explanationOpen, setExplanationOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [answers, setAnswers] = useState<string[]>([]);
   const [asking, setAsking] = useState(false);
   const [retrying, setRetrying] = useState(false);
 
-  const load = async () => {
-    setState('loading');
-    try {
-      const res = await astrologyApi.getDaily(localDate);
-      setDaily(res);
-      setState(res.generationStatus === 'failed' ? 'failed' : 'ready');
-    } catch {
-      setState('error');
-    }
+  const loadWeek = () => {
+    astrologyApi.getDailyWeek(todayLocalDate)
+      .then((res) => setWeek(Object.fromEntries(res.days.map((d) => [d.localDate, d]))))
+      .catch(() => setWeekLoadFailed(true));
   };
 
-  useEffect(() => { load(); }, [localDate]);
+  useEffect(() => { loadWeek(); }, [todayLocalDate]);
+
+  // `localDate` can in principle be a date outside today's +-3 window (e.g.
+  // a deep link or a future entry point this screen doesn't control) - the
+  // batch above won't contain it, so fall back to fetching just that one
+  // date rather than showing a false "failed to load".
+  const [fallbackDaily, setFallbackDaily] = useState<DailyHoroscope | null>(null);
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+  const needsFallback = !!week && !week[localDate];
+  const loadFallback = () => astrologyApi.getDaily(localDate)
+    .then((res) => { setFallbackDaily(res); setFallbackFailed(false); })
+    .catch(() => setFallbackFailed(true));
+  useEffect(() => {
+    if (needsFallback) loadFallback();
+  }, [needsFallback, localDate]);
+
+  const daily = week?.[localDate] ?? fallbackDaily;
+  const state: LoadState = !week && !weekLoadFailed ? 'loading'
+    : needsFallback && !fallbackDaily && !fallbackFailed ? 'loading'
+    : !daily ? 'error'
+    : daily.generationStatus === 'failed' ? 'failed'
+    : 'ready';
+  const load = needsFallback ? loadFallback : loadWeek;
 
   const handleRetry = async () => {
+    if (!daily) return;
     setRetrying(true);
     try {
       const res = await astrologyApi.retryDaily(localDate);
-      setDaily(res);
-      setState('ready');
+      if (needsFallback) setFallbackDaily(res);
+      else setWeek((prev) => (prev ? { ...prev, [localDate]: res } : prev));
     } catch {
-      setState('error');
+      // leave the failed state showing - the retry button stays available
     } finally {
       setRetrying(false);
     }
@@ -109,6 +137,25 @@ export function DailyHoroscopeScreen() {
         <Text variant="caption" tone="muted">{formatLongDate(daily.localDate)}</Text>
       </View>
 
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: spacing.sm }} contentContainerStyle={{ gap: spacing.xs }}>
+        {sevenDayRange(todayLocalDate).map((d) => {
+          const isSelected = d === localDate;
+          const dayNum = new Date(`${d}T12:00:00Z`).getUTCDate();
+          return (
+            <Pressable
+              key={d}
+              accessibilityRole="button"
+              onPress={() => navigation.setParams({ localDate: d })}
+              style={[styles.dayChip, isSelected && styles.dayChipSelected]}
+            >
+              <Text variant="caption" tone={isSelected ? undefined : 'muted'} style={isSelected ? { color: color.onPrimary } : undefined}>
+                {dayNum}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
       <Text variant="title" weight="semibold" style={{ marginTop: spacing.md }}>{daily.dailyTheme}</Text>
       <Text variant="caption" tone="muted" style={{ marginTop: 2, marginBottom: spacing.lg }}>
         {daily.astrologySystem === 'vedic' ? 'Vedic' : 'Western'} · {daily.dataCompleteness === 'partial' ? 'Based on birth date only' : 'Full birth data'}
@@ -157,6 +204,28 @@ export function DailyHoroscopeScreen() {
         {daily.mindfulOfSuggestions.map((s) => <Text key={s} variant="bodySm" tone="secondary" style={{ marginBottom: 4 }}>• {s}</Text>)}
       </Section>
 
+      {daily.luckyColor && (
+      <Card style={{ marginBottom: spacing.sm, flexDirection: 'row' }}>
+        <View style={{ flex: 1 }}>
+          <Text variant="label" tone="muted" style={{ marginBottom: spacing.xs }}>{t('ui.DailyHoroscopeScreen.luckyColour', 'LUCKY COLOUR').toUpperCase()}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+            <View style={[styles.colorSwatchLarge, { backgroundColor: daily.luckyColor.hex }]} />
+            <Text variant="bodySm" weight="semibold">{daily.luckyColor.name}</Text>
+          </View>
+          <Text variant="caption" tone="muted" style={{ marginTop: 4 }}>{daily.luckyColor.reason}</Text>
+        </View>
+      </Card>
+      )}
+      {daily.numerology && (
+      <Card style={{ marginBottom: spacing.sm }}>
+        <Text variant="label" tone="muted" style={{ marginBottom: spacing.xs }}>{t('ui.DailyHoroscopeScreen.luckyNumber', 'LUCKY NUMBER').toUpperCase()}</Text>
+        <Text variant="title" weight="semibold">{daily.numerology.luckyNumber}</Text>
+        <Text variant="caption" tone="muted" style={{ marginTop: 4 }}>
+          {t('ui.DailyHoroscopeScreen.luckyNumberExplanation', 'Calculated from your personal-day numerology (birth date + today\'s date) blended with today\'s real transiting Moon nakshatra.')}
+        </Text>
+      </Card>
+      )}
+
       <Section title={t('ui.DailyHoroscopeScreen.aSmallDailyChallenge')}><Text variant="bodySm" tone="secondary">{daily.dailyChallenge}</Text></Section>
       <Section title={t('ui.DailyHoroscopeScreen.reflectionQuestion')}><Text variant="bodySm" tone="accent">{daily.reflectionQuestion}</Text></Section>
 
@@ -201,6 +270,16 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   transitRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  dayChip: {
+    width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: color.border, backgroundColor: color.surface,
+  },
+  dayChipSelected: {
+    backgroundColor: color.primary, borderColor: color.primary,
+  },
+  colorSwatchLarge: {
+    width: 24, height: 24, borderRadius: 12,
+  },
   input: {
     borderWidth: 1,
     borderColor: color.border,

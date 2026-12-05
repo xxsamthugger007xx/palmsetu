@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { MessageCircle, Trash2 } from 'lucide-react-native';
+import { ChevronLeft, MessageCircle, Trash2 } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Text } from '../../components/Text';
 import { Card } from '../../components/Card';
@@ -35,6 +35,13 @@ export function AssistantHistoryScreen() {
 
   useEffect(() => { load(); }, [load]);
 
+  const header = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.lg }}>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+      <Text variant="display" weight="semibold" style={{ marginLeft: spacing.xs }}>{t('ui.AssistantHistoryScreen.chatHistory')}</Text>
+    </View>
+  );
+
   const confirmRemove = useCallback(async () => {
     const id = pendingDeleteId;
     setPendingDeleteId(null);
@@ -51,7 +58,7 @@ export function AssistantHistoryScreen() {
   if (loading && items.length === 0) {
     return (
       <PageContainer>
-        <Text variant="display" weight="semibold" style={{ marginBottom: spacing.lg }}>{t('ui.AssistantHistoryScreen.chatHistory')}</Text>
+        {header}
         <ListSkeleton />
       </PageContainer>
     );
@@ -60,7 +67,7 @@ export function AssistantHistoryScreen() {
   if (loadError && items.length === 0) {
     return (
       <PageContainer onRefresh={load}>
-        <Text variant="display" weight="semibold" style={{ marginBottom: spacing.lg }}>{t('ui.AssistantHistoryScreen.chatHistory')}</Text>
+        {header}
         <ErrorState onRetry={load} />
       </PageContainer>
     );
@@ -69,7 +76,7 @@ export function AssistantHistoryScreen() {
   if (!loading && items.length === 0) {
     return (
       <PageContainer onRefresh={load}>
-        <Text variant="display" weight="semibold" style={{ marginBottom: spacing.lg }}>{t('ui.AssistantHistoryScreen.chatHistory')}</Text>
+        {header}
         <EmptyState
           icon={MessageCircle}
           title={t('ui.AssistantHistoryScreen.noConversationsYet')}
@@ -83,7 +90,7 @@ export function AssistantHistoryScreen() {
 
   return (
     <PageContainer onRefresh={load}>
-      <Text variant="display" weight="semibold" style={{ marginBottom: spacing.lg }}>{t('ui.AssistantHistoryScreen.chatHistory')}</Text>
+      {header}
       {deleteError && <ErrorBanner message={deleteError} />}
       {items.map((c) => (
         <Card key={c.id} onPress={() => navigation.navigate('AssistantChat', { conversationId: c.id })} style={{ marginBottom: spacing.sm }}>

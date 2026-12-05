@@ -400,6 +400,47 @@ export function computeCurrentMahadasha(moonSiderealLongitude: number, birthDate
   return { lord: lastLord, startDate: cursor.toISOString(), endDate: cursor.toISOString() };
 }
 
+export interface TransitPosition {
+  planet: Exclude<KundliPlanet, 'Lagna'>;
+  siderealLongitude: number;
+  sign: TropicalSign;
+  signIndex: number;
+}
+
+/**
+ * Real current sidereal positions of Sun/Moon/Mars/Mercury/Jupiter/Venus/
+ * Saturn/Rahu/Ketu for a given instant (typically "now") - the same real
+ * ephemeris math as computeKundli's body-longitude block, just for an
+ * arbitrary date rather than a birth instant, and without requiring an
+ * ascendant. Used to report real current transits (which sign each planet is
+ * currently passing through) - never invented, and the caller is responsible
+ * for converting sign to a transit house using a real natal ascendant.
+ */
+export function computePlanetSiderealPositions(date: Date): TransitPosition[] {
+  const sunElon = sunLongitude(date);
+  const moonElon = moonLongitude(date);
+  const bodyLongitudes: { planet: Exclude<KundliPlanet, 'Lagna'>; sidereal: number }[] = [
+    { planet: 'Sun', sidereal: siderealLongitude(sunElon, date) },
+    { planet: 'Moon', sidereal: siderealLongitude(moonElon, date) },
+    { planet: 'Mars', sidereal: siderealLongitude(eclipticLongitude(Astronomy.Body.Mars, date), date) },
+    { planet: 'Mercury', sidereal: siderealLongitude(eclipticLongitude(Astronomy.Body.Mercury, date), date) },
+    { planet: 'Jupiter', sidereal: siderealLongitude(eclipticLongitude(Astronomy.Body.Jupiter, date), date) },
+    { planet: 'Venus', sidereal: siderealLongitude(eclipticLongitude(Astronomy.Body.Venus, date), date) },
+    { planet: 'Saturn', sidereal: siderealLongitude(eclipticLongitude(Astronomy.Body.Saturn, date), date) },
+  ];
+  const t = (julianDay(date) - 2451545.0) / 36525;
+  const meanNodeTropical = normalizeDegrees(125.0445222 - 1934.1362608 * t);
+  const rahuSidereal = siderealLongitude(meanNodeTropical, date);
+  const ketuSidereal = normalizeDegrees(rahuSidereal + 180);
+  bodyLongitudes.push({ planet: 'Rahu', sidereal: rahuSidereal });
+  bodyLongitudes.push({ planet: 'Ketu', sidereal: ketuSidereal });
+
+  return bodyLongitudes.map((b) => {
+    const signIndex = Math.floor(b.sidereal / 30);
+    return { planet: b.planet, siderealLongitude: b.sidereal, sign: TROPICAL_SIGNS[signIndex], signIndex };
+  });
+}
+
 export interface KundliChartData {
   ascendantSign: TropicalSign;
   ascendantSiderealLongitude: number;

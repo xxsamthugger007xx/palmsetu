@@ -2,10 +2,11 @@ import { devWarn } from '../../utils/log';
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight } from 'lucide-react-native';
+import { ArrowRight, ChevronLeft } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
 import { PageContainer } from '../../components/PageContainer';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { AIAvatar } from '../../components/AIAvatar';
 import { color, radius, spacing } from '../../theme/tokens';
 import { FocusPicker } from '../../components/FocusPicker';
@@ -13,6 +14,7 @@ import { FocusArea, Gender, useUserProfile } from '../../context/UserProfileCont
 
 export function OnboardingScreen() {
   const { t } = useTranslation();
+  const navigation = useNavigation();
   const { setProfile } = useUserProfile();
   const [name, setName] = useState('');
   const [gender, setGender] = useState<Gender | null>(null);
@@ -49,6 +51,7 @@ export function OnboardingScreen() {
 
   return (
     <PageContainer>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
       <View style={styles.avatarWrap}>
         <AIAvatar name={name || '?'} gender={gender ?? 'prefer-not-to-say'} size={88} />
       </View>

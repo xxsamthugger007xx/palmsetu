@@ -2,12 +2,12 @@ import React from 'react';
 import { View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Check, Trophy, RefreshCw, RotateCcw, LogOut } from 'lucide-react-native';
+import { Check, Trophy, RefreshCw, RotateCcw, LogOut, ChevronLeft } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { SectionHeader } from '../../components/SectionHeader';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { color, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
@@ -106,9 +106,12 @@ export function ChallengeDetailScreen() {
     }
   };
 
+  const backButton = <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />;
+
   if (loading) {
     return (
       <PageContainer>
+        {backButton}
         <ListSkeleton rows={3} />
       </PageContainer>
     );
@@ -117,6 +120,7 @@ export function ChallengeDetailScreen() {
   if (error && !challenge) {
     return (
       <PageContainer>
+        {backButton}
         <EmptyState icon={RefreshCw} title={t('ui.SoulmateGeneratingScreen.somethingWentWrong')} description={error} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} />
       </PageContainer>
     );
@@ -129,7 +133,10 @@ export function ChallengeDetailScreen() {
 
   return (
     <PageContainer onRefresh={load}>
-      <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{challenge.title}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm }}>
+        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+        <Text variant="display" weight="semibold" style={{ marginLeft: spacing.xs, flexShrink: 1 }}>{challenge.title}</Text>
+      </View>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs, marginBottom: spacing.sm }}>
         {challenge.description}
       </Text>

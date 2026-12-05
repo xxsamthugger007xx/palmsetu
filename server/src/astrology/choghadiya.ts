@@ -53,8 +53,11 @@ const NIGHT_SEQUENCES: ChoghadiyaName[][] = [
 
 /** Real sunrise/sunset for a date and location via astronomy-engine. Returns
  * null if a rise/set genuinely can't be found within the search window
- * (e.g. polar latitudes) rather than guessing - callers must handle that. */
-function sunriseSunset(date: Date, lat: number, lon: number): { sunrise: Date; sunset: Date } | null {
+ * (e.g. polar latitudes) rather than guessing - callers must handle that.
+ * Exported so other Panchang calculations (Rahu/Yamaganda/Gulika Kaal,
+ * Abhijit Muhurat - see panchang.ts) reuse this exact same real
+ * sunrise/sunset computation instead of each re-deriving their own. */
+export function sunriseSunset(date: Date, lat: number, lon: number): { sunrise: Date; sunset: Date } | null {
   const observer = new Astronomy.Observer(lat, lon, 0);
   const dayStart = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
   const sunrise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, 1, dayStart, 2);
@@ -110,7 +113,10 @@ export function computeChoghadiyaWindows(date: Date, lat: number, lon: number): 
   return windows;
 }
 
-function formatTime(d: Date, timezone: string): string {
+/** Exported so other Panchang prompt-description helpers (panchang.ts)
+ * format times the same way this file already does, rather than each
+ * re-implementing their own timezone-safe clock-time formatter. */
+export function formatTime(d: Date, timezone: string): string {
   try {
     return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: timezone });
   } catch {

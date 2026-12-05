@@ -1,22 +1,26 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
-import { Send, Sparkles, Copy, RotateCcw, Trash2, ChevronLeft, History, SquarePen } from 'lucide-react-native';
+import { Send, Sparkles, Copy, RotateCcw, ChevronDown, History, X } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Text } from '../../components/Text';
 import { AssistantAvatar } from '../../components/AssistantAvatar';
-import { FadeInUp } from '../../components/FadeInUp';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Card } from '../../components/Card';
 import { IconButton } from '../../components/Button';
+import { useUserProfile } from '../../context/UserProfileContext';
 import { color, radius, spacing } from '../../theme/tokens';
 import { assistantApi, AssistantMessage, PremiumCard } from '../../services/assistantApi';
 import { streamAssistantMessage, StreamHandle } from '../../services/assistantStream';
+import { questionsApi, QuestionBalance } from '../../services/questionsApi';
+import { BuyQuestionsSheet } from '../../components/BuyQuestionsSheet';
 import { AIThinkingOverlay } from '../../components/AIThinkingOverlay';
 import { useTypewriter } from '../../hooks/useTypewriter';
 import { formatChatTimestamp } from '../../utils/formatChatTimestamp';
+import { formatLongDate } from '../../utils/formatDate';
 import { useTranslation } from 'react-i18next';
 
 type ChatItem = AssistantMessage & {
@@ -51,23 +55,19 @@ function PremiumCardView({ card }: { card: PremiumCard }) {
   );
 }
 
-function Bubble({ item, onCopy, onRetry }: { item: ChatItem; onCopy: (t: string) => void; onRetry?: () => void }) {
-  const isUser = item.role === 'user';
-  const bubble = isUser ? (
-    <LinearGradient
-      colors={[color.primary, color.primaryDeep]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={{
-        borderRadius: radius.xl,
-        borderBottomRightRadius: radius.sm,
-        paddingVertical: spacing.sm + 2,
-        paddingHorizontal: spacing.md,
-      }}
-    >
-      <TypedAnswer text={item.content} active={!!item.animate} userTone />
-    </LinearGradient>
-  ) : (
+/** Splits a finished assistant reply into separate blank-line-delimited
+ * paragraphs, each rendered as its own stacked bubble - a longer reading
+ * reads as a short sequence of distinct thoughts arriving one after another,
+ * rather than one dense wall of text. Never splits while still streaming
+ * (`pending`), so a mid-stream reply doesn't reflow its bubble layout as
+ * more text arrives - it only takes effect once the full reply is in. */
+function splitIntoParagraphs(text: string): string[] {
+  const parts = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  return parts.length > 0 ? parts : [text];
+}
+
+function AssistantBubbleContent({ text, pending, stageLabel, animate }: { text: string; pending?: boolean; stageLabel?: string; animate?: boolean }) {
+  return (
     <View
       style={{
         backgroundColor: color.surfaceElevated,
@@ -82,33 +82,65 @@ function Bubble({ item, onCopy, onRetry }: { item: ChatItem; onCopy: (t: string)
         elevation: 2,
       }}
     >
-      {item.pending && !item.content ? (
-        <AIThinkingOverlay label={item.stageLabel} />
-      ) : (
-        <TypedAnswer text={item.content} active={!!item.animate} />
-      )}
+      {pending && !text ? <AIThinkingOverlay label={stageLabel} /> : <TypedAnswer text={text} active={!!animate} />}
     </View>
   );
+}
+
+function Bubble({ item, onCopy, onRetry }: { item: ChatItem; onCopy: (t: string) => void; onRetry?: () => void }) {
+  const isUser = item.role === 'user';
+
+  if (isUser) {
+    return (
+      <View style={{ alignSelf: 'flex-end', maxWidth: '88%', marginBottom: spacing.md }}>
+        <LinearGradient
+          colors={[color.primary, color.primaryDeep]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{
+            borderRadius: radius.xl,
+            borderBottomRightRadius: radius.sm,
+            paddingVertical: spacing.sm + 2,
+            paddingHorizontal: spacing.md,
+          }}
+        >
+          <TypedAnswer text={item.content} active={!!item.animate} userTone />
+        </LinearGradient>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, paddingHorizontal: 2, justifyContent: 'flex-end' }}>
+          <Text variant="caption" tone="muted">{formatChatTimestamp(item.createdAt)}</Text>
+        </View>
+      </View>
+    );
+  }
+
+  // Finished replies split across multiple short sequential bubbles under
+  // one avatar; a still-streaming reply stays a single growing bubble.
+  const paragraphs = !item.pending && item.content ? splitIntoParagraphs(item.content) : [item.content];
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', alignSelf: isUser ? 'flex-end' : 'flex-start', maxWidth: '88%', marginBottom: spacing.md }}>
-      {!isUser && <View style={{ marginRight: spacing.xs, marginBottom: 2 }}><AssistantAvatar size={28} /></View>}
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', alignSelf: 'flex-start', maxWidth: '88%', marginBottom: spacing.md }}>
+      <View style={{ marginRight: spacing.xs, marginBottom: 2 }}><AssistantAvatar size={28} /></View>
       <View style={{ flexShrink: 1 }}>
-        {bubble}
+        {paragraphs.map((p, i) => (
+          <View key={i} style={{ marginBottom: i < paragraphs.length - 1 ? spacing.xs : 0 }}>
+            <AssistantBubbleContent
+              text={p}
+              pending={item.pending}
+              stageLabel={item.stageLabel}
+              animate={item.animate}
+            />
+          </View>
+        ))}
         {item.premiumCard && <PremiumCardView card={item.premiumCard} />}
         {!item.pending && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, paddingHorizontal: 2, justifyContent: isUser ? 'flex-end' : 'flex-start' }}>
-            {!isUser && (
-              <>
-                <Pressable accessibilityRole="button" onPress={() => onCopy(item.content)} style={{ marginRight: spacing.sm }}>
-                  <Copy size={14} color={color.textMuted} />
-                </Pressable>
-                {item.failed && onRetry && (
-                  <Pressable accessibilityRole="button" onPress={onRetry} style={{ marginRight: spacing.sm }}>
-                    <RotateCcw size={14} color={color.textMuted} />
-                  </Pressable>
-                )}
-              </>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, paddingHorizontal: 2 }}>
+            <Pressable accessibilityRole="button" onPress={() => onCopy(item.content)} style={{ marginRight: spacing.sm }}>
+              <Copy size={14} color={color.textMuted} />
+            </Pressable>
+            {item.failed && onRetry && (
+              <Pressable accessibilityRole="button" onPress={onRetry} style={{ marginRight: spacing.sm }}>
+                <RotateCcw size={14} color={color.textMuted} />
+              </Pressable>
             )}
             <Text variant="caption" tone="muted">{formatChatTimestamp(item.createdAt)}</Text>
           </View>
@@ -218,22 +250,31 @@ const CONTEXT_LABELS: Record<string, string> = {
   palm: 'Palmistry',
 };
 
-// The free plan's monthly AI answers (matches the server's AI_FREE_CHAT_MONTHLY_MESSAGES default).
-const FREE_DAILY_SEGMENTS = 5;
-
 export function AssistantChatScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'AssistantChat'>>();
+  const { profile } = useUserProfile();
+  const insets = useSafeAreaInsets();
   const screenContext = route.params?.screenContext ?? null;
   const [messages, setMessages] = useState<ChatItem[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(route.params?.conversationId ?? null);
   const [input, setInput] = useState('');
   const [suggested, setSuggested] = useState<string[]>([]);
-  const [freeLeft, setFreeLeft] = useState<number | null>(null);
-  const [welcome, setWelcome] = useState('Hi, I can help with your readings.');
+  const [questionBalance, setQuestionBalance] = useState<QuestionBalance | null>(null);
+  const [buySheetVisible, setBuySheetVisible] = useState(false);
+  // Preserved exactly as typed while the buy sheet is open, and re-sent
+  // automatically the moment payment is verified - "do not lose the user's
+  // question during payment navigation".
+  const pendingQuestionRef = useRef<string | null>(null);
   const listRef = useRef<FlatList>(null);
   const activeStreamRef = useRef<StreamHandle | null>(null);
+
+  useEffect(() => {
+    questionsApi.getBalance().then(setQuestionBalance).catch(() => {});
+  }, []);
+
+  const hasQuestionsLeft = !questionBalance || questionBalance.freeQuestionAvailable || questionBalance.subscriptionRemaining > 0 || questionBalance.purchasedBalance > 0;
 
   useEffect(() => {
     // Abort any in-flight stream on unmount so it never writes into a
@@ -242,7 +283,6 @@ export function AssistantChatScreen() {
   }, []);
 
   useEffect(() => {
-    assistantApi.getConfig().then((c) => setWelcome(c.welcomeMessage)).catch(() => {});
     assistantApi.getSuggestedQuestions().then((r) => setSuggested(r.questions)).catch(() => {});
   }, []);
 
@@ -277,15 +317,17 @@ export function AssistantChatScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const startNewConversation = useCallback(() => {
-    activeStreamRef.current?.abort();
-    setConversationId(null);
-    setMessages([]);
-  }, []);
-
   const send = useCallback((text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
+
+    // Zero questions left: never call the AI, open the purchase sheet
+    // instead and keep the typed question safe to auto-resend after payment.
+    if (!hasQuestionsLeft) {
+      pendingQuestionRef.current = trimmed;
+      setBuySheetVisible(true);
+      return;
+    }
 
     // Only one in-flight request at a time - a new send aborts whatever was
     // still streaming rather than letting two responses race into the list.
@@ -305,6 +347,15 @@ export function AssistantChatScreen() {
       });
     };
 
+    // Removes the optimistic user+pending bubbles this send just added -
+    // used only when the server rejects the question before ever generating
+    // a reply (PAYMENT_REQUIRED), so the chat never shows a question that
+    // was never actually asked/answered.
+    const rollBackOptimisticMessages = () => {
+      setMessages((prev) => prev.slice(0, Math.max(0, prev.length - 2)));
+    };
+
+    const idempotencyKey = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     let accumulated = '';
     activeStreamRef.current = streamAssistantMessage(conversationId, trimmed, screenContext, {
       onStage: (stage) => updateLast({ stageLabel: stage.label }),
@@ -319,7 +370,7 @@ export function AssistantChatScreen() {
         activeStreamRef.current = null;
         setConversationId(res.conversationId);
         setSuggested(res.suggestedFollowUps);
-        setFreeLeft(res.freeRemaining ?? null);
+        if (res.questionBalance) setQuestionBalance(res.questionBalance);
         updateLast({
           content: accumulated || res.reply,
           detectedFeature: res.detectedFeature,
@@ -330,6 +381,18 @@ export function AssistantChatScreen() {
       },
       onError: (message, code) => {
         activeStreamRef.current = null;
+        if (code === 'PAYMENT_REQUIRED') {
+          // The client's own balance was stale (e.g. the free question was
+          // just used on another device) - never show this as a failed
+          // chat bubble, open the purchase sheet instead and keep the
+          // question safe to auto-resend after payment.
+          rollBackOptimisticMessages();
+          setInput(trimmed);
+          pendingQuestionRef.current = trimmed;
+          questionsApi.getBalance().then(setQuestionBalance).catch(() => {});
+          setBuySheetVisible(true);
+          return;
+        }
         // Premium monthly AI allowance used up: show the server's explanation, no retry (retrying can't help).
         const limitReached = code === 'AI_BUDGET_EXCEEDED';
         updateLast({
@@ -339,8 +402,45 @@ export function AssistantChatScreen() {
           stageLabel: undefined,
         });
       },
-    });
-  }, [conversationId, screenContext]);
+    }, idempotencyKey);
+  }, [conversationId, screenContext, hasQuestionsLeft]);
+
+  const handlePurchased = useCallback((balance: QuestionBalance) => {
+    setQuestionBalance(balance);
+    setBuySheetVisible(false);
+    const pending = pendingQuestionRef.current;
+    pendingQuestionRef.current = null;
+    // Submit the preserved question exactly once, automatically, now that
+    // payment is verified and the balance is updated.
+    if (pending) {
+      setInput('');
+      send(pending);
+    }
+  }, [send]);
+
+  const handleFullAccessGranted = useCallback(() => {
+    questionsApi.getBalance().then(setQuestionBalance).catch(() => {});
+    setBuySheetVisible(false);
+    const pending = pendingQuestionRef.current;
+    pendingQuestionRef.current = null;
+    if (pending) {
+      setInput('');
+      send(pending);
+    }
+  }, [send]);
+
+  // A caller (e.g. a homepage card's suggested-question pill) can navigate
+  // here with an already-written question to drop straight into the input
+  // box - typed, but NOT sent, so the user still decides whether to send
+  // it. Guarded with a ref so it only ever applies once per navigation,
+  // never overwrites text the user has since typed on a later re-render.
+  const prefillMessageRef = useRef(route.params?.prefillMessage);
+  useEffect(() => {
+    const message = prefillMessageRef.current;
+    if (!message) return;
+    prefillMessageRef.current = undefined;
+    setInput(message);
+  }, []);
 
   const copyToClipboard = useCallback((_text: string) => {
     // Clipboard API varies by RN setup in this repo; no-op placeholder kept
@@ -349,7 +449,13 @@ export function AssistantChatScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <PageContainer scroll={false} style={{ flex: 1 }}>
+      {/* Overrides PageContainer's default bottom clearance (reserved for the
+          floating "Ask AI" button, which never renders on this screen - it
+          IS the AI chat) - without this, a large dead gap sits below the
+          input box for no reason. Top padding is similarly tightened to just
+          the real safe-area inset, not the extra default breathing room
+          every other (non-chat) screen wants. */}
+      <PageContainer scroll={false} stars style={{ flex: 1, paddingTop: insets.top + spacing.xs, paddingBottom: insets.bottom + spacing.sm }}>
         <View
           style={{
             flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -358,59 +464,140 @@ export function AssistantChatScreen() {
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
-            <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
-            <AssistantAvatar size={36} />
+            <View>
+              <AssistantAvatar size={36} />
+              <View style={styles.onlineDot} />
+            </View>
             <View style={{ marginLeft: spacing.sm, flexShrink: 1 }}>
-              <Text variant="body" weight="semibold" numberOfLines={1}>{t('ui.AssistantChatScreen.aiAstrologer')}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text variant="body" weight="semibold" numberOfLines={1}>
+                  {profile?.name ? t('ui.AssistantChatScreen.readingFor', { name: profile.name }) : t('ui.AssistantChatScreen.aiAstrologer')}
+                </Text>
+                <ChevronDown size={14} color={color.textMuted} style={{ marginLeft: 4 }} />
+              </View>
               <Text variant="caption" tone="muted" numberOfLines={1}>
                 {screenContext && CONTEXT_LABELS[screenContext] ? CONTEXT_LABELS[screenContext] : t('assistant.subtitle')}
               </Text>
             </View>
           </View>
           <View style={{ flexDirection: 'row' }}>
-            <IconButton icon={SquarePen} onPress={startNewConversation} />
             <IconButton icon={History} onPress={() => navigation.navigate('AssistantHistory')} />
+            <IconButton icon={X} onPress={() => navigation.goBack()} />
           </View>
         </View>
 
-        {messages.length === 0 && (
-          <FadeInUp>
-            <Card style={{ marginBottom: spacing.md, borderColor: color.goldBorder }}>
-              <Text variant="bodySm" tone="secondary">{welcome}</Text>
-            </Card>
-          </FadeInUp>
+        {messages.length === 0 ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: spacing.xl }}>
+            <LinearGradient
+              colors={[color.primary, color.secondary]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.welcomeOrb}
+            >
+              <Sparkles size={28} color={color.onPrimary} />
+            </LinearGradient>
+            <Text variant="title" weight="semibold" style={{ marginTop: spacing.md, textAlign: 'center' }}>
+              {profile?.name ? t('ui.AssistantChatScreen.welcomeName', { name: profile.name }) : t('ui.AssistantChatScreen.welcome')}
+            </Text>
+            <Text variant="bodySm" tone="secondary" style={{ marginTop: 2, textAlign: 'center' }}>
+              {t('ui.AssistantChatScreen.whatsOnYourMind')}
+            </Text>
+            <View style={{ marginTop: spacing.lg, width: '100%', alignItems: 'center', gap: spacing.sm }}>
+              {suggested.map((q) => (
+                <Pressable
+                  key={q}
+                  accessibilityRole="button"
+                  onPress={() => send(q)}
+                  style={{ backgroundColor: color.surfaceElevated, borderRadius: radius.pill, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, maxWidth: '90%' }}
+                >
+                  <Text variant="bodySm" tone="secondary" style={{ textAlign: 'center' }}>{q}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : (
+          <>
+            <FlatList
+              ref={listRef}
+              data={messages}
+              keyExtractor={(_, i) => String(i)}
+              renderItem={({ item, index }) => (
+                <Bubble item={item} onCopy={copyToClipboard} onRetry={() => send(messages[index - 1]?.content ?? '')} />
+              )}
+              onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+              style={{ flex: 1 }}
+              contentContainerStyle={{ paddingTop: spacing.xs, paddingBottom: spacing.sm }}
+              showsVerticalScrollIndicator={false}
+            />
+
+            {suggested.length > 0 && (
+              <FlatList
+                data={suggested}
+                keyExtractor={(q) => q}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginBottom: spacing.sm, flexGrow: 0 }}
+                contentContainerStyle={{ paddingRight: spacing.sm }}
+                renderItem={({ item: q }) => (
+                  <Pressable accessibilityRole="button"
+                    onPress={() => send(q)}
+                    style={{ borderWidth: 1, borderColor: color.accentBorder, backgroundColor: color.accentMuted, borderRadius: radius.pill, minHeight: 38, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14, marginLeft: spacing.sm }}
+                  >
+                    <Text variant="caption" style={{ color: color.highlight }}>{q}</Text>
+                  </Pressable>
+                )}
+              />
+            )}
+          </>
         )}
 
-        <FlatList
-          ref={listRef}
-          data={messages}
-          keyExtractor={(_, i) => String(i)}
-          renderItem={({ item, index }) => (
-            <Bubble item={item} onCopy={copyToClipboard} onRetry={() => send(messages[index - 1]?.content ?? '')} />
-          )}
-          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
-          style={{ flex: 1 }}
-          contentContainerStyle={{ paddingTop: spacing.xs, paddingBottom: spacing.sm }}
-          showsVerticalScrollIndicator={false}
-        />
+        {questionBalance && questionBalance.freeQuestionAvailable && (
+          <View
+            style={{
+              flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+              marginBottom: spacing.sm, paddingVertical: 8, paddingHorizontal: spacing.md,
+              backgroundColor: color.surface, borderRadius: radius.pill, borderWidth: 1, borderColor: color.border,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+              <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: color.textMuted, marginRight: spacing.sm }} />
+              <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {t('assistant.freeQuestionAvailable')}
+              </Text>
+            </View>
+            <Pressable accessibilityRole="button"
+              onPress={() => setBuySheetVisible(true)}
+              style={{ backgroundColor: 'transparent', borderWidth: 1, borderColor: color.accentBorder, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 14, marginLeft: spacing.sm }}
+            >
+              <Text variant="caption" weight="semibold" style={{ color: color.highlight }}>{t('assistant.buyQuestions')}</Text>
+            </Pressable>
+          </View>
+        )}
 
-        {suggested.length > 0 && (
-          <FlatList
-            data={suggested}
-            keyExtractor={(q) => q}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginBottom: spacing.sm, flexGrow: 0 }}
-            contentContainerStyle={{ paddingRight: spacing.sm }}
-            renderItem={({ item: q }) => (
-              <Pressable accessibilityRole="button"
-                onPress={() => send(q)}
-                style={{ borderWidth: 1, borderColor: color.accentBorder, backgroundColor: color.accentMuted, borderRadius: radius.pill, minHeight: 38, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 14, marginLeft: spacing.sm }}
-              >
-                <Text variant="caption" style={{ color: color.highlight }}>{q}</Text>
-              </Pressable>
-            )}
-          />
+        {questionBalance && !questionBalance.freeQuestionAvailable && (
+          <View style={styles.balanceCard}>
+            <View style={{ flex: 1 }}>
+              {questionBalance.subscriptionPeriodEnd && (
+                <Text variant="caption" tone="muted" numberOfLines={1}>
+                  {t('assistant.subscriptionQuestionsRemaining', { count: questionBalance.subscriptionRemaining })}
+                </Text>
+              )}
+              <Text variant="caption" tone="muted" numberOfLines={1}>
+                {t('assistant.purchasedQuestionsRemaining', { count: questionBalance.purchasedBalance })}
+              </Text>
+              {questionBalance.subscriptionPeriodEnd && (
+                <Text variant="caption" tone="muted" numberOfLines={1} style={{ marginTop: 2 }}>
+                  {t('assistant.renewsOn', { date: formatLongDate(new Date(questionBalance.subscriptionPeriodEnd)) })}
+                </Text>
+              )}
+            </View>
+            <Pressable accessibilityRole="button"
+              onPress={() => setBuySheetVisible(true)}
+              style={{ backgroundColor: 'transparent', borderWidth: 1, borderColor: color.accentBorder, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 14, marginLeft: spacing.sm }}
+            >
+              <Text variant="caption" weight="semibold" style={{ color: color.highlight }}>{t('assistant.buyQuestions')}</Text>
+            </Pressable>
+          </View>
         )}
 
         <View
@@ -425,6 +612,7 @@ export function AssistantChatScreen() {
           <TextInput
             value={input}
             onChangeText={setInput}
+            onFocus={() => { if (!hasQuestionsLeft) setBuySheetVisible(true); }}
             placeholder={t('ui.AssistantChatScreen.askAboutYourReading')} accessibilityLabel={t('ui.AssistantChatScreen.askAboutYourReading')}
             placeholderTextColor={color.textMuted}
             multiline
@@ -440,19 +628,47 @@ export function AssistantChatScreen() {
             </LinearGradient>
           </Pressable>
         </View>
-        {freeLeft !== null && (
-          <View style={{ alignItems: 'center', marginTop: spacing.xs }}>
-            <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
-              {Array.from({ length: FREE_DAILY_SEGMENTS }, (_, i) => (
-                <View key={i} style={{ width: 22, height: 4, borderRadius: 2, backgroundColor: i < freeLeft ? color.gold : color.border }} />
-              ))}
-            </View>
-            <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
-              {freeLeft > 0 ? t('assistant.freeLeft', { n: freeLeft }) : t('assistant.freeNone')}
-            </Text>
-          </View>
-        )}
       </PageContainer>
+
+      <BuyQuestionsSheet
+        visible={buySheetVisible}
+        onClose={() => setBuySheetVisible(false)}
+        onPurchased={handlePurchased}
+        onFullAccessGranted={handleFullAccessGranted}
+      />
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  onlineDot: {
+    position: 'absolute',
+    right: -1,
+    bottom: -1,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: color.success,
+    borderWidth: 1.5,
+    borderColor: color.bg,
+  },
+  welcomeOrb: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  balanceCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    backgroundColor: color.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: color.border,
+  },
+});

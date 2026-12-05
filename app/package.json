@@ -17,6 +17,7 @@
     "@sentry/react-native": "~8.28.0",
     "expo": "~58.0.26",
     "expo-auth-session": "~58.0.19",
+    "expo-blur": "~58.0.6",
     "expo-camera": "~58.0.14",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
@@ -54,6 +55,8 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3",
     "vitest": "^5.0.5"
   },
@@ -64,7 +67,8 @@
     "ios": "npm run sync-lan-ip && expo start --ios",
     "web": "npm run sync-lan-ip && expo start --web",
     "test": "vitest run",
-    "i18n:missing": "node scripts/i18n-missing.js"
+    "i18n:missing": "node scripts/i18n-missing.js",
+    "lint": "expo lint"
   },
   "private": true
 }

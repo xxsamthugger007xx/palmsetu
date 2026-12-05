@@ -10,6 +10,7 @@ import { requestLocalDate } from '../util/localDate';
 import { assistantConfig } from '../data/assistantConfig';
 import { buildAssistantReply, AssistantReplyResult, StageEvent } from '../assistant/responseBuilder';
 import { retrieveUserData, hasDataFor } from '../assistant/dataRetrieval';
+import { reserveQuestion, commitReservation, releaseReservation, balanceFor, recoverAbandonedReservations } from '../questionWallet/wallet';
 
 /** Same TEMPORARY testing shim as every other route in this app: no real
  * auth exists yet, identity comes from the x-demo-user header. */
@@ -29,7 +30,20 @@ const messageSchema = z.object({
   // hint for intent detection when the message text itself is ambiguous -
   // never trusted for entitlement decisions, and carries no user data.
   screenContext: z.enum(['tarot', 'astrology', 'gemstone', 'vastu', 'palm']).optional().nullable(),
+  // Client-generated id, one per real submit (never reused on a retry of
+  // the SAME logical question) - lets reserveQuestion() reject a duplicate
+  // debit if the network retries the exact request. Optional so older
+  // clients still work (just without retry-dedup protection).
+  idempotencyKey: z.string().min(1).max(100).optional().nullable(),
 });
+
+// Every tier is gated by the question-credit wallet now (free question,
+// then an active Premium subscription's per-billing-period allowance, then
+// purchased credits - see questionWallet/wallet.ts). Premium no longer
+// bypasses it: a subscription grants a fixed number of questions per
+// billing period, not unlimited chat. chatPlan() below is a SEPARATE,
+// unrelated throttle on AI *quality/cost* (fast vs full model), not on
+// question count, and still treats Premium more generously.
 
 /**
  * Simple in-memory rate limit on /assistant/message, mirroring the login
@@ -178,15 +192,32 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
     const userId = currentUserId(req);
     const data = retrieveUserData(userId);
     const questions: string[] = [];
+    // Generic, personal-prediction-style prompts (the assistant's real
+    // selling point, now grounded in real dasha/Choghadiya timing data - see
+    // responseBuilder.ts) lead the list, ahead of feature-specific ones -
+    // these read like what a premium personal astrologer gets asked, not an
+    // app-feature menu.
     const focusQuestions: Record<string, string> = {
-      love: 'What does my chart say about love and relationships?',
-      career: 'What should I focus on in my career right now?',
-      money: 'How is my money outlook according to my chart?',
+      love: 'When will I find love?',
+      career: 'When will I achieve success in my career?',
+      money: 'When will I be financially stable?',
       health: 'How can I look after my energy and wellbeing today?',
       family: 'How can I bring more harmony to my family life?',
       growth: 'What should I work on for my personal growth?',
     };
     for (const f of userIdentities.get(userId)?.focus ?? []) if (focusQuestions[f]) questions.push(focusQuestions[f]);
+
+    const genericPredictionQuestions = [
+      'When will I get married?',
+      'When will I be financially stable?',
+      'When will I achieve success in my career?',
+      'Will I find love this year?',
+    ];
+    for (const q of genericPredictionQuestions) {
+      if (questions.length >= 4) break;
+      if (!questions.includes(q)) questions.push(q);
+    }
+
     if (hasDataFor('tarot', data)) questions.push('What does my latest tarot card mean?');
     if (hasDataFor('astrology', data)) questions.push("What's today's horoscope based on my chart?");
     if (hasDataFor('gemstone', data)) questions.push('Why was this gemstone recommended for me?');
@@ -208,8 +239,25 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
     if (!parsed.success) return res.status(400).json({ error: parsed.error.message });
 
     const { message, screenContext } = parsed.data;
+
+    let reservation: { transactionId: string } | null = null;
+    {
+      recoverAbandonedReservations(userId);
+      const reserved = reserveQuestion(userId, parsed.data.idempotencyKey ?? null);
+      if (!reserved.ok) {
+        if (reserved.code === 'DUPLICATE_REQUEST') {
+          return res.status(409).json({ error: 'This question has already been submitted.', code: 'DUPLICATE_REQUEST' });
+        }
+        return res.status(402).json({ error: 'You have no questions left. Buy a question pack to keep chatting.', code: 'PAYMENT_REQUIRED', balance: reserved.balance });
+      }
+      reservation = { transactionId: reserved.transactionId! };
+    }
+
     const loaded = loadOrCreateConversation(userId, parsed.data.conversationId, message);
-    if ('error' in loaded) return res.status(404).json({ error: 'Conversation not found' });
+    if ('error' in loaded) {
+      if (reservation) releaseReservation(userId, reservation.transactionId);
+      return res.status(404).json({ error: 'Conversation not found' });
+    }
     const { conversation } = loaded;
 
     const start = Date.now();
@@ -228,6 +276,11 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
     recordFreeChat(plan, userId, result);
     persistReply(conversation, userId, result, latencyMs);
 
+    if (reservation) {
+      if (result.success) commitReservation(userId, reservation.transactionId);
+      else releaseReservation(userId, reservation.transactionId); // failed generation never costs the user their question
+    }
+
     res.json({
       conversationId: conversation.id,
       reply: result.reply,
@@ -235,6 +288,7 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
       suggestedFollowUps: result.suggestedFollowUps,
       detectedFeature: result.detectedFeature,
       freeRemaining: freeRemaining(plan, userId, req),
+      questionBalance: balanceFor(userId),
     });
   });
 
@@ -260,8 +314,25 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
     if (!parsed.success) return res.status(400).json({ error: parsed.error.message });
 
     const { message, screenContext } = parsed.data;
+
+    let reservation: { transactionId: string } | null = null;
+    {
+      recoverAbandonedReservations(userId);
+      const reserved = reserveQuestion(userId, parsed.data.idempotencyKey ?? null);
+      if (!reserved.ok) {
+        if (reserved.code === 'DUPLICATE_REQUEST') {
+          return res.status(409).json({ error: 'This question has already been submitted.', code: 'DUPLICATE_REQUEST' });
+        }
+        return res.status(402).json({ error: 'You have no questions left. Buy a question pack to keep chatting.', code: 'PAYMENT_REQUIRED', balance: reserved.balance });
+      }
+      reservation = { transactionId: reserved.transactionId! };
+    }
+
     const loaded = loadOrCreateConversation(userId, parsed.data.conversationId, message);
-    if ('error' in loaded) return res.status(404).json({ error: 'Conversation not found' });
+    if ('error' in loaded) {
+      if (reservation) releaseReservation(userId, reservation.transactionId);
+      return res.status(404).json({ error: 'Conversation not found' });
+    }
     const { conversation } = loaded;
 
     res.writeHead(200, {
@@ -288,12 +359,18 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
         plan.options,
       );
     } catch (err: any) {
+      if (reservation) releaseReservation(userId, reservation.transactionId);
       writeLine({ type: 'error', message: 'Something went wrong generating a response - please try again.' });
       return res.end();
     }
     const latencyMs = Date.now() - start;
     recordFreeChat(plan, userId, result);
     persistReply(conversation, userId, result, latencyMs);
+
+    if (reservation) {
+      if (result.success) commitReservation(userId, reservation.transactionId);
+      else releaseReservation(userId, reservation.transactionId); // failed generation never costs the user their question
+    }
 
     if (!result.success) {
       writeLine({ type: 'error', message: result.reply });
@@ -313,6 +390,7 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
       suggestedFollowUps: result.suggestedFollowUps,
       detectedFeature: result.detectedFeature,
       freeRemaining: freeRemaining(plan, userId, req),
+      questionBalance: balanceFor(userId),
     });
     res.end();
   });

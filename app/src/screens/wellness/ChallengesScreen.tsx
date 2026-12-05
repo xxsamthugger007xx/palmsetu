@@ -2,11 +2,12 @@ import React from 'react';
 import { View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Trophy, Lock, RefreshCw } from 'lucide-react-native';
+import { Trophy, Lock, RefreshCw, ChevronLeft } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
 import { EmptyState } from '../../components/EmptyState';
+import { IconButton } from '../../components/Button';
 import { color, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { wellnessApi, ChallengeSummary, ChallengeProgress } from '../../services/wellnessApi';
@@ -37,10 +38,17 @@ export function ChallengesScreen() {
 
   const progressFor = (id: string) => progress.find((p) => p.challengeId === id && p.status === 'active');
 
+  const header = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm }}>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+      <Text variant="display" weight="semibold" style={{ marginLeft: spacing.xs }}>{t('ui.ChallengesScreen.challenges')}</Text>
+    </View>
+  );
+
   if (loading) {
     return (
       <PageContainer>
-        <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.ChallengesScreen.challenges')}</Text>
+        {header}
         <ListSkeleton rows={3} />
       </PageContainer>
     );
@@ -49,7 +57,7 @@ export function ChallengesScreen() {
   if (error) {
     return (
       <PageContainer>
-        <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.ChallengesScreen.challenges')}</Text>
+        {header}
         <EmptyState icon={RefreshCw} title={t('ui.SoulmateGeneratingScreen.somethingWentWrong')} description={error} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} />
       </PageContainer>
     );
@@ -57,7 +65,7 @@ export function ChallengesScreen() {
 
   return (
     <PageContainer onRefresh={load}>
-      <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('ui.ChallengesScreen.challenges')}</Text>
+      {header}
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs, marginBottom: spacing.lg }}>
         {t('ui.ChallengesScreen.multiDayGuidedProgramsJoin')}
       </Text>

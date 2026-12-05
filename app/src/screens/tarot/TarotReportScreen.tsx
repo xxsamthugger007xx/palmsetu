@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { ListSkeleton } from '../../components/ListSkeleton';
 import { ShareCard } from '../../components/ShareCard';
 import { shareCardImage } from '../../services/shareCard';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp, CommonActions } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   ChevronLeft, ChevronDown, ChevronUp, Bookmark, Share2, NotebookPen, Info, Trash2, Sparkles, Lock,
@@ -451,6 +451,12 @@ export function TarotReportScreen() {
         />
         <Button label={t('ui.TarotReportScreen.saveNote')} variant="secondary" loading={savingJournal} style={{ marginTop: spacing.sm }} onPress={handleSaveJournal} />
       </View>
+
+      <Button
+        label={t('common.done')}
+        style={{ marginTop: spacing.lg }}
+        onPress={() => navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'MainTabs' }] }))}
+      />
 
       <View style={{ marginTop: spacing.lg }}>
         <SignUpPromptCard

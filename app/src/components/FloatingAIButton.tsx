@@ -10,15 +10,21 @@ interface Props {
   onPress: () => void;
   /** Extra offset above the default resting position, e.g. to clear a tab bar. */
   bottomOffset?: number;
+  /** Horizontally centered (the floating glass tab bar's raised centre
+   * button) instead of the default bottom-right placement. Drops the
+   * "Ask AI" text pill in this mode - centred directly above the bar, the
+   * orb alone already reads as the obvious centre action, the way the
+   * reference design's centre button has no adjacent label pill either. */
+  centered?: boolean;
 }
 
 /**
- * Premium floating "Ask AI" orb, fixed bottom-right. A single reusable
- * component mounted once by the root navigator (see RootNavigator.tsx),
- * never duplicated per-screen. Visibility/positioning per screen is decided
- * by the caller, not by this component.
+ * Premium floating "Ask AI" orb. A single reusable component mounted once
+ * by the root navigator (see RootNavigator.tsx), never duplicated per-
+ * screen. Visibility/positioning per screen is decided by the caller, not
+ * by this component.
  */
-export function FloatingAIButton({ onPress, bottomOffset = 0 }: Props) {
+export function FloatingAIButton({ onPress, bottomOffset = 0, centered = false }: Props) {
   const { t } = useTranslation();
   const [reduceMotion, setReduceMotion] = useState(false);
   const [appActive, setAppActive] = useState(true);
@@ -55,7 +61,14 @@ export function FloatingAIButton({ onPress, bottomOffset = 0 }: Props) {
   const glowOpacity = breathe.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.65] });
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: spacing.xl + bottomOffset }]}>
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.wrap,
+        { bottom: spacing.xl + bottomOffset },
+        centered ? styles.wrapCentered : { right: spacing.lg },
+      ]}
+    >
       <Pressable
         onPress={onPress}
         onPressIn={() => Animated.spring(pressScale, { toValue: 0.92, useNativeDriver: true }).start()}
@@ -66,9 +79,11 @@ export function FloatingAIButton({ onPress, bottomOffset = 0 }: Props) {
         hitSlop={8}
         style={styles.row}
       >
-        <View style={styles.pill}>
-          <Text variant="caption" weight="semibold" style={{ color: color.textPrimary }}>{t('ui.FloatingAIButton.askAi')}</Text>
-        </View>
+        {!centered && (
+          <View style={styles.pill}>
+            <Text variant="caption" weight="semibold" style={{ color: color.textPrimary }}>{t('ui.FloatingAIButton.askAi')}</Text>
+          </View>
+        )}
 
         <Animated.View style={{ transform: [{ scale: pressScale }] }}>
           <Animated.View
@@ -97,9 +112,13 @@ const ORB_SIZE = 56;
 const styles = StyleSheet.create({
   wrap: {
     position: 'absolute',
-    right: spacing.lg,
     zIndex: 50,
     elevation: 50,
+  },
+  wrapCentered: {
+    left: 0,
+    right: 0,
+    alignItems: 'center',
   },
   row: {
     flexDirection: 'row',

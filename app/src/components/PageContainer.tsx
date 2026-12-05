@@ -111,7 +111,13 @@ export function PageContainer({ children, scroll = true, style, onRefresh, stars
   );
 
   if (!scroll) {
-    return <View style={[styles.root, padding, style]}>{children}</View>;
+    if (!stars) return <View style={[styles.root, padding, style]}>{children}</View>;
+    return (
+      <View style={{ flex: 1, backgroundColor: color.bg }}>
+        <StarField />
+        <View style={[padding, style, { flex: 1 }]}>{children}</View>
+      </View>
+    );
   }
 
   const pullProgress = scrollY.interpolate({

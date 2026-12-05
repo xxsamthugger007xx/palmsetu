@@ -1,8 +1,26 @@
 import { AiProvider } from '../ai/types';
 import { ASTROLOGY_SYSTEM_PROMPT } from '../ai/astrologySystemPrompt';
 import { AstrologySystem, BirthProfile, DailyHoroscope } from '../types/astrology';
-import { computeTransitContext, ENGINE_VERSION, TransitContext } from './engine';
+import { computeTransitContext, computeKundli, birthInstantUtc, ENGINE_VERSION, TransitContext, TropicalSign, NAKSHATRAS } from './engine';
 import { SIGN_THEMES, NAKSHATRA_TRAITS } from './signContent';
+import { computePersonalNumerology } from './numerologyService';
+import { computeLuckyColor } from './luckyColorService';
+
+/** Real computed ascendant sign when exact birth time + location are on
+ * file; null otherwise (never guessed) - used to add a second genuinely
+ * personal factor to the lucky-colour calculation. Swallows any calculation
+ * error, since a failed ascendant lookup must degrade to the Moon-sign-only
+ * path, never break daily horoscope generation entirely. */
+function resolveAscendantSign(profile: BirthProfile): TropicalSign | null {
+  if (!profile.birthTime || profile.birthLatitude == null || profile.birthLongitude == null) return null;
+  try {
+    const date = birthInstantUtc(profile.birthDate, profile.birthTime, profile.timezone);
+    const chart = computeKundli({ date, latitude: profile.birthLatitude, longitude: profile.birthLongitude });
+    return chart.ascendantSign;
+  } catch {
+    return null;
+  }
+}
 
 const CONTENT_VERSION = 'solune-astrology-1.0';
 const STATIC_MODEL_VERSION = 'static-fallback-v1';
@@ -24,13 +42,25 @@ function retrogradeNote(transit: TransitContext): string | null {
 }
 
 /** Deterministic, calculation-grounded static content. Never fails, never invents
- * a transit - every fact here traces back to the TransitContext/NatalSummary. */
-function buildStaticHoroscope(
+ * a transit - every fact here traces back to the TransitContext/NatalSummary.
+ *
+ * `recentColorNames` - the lucky-colour names already used on the day(s)
+ * immediately before `localDate` for this same user - lets the colour
+ * calculation avoid repeating the identical wearable shade back-to-back
+ * (see luckyColorService's pickShade). Pass [] when there's no known prior
+ * day (e.g. generating a single date in isolation with nothing cached yet). */
+export function buildStaticHoroscope(
   profile: BirthProfile,
   transit: TransitContext,
-  system: AstrologySystem
+  system: AstrologySystem,
+  localDate: string,
+  recentColorNames: string[] = []
 ): Omit<DailyHoroscope, 'id' | 'userId' | 'localDate' | 'timezone' | 'createdAt' | 'updatedAt' | 'generationStatus'> {
   const { sign, theme, traitLabel, headline } = subjectSignAndTrait(profile, transit, system);
+  const moonNakshatraIndex = NAKSHATRAS.indexOf(transit.moonNakshatra) + 1;
+  const numerology = computePersonalNumerology(profile.birthDate, localDate, moonNakshatraIndex);
+  const ascendantSign = resolveAscendantSign(profile);
+  const luckyColor = computeLuckyColor(localDate, profile.natal.moonSignSidereal, ascendantSign, transit, recentColorNames);
   const retro = retrogradeNote(transit);
   const moonLine =
     system === 'vedic'
@@ -63,7 +93,10 @@ function buildStaticHoroscope(
         ? `Vedic (sidereal, Lahiri ayanamsa approx.) - Moon in ${transit.moonNakshatra} nakshatra, pada ${transit.moonNakshatraPada}, sidereal sign ${sign}. Natal Moon: ${profile.natal.moonNakshatra}.`
         : `Western (tropical) - Sun in ${transit.sunSign}, Moon in ${transit.moonSignTropical} (${transit.moonPhase}). Natal Sun: ${profile.natal.sunSignTropical}.${retro ? ' ' + retro : ''}`,
     dataCompleteness: profile.natal.birthTimeKnown ? 'full' : 'partial',
+    numerology,
+    luckyColor,
     contentVersion: CONTENT_VERSION,
+    profileVersion: profile.updatedAt,
   };
 }
 
@@ -111,10 +144,11 @@ export async function generateDailyHoroscope(
   profile: BirthProfile,
   localDate: string,
   system: AstrologySystem,
-  aiProvider: AiProvider
+  aiProvider: AiProvider,
+  recentColorNames: string[] = []
 ): Promise<Omit<DailyHoroscope, 'id' | 'userId' | 'localDate' | 'timezone' | 'createdAt' | 'updatedAt' | 'generationStatus'>> {
   const transit = computeTransitContext(localDate);
-  const staticContent = buildStaticHoroscope(profile, transit, system);
+  const staticContent = buildStaticHoroscope(profile, transit, system, localDate, recentColorNames);
 
   try {
     const raw = await aiProvider.complete([

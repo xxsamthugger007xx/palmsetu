@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { History, Info, Layers, Heart, Briefcase, Compass as CompassIcon, MessageCircleQuestion, Lock, ChevronRight, Sparkles, Wand2 } from 'lucide-react-native';
+import { History, Info, Layers, Heart, Briefcase, Compass as CompassIcon, MessageCircleQuestion, Lock, ChevronRight, ChevronLeft, Sparkles, Wand2 } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { SectionHeader } from '../../components/SectionHeader';
 import { Card } from '../../components/Card';
@@ -114,6 +114,7 @@ export function TarotLandingScreen() {
   if (state === 'loading') {
     return (
       <PageContainer>
+        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('tarot.title')}</Text>
         <Text variant="bodySm" tone="muted" style={{ marginTop: spacing.lg }}>{t('tarot.loading')}</Text>
       </PageContainer>
@@ -123,6 +124,7 @@ export function TarotLandingScreen() {
   if (state === 'error') {
     return (
       <PageContainer>
+        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('tarot.title')}</Text>
         <EmptyState
           icon={Info}
@@ -139,6 +141,7 @@ export function TarotLandingScreen() {
 
   return (
     <PageContainer onRefresh={load}>
+      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
       <FadeInUp>
       <LinearGradient
         colors={heroGradient}

@@ -2,11 +2,12 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronDown, ChevronUp, Info } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, ChevronLeft, Info } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
 import { EmptyState } from '../../components/EmptyState';
+import { IconButton } from '../../components/Button';
 import { color, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { astrologyApi } from '../../services/astrologyApi';
@@ -78,13 +79,21 @@ export function SoulEnergyReadingScreen() {
     });
   };
 
+  const BackButton = () => <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />;
+
   if (state === 'loading') {
-    return <PageContainer><Text variant="bodySm" tone="muted" style={{ marginTop: spacing.xl, textAlign: 'center' }}>{t('ui.SoulEnergyReadingScreen.generatingYourReading')}</Text></PageContainer>;
+    return (
+      <PageContainer>
+        <BackButton />
+        <Text variant="bodySm" tone="muted" style={{ marginTop: spacing.xl, textAlign: 'center' }}>{t('ui.SoulEnergyReadingScreen.generatingYourReading')}</Text>
+      </PageContainer>
+    );
   }
 
   if (state === 'needsProfile') {
     return (
       <PageContainer>
+        <BackButton />
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>{t('ui.AstrologyLandingScreen.soulEnergyReading')}</Text>
         <EmptyState
           icon={Info}
@@ -98,11 +107,17 @@ export function SoulEnergyReadingScreen() {
   }
 
   if (state === 'error' || !reading) {
-    return <PageContainer><EmptyState icon={Info} title={t('ui.SoulEnergyReadingScreen.couldnTGenerateThisReading')} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} /></PageContainer>;
+    return (
+      <PageContainer>
+        <BackButton />
+        <EmptyState icon={Info} title={t('ui.SoulEnergyReadingScreen.couldnTGenerateThisReading')} actionLabel={t('ui.AstrologyLandingScreen.retry')} onAction={load} />
+      </PageContainer>
+    );
   }
 
   return (
     <PageContainer onRefresh={load}>
+      <BackButton />
       <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('ui.AstrologyLandingScreen.soulEnergyReading')}</Text>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs, marginBottom: spacing.lg }}>
         {t('ui.SoulEnergyReadingScreen.aiGeneratedGroundedInYour')}

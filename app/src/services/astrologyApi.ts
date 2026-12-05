@@ -1,5 +1,5 @@
 import {
-  AstrologySystem, BirthProfile, DailyDeliveryPreference, DailyHoroscope,
+  AstrologySystem, BirthProfile, DailyDeliveryPreference, DailyHoroscope, DailyTimings,
   Relationship, RelationshipConsent, RelationshipDailyReport, ConsentType, UserIdentity, Gender, FocusArea,
   OnboardingDraft,
 } from '../types/astrology';
@@ -52,6 +52,22 @@ export const astrologyApi = {
 
   getDaily: (localDate: string, system?: AstrologySystem) =>
     request<DailyHoroscope>(BASE_URL, `/astrology/daily?localDate=${localDate}${system ? `&system=${system}` : ''}`),
+
+  /** All 7 days of the homepage's date strip (anchor -3..+3) in ONE request -
+   * the backend generates any missing/stale days concurrently, so this costs
+   * roughly one AI round-trip's worth of wall-clock time even on a fully
+   * cold week, not seven sequential ones. Used so the UI can switch between
+   * already-loaded days locally/instantly instead of re-fetching per tap. */
+  getDailyWeek: (anchorLocalDate: string, system?: AstrologySystem) =>
+    request<{ days: DailyHoroscope[] }>(BASE_URL, `/astrology/daily/week?localDate=${anchorLocalDate}${system ? `&system=${system}` : ''}`),
+
+  /** The full "Today's Auspicious Timings" dataset (Shubh Muhurat, Abhijit
+   * Muhurat, Rahu/Yamaganda/Gulika Kaal, Choghadiya, personalized best times
+   * for every activity) for one date - ONE request, cached server-side per
+   * user+date. The homepage carousel fetches this once and swipes through
+   * it locally; it never fetches per-card or per-swipe. */
+  getTimings: (localDate: string) =>
+    request<DailyTimings>(BASE_URL, `/astrology/timings?localDate=${localDate}`),
 
   retryDaily: (localDate: string, system?: AstrologySystem) =>
     request<DailyHoroscope>(BASE_URL, '/astrology/daily/retry', { method: 'POST', body: JSON.stringify({ localDate, system }) }),

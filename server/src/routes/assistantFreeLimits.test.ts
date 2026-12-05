@@ -41,13 +41,16 @@ describe('free-plan AI chat limits', () => {
     delete process.env.AI_FREE_CHAT_MONTHLY_MESSAGES;
   });
 
-  it('stops giving AI answers after the monthly limit and says why', async () => {
+  it('gives the first question free, then requires a question-pack purchase', async () => {
     process.env.AI_FREE_CHAT_MONTHLY_MESSAGES = '1';
     const a = app(); const g = guest();
     const first = await send(a, g.auth, 'I have a meeting at 4pm, how will it go?');
-    expect(first.body.freeRemaining).toBe(0);
+    expect(first.status).toBe(200);
+    // Question-wallet rule supersedes the old monthly free-chat budget for
+    // non-premium users: the SECOND question is paid, not just budget-capped.
     const second = await send(a, g.auth, 'what about tomorrow?');
-    expect(second.body.reply).toContain("used this month's 1 free AI messages");
+    expect(second.status).toBe(402);
+    expect(second.body.code).toBe('PAYMENT_REQUIRED');
   });
 
   it('limits one network address across many throwaway guest accounts', async () => {

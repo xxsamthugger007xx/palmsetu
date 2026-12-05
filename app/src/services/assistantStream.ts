@@ -38,6 +38,7 @@ export function streamAssistantMessage(
   message: string,
   screenContext: string | null | undefined,
   handlers: StreamHandlers,
+  idempotencyKey?: string,
 ): StreamHandle {
   const xhr = new XMLHttpRequest();
   let cursor = 0;
@@ -50,7 +51,7 @@ export function streamAssistantMessage(
     if (settled || aborted) return;
     settled = true;
     assistantApi
-      .sendMessage(conversationId, message, screenContext)
+      .sendMessage(conversationId, message, screenContext, idempotencyKey)
       .then((res) => handlers.onDone?.(res))
       .catch((err) => handlers.onError?.(err?.message ?? i18n.t('errors.generic') as string, err?.code));
   };
@@ -115,6 +116,18 @@ export function streamAssistantMessage(
   xhr.onprogress = drain;
 
   xhr.onload = () => {
+    // A gating rejection (402 PAYMENT_REQUIRED, 409 DUPLICATE_REQUEST, 404,
+    // 429...) returns a single plain JSON error body, not the NDJSON stream
+    // format - handled before any NDJSON parsing is attempted, or it would
+    // silently fail to match any known `type` and just hang with no
+    // onDone/onError ever firing.
+    if (xhr.status !== 200) {
+      settled = true;
+      let body: any = {};
+      try { body = JSON.parse(xhr.responseText); } catch { /* ignore unparseable body */ }
+      handlers.onError?.(body.error ?? (i18n.t('errors.generic') as string), body.code);
+      return;
+    }
     drain();
     if (buffer.trim()) handleLine(buffer);
     if (!settled) {
@@ -135,7 +148,7 @@ export function streamAssistantMessage(
     aborted = true;
   };
 
-  xhr.send(JSON.stringify({ conversationId, message, screenContext: screenContext ?? null }));
+  xhr.send(JSON.stringify({ conversationId, message, screenContext: screenContext ?? null, idempotencyKey: idempotencyKey ?? null }));
 
   return {
     abort: () => {

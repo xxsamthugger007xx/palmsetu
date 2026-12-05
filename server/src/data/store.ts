@@ -5,7 +5,7 @@ import { SoulmateSketch } from '../types/soulmate';
 import { DailyTarot, TarotJournalEntry, TarotReading } from '../types/tarot';
 import {
   BirthProfile, DailyHoroscope, PartnerInvitation, Relationship, RelationshipConsent,
-  RelationshipDailyReport, DailyDeliveryPreference, UserIdentity, OnboardingDraft,
+  RelationshipDailyReport, DailyDeliveryPreference, UserIdentity, OnboardingDraft, DailyTimings,
 } from '../types/astrology';
 import { GemstoneReport } from '../types/gemstone';
 import { KundliChart } from '../types/kundli';
@@ -189,6 +189,10 @@ export const userIdentities = new SqliteMap<string, UserIdentity>('userIdentitie
 export const onboardingDrafts = new SqliteMap<string, OnboardingDraft>('onboardingDrafts');
 // key: `${userId}:${localDate}:${system}`
 export const dailyHoroscopesByKey = new SqliteMap<string, DailyHoroscope>('dailyHoroscopes', { userId: (v) => v.userId });
+// Key: `${userId}:${localDate}` - the complete "Today's Auspicious Timings"
+// carousel dataset, cached per user+date so the homepage never recomputes
+// it on every open/swipe (see routes/astrology.ts's /timings route).
+export const dailyTimingsByKey = new SqliteMap<string, DailyTimings>('dailyTimings', { userId: (v) => v.userId });
 export const astrologyFollowupCounts = new SqliteMap<string, number>('astrologyFollowupCounts'); // key: horoscopeId
 
 export const partnerInvitations = new SqliteMap<string, PartnerInvitation>('partnerInvitations');
@@ -522,4 +526,211 @@ export const aiUsageEvents: AiUsageEvent[] = persistentArray<AiUsageEvent>('aiUs
 
 export function recordAiUsage(event: Omit<AiUsageEvent, 'id' | 'createdAt'>): void {
   aiUsageEvents.push({ ...event, id: randomUUID(), createdAt: new Date().toISOString() });
+}
+
+// ---------------------------------------------------------------------
+// AI Astrologer question-credit wallet (see questionWallet/wallet.ts for
+// all reservation/commit/release/purchase logic - this file only owns the
+// raw storage). One free question per user ever, then purchased credits.
+// ---------------------------------------------------------------------
+
+export interface QuestionWallet {
+  userId: string;
+  /** null = available; any non-null value (including an in-flight
+   * reservation marker) means the one lifetime free question is spoken for. */
+  freeQuestionUsedAt: string | null;
+  purchasedBalance: number;
+  totalPurchased: number;
+  totalUsed: number;
+  /** Premium subscription-period question allowance - a separate bucket
+   * from purchasedBalance (which never expires). Replaced, not added to,
+   * on every new billing period (unused questions never roll over - see
+   * questionWallet/wallet.ts's grantSubscriptionAllowance()). */
+  subscriptionBalance: number;
+  /** The dedupe key of whichever billing period subscriptionBalance was
+   * last granted for (e.g. `${productId}:${expiresDateIso}`) - a webhook
+   * or confirm-purchase retry for the SAME period is a no-op because this
+   * key already matches a committed SUBSCRIPTION_GRANT transaction. */
+  subscriptionPeriodKey: string | null;
+  /** The real, verified entitlement expiry for the period subscriptionBalance
+   * belongs to - once passed, subscriptionBalance is no longer usable (an
+   * expired subscription loses its unused subscription-period questions),
+   * even though the number itself is left in place rather than zeroed. */
+  subscriptionPeriodEnd: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export const questionWalletsByUser = new SqliteMap<string, QuestionWallet>('questionWallets');
+
+export type QuestionTransactionType =
+  | 'FREE_QUESTION' | 'PURCHASE' | 'QUESTION_DEBIT' | 'REFUND' | 'ADMIN_ADJUSTMENT'
+  | 'SUBSCRIPTION_GRANT' | 'SUBSCRIPTION_DEBIT';
+export type QuestionTransactionStatus = 'pending' | 'committed' | 'released' | 'failed';
+
+export interface QuestionTransaction {
+  id: string;
+  userId: string;
+  type: QuestionTransactionType;
+  quantity: number;
+  referenceId: string | null;
+  idempotencyKey: string | null;
+  status: QuestionTransactionStatus;
+  createdAt: string;
+}
+export const questionTransactions: QuestionTransaction[] = persistentArray<QuestionTransaction>('questionTransactions');
+
+/** One row per question-pack checkout attempt - the Razorpay order/payment
+ * lifecycle for a purchase, same shape as SoulmateSketch's payment fields. */
+export interface QuestionPackOrder {
+  id: string;
+  userId: string;
+  packId: string;
+  questions: number;
+  priceCents: number;
+  currency: string;
+  orderId: string | null;
+  paymentId: string | null;
+  status: 'pending_payment' | 'payment_verified' | 'failed';
+  createdAt: string;
+  updatedAt: string;
+}
+export const questionPackOrdersById = new SqliteMap<string, QuestionPackOrder>('questionPackOrders', {
+  userId: (v) => v.userId, createdAt: (v) => v.createdAt,
+});
+
+/** True if this Razorpay payment id has already been applied to a question
+ * pack order - same replay-protection shape as isPaymentIdUsed() above. */
+export function isQuestionPackPaymentIdUsed(paymentId: string): boolean {
+  return [...questionPackOrdersById.values()].some((o) => o.paymentId === paymentId);
+}
+
+// ---------------------------------------------------------------------
+// Palm Setu Marriage Compatibility (see matchWallet/wallet.ts for the
+// credit reserve/commit/release logic, matching/ for the deterministic
+// calculation, routes/matching.ts for the API). Second-person "match
+// profiles" are distinct from a user's own BirthProfile (which is one row
+// per userId): a user may run compatibility against many different
+// people, so these are their own id-keyed table, denormalized with the
+// owning userId (never trust a client-supplied userId when reading).
+// ---------------------------------------------------------------------
+
+/** A second-person profile used as one side of a compatibility match.
+ * Mirrors BirthProfile's birth-data fields (see types/astrology.ts) but is
+ * NOT a BirthProfile row: BirthProfile is keyed one-per-userId (the user's
+ * own chart), while a user may create many of these for different people
+ * they want to match against. `birthTimeKnown` is stored explicitly rather
+ * than inferred from `birthTime === null` purely as a defensive, honest
+ * flag matching the spec's "do not substitute a fake birth time" rule -
+ * birthTime itself is also left null (never a fabricated placeholder) when
+ * unknown. */
+export interface MatchProfile {
+  id: string;
+  ownerUserId: string;
+  firstName: string;
+  lastName: string;
+  gender: import('../types/astrology').Gender | 'unspecified';
+  birthDate: string; // YYYY-MM-DD
+  birthTimeKnown: boolean;
+  birthTime: string | null; // HH:MM:SS, null if unknown - never fabricated
+  birthPlace: string | null;
+  birthLatitude: number | null;
+  birthLongitude: number | null;
+  timezone: string;
+  natal: import('../astrology/engine').NatalSummary;
+  /** e.g. 'partner', 'spouse', 'sibling', 'parent', 'child', 'friend',
+   * 'other' - drives the Family tab filter (GET /matching/profiles/family)
+   * the same way relationshipToUser-style labels are used elsewhere. */
+  relationshipToUser: string;
+  lastUsedAt: string | null; // bumped whenever used in a compatibility run - drives "recents"
+  createdAt: string;
+  updatedAt: string;
+}
+export const matchProfilesById = new SqliteMap<string, MatchProfile>('matchProfiles', {
+  userId: (v) => v.ownerUserId, createdAt: (v) => v.createdAt,
+});
+
+export function matchProfilesFor(userId: string): MatchProfile[] {
+  return matchProfilesById.valuesForUser(userId);
+}
+
+export interface MatchCreditWallet {
+  userId: string;
+  availableCredits: number;
+  totalPurchased: number;
+  totalUsed: number;
+  createdAt: string;
+  updatedAt: string;
+}
+export const matchCreditWalletsByUser = new SqliteMap<string, MatchCreditWallet>('matchCreditWallets');
+
+export type MatchCreditTransactionType = 'PURCHASE' | 'MATCH_DEBIT' | 'REFUND' | 'ADMIN_ADJUSTMENT';
+export type MatchCreditTransactionStatus = 'pending' | 'committed' | 'released' | 'failed';
+
+export interface MatchCreditTransaction {
+  id: string;
+  userId: string;
+  type: MatchCreditTransactionType;
+  quantity: number;
+  referenceId: string | null;
+  idempotencyKey: string | null;
+  status: MatchCreditTransactionStatus;
+  createdAt: string;
+}
+export const matchCreditTransactions: MatchCreditTransaction[] = persistentArray<MatchCreditTransaction>('matchCreditTransactions');
+
+/** One row per match-package checkout attempt - same Razorpay order/payment
+ * lifecycle shape as QuestionPackOrder above. */
+export interface MatchPackageOrder {
+  id: string;
+  userId: string;
+  packageId: string;
+  credits: number;
+  priceCents: number;
+  currency: string;
+  orderId: string | null;
+  paymentId: string | null;
+  status: 'pending_payment' | 'payment_verified' | 'failed';
+  createdAt: string;
+  updatedAt: string;
+}
+export const matchPackageOrdersById = new SqliteMap<string, MatchPackageOrder>('matchPackageOrders', {
+  userId: (v) => v.userId, createdAt: (v) => v.createdAt,
+});
+
+/** Same replay-protection shape as isQuestionPackPaymentIdUsed() - a
+ * Razorpay payment id must never credit the match wallet twice, whether
+ * from a client retry or a duplicate webhook delivery. */
+export function isMatchPackagePaymentIdUsed(paymentId: string): boolean {
+  return [...matchPackageOrdersById.values()].some((o) => o.paymentId === paymentId);
+}
+
+export type MatchType = 'marriage_kundali';
+export type CompatibilityReportStatus = 'pending' | 'completed' | 'failed';
+
+/** A single stored compatibility report. `calculationResult` is the full,
+ * deterministic `MatchCalculationResult` from matching/index.ts - the only
+ * thing ever persisted as "the scores". `aiInterpretations` is purely
+ * explanatory prose layered on top (see ai/matchingSystemPrompt.ts) and is
+ * nullable: a malformed/failed AI response must never block or corrupt a
+ * completed report, it only means the prose is missing. */
+export interface CompatibilityReport {
+  id: string;
+  userId: string;
+  profileAId: string; // the user's own BirthProfile (keyed by userId) - stored as userId for lookup
+  profileBId: string; // a MatchProfile id
+  matchType: MatchType;
+  reportStatus: CompatibilityReportStatus;
+  calculationResult: import('../matching/types').MatchCalculationResult | null;
+  aiInterpretations: unknown | null;
+  calculationVersion: string;
+  failureReason: string | null;
+  createdAt: string;
+  completedAt: string | null;
+}
+export const compatibilityReportsById = new SqliteMap<string, CompatibilityReport>('compatibilityReports', {
+  userId: (v) => v.userId, createdAt: (v) => v.createdAt,
+});
+
+export function compatibilityReportsFor(userId: string): CompatibilityReport[] {
+  return compatibilityReportsById.valuesForUser(userId);
 }

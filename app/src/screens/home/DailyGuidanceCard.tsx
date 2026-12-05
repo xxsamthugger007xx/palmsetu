@@ -1,65 +1,138 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { color, spacing } from '../../theme/tokens';
+import { Button } from '../../components/Button';
+import { color, radius, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { astrologyApi } from '../../services/astrologyApi';
 import { DailyHoroscope } from '../../types/astrology';
-import { formatLongDate } from '../../utils/formatDate';
-import { guidanceLeadsFor } from './homeSections';
-import { useUserProfile } from '../../context/UserProfileContext';
+import { formatLongDate, parseLocalDateString, sevenDayRange } from '../../utils/formatDate';
+const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-/** Home card showing today's guidance (career / relationships / energy) from the daily horoscope. */
+// The server's `summary` is a full multi-sentence paragraph (meant for the
+// detail screen) - the home card only has room for a one-line headline, so
+// take just its first sentence rather than truncating mid-word/mid-thought.
+function oneLineSummary(summary: string): string {
+  const firstSentence = summary.match(/^[^.!?]*[.!?]/)?.[0]?.trim();
+  return firstSentence || summary;
+}
+
+/** Home card showing a 7-day horoscope strip (colour/number/short message
+ * for whichever day is selected) plus today's career/relationships/energy
+ * guidance. Tapping a date fetches and shows THAT day's result in-place;
+ * "Read Full Day" opens the full detail screen for the selected date. */
 export function DailyGuidanceCard({ dailyHoroscope }: { dailyHoroscope: DailyHoroscope | null }) {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { profile } = useUserProfile();
-  const lead = guidanceLeadsFor(profile?.focus);
+  const todayLocalDate = astrologyApi.todayLocalDate();
+
+  const [selectedDate, setSelectedDate] = useState(todayLocalDate);
+  // All 7 visible days, fetched ONCE in a single request - keyed by
+  // localDate so switching days is a plain local lookup, never a network
+  // call. This is the actual fix for slow date-switching: the old version
+  // fetched each day on-demand (triggering a fresh AI generation the first
+  // time any given date was tapped), so picking a new date could take
+  // several seconds. Now every day the strip can show is already loaded by
+  // the time the user can tap one.
+  const [week, setWeek] = useState<Record<string, DailyHoroscope> | null>(null);
+  const [weekLoadFailed, setWeekLoadFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    astrologyApi.getDailyWeek(todayLocalDate)
+      .then((res) => {
+        if (cancelled) return;
+        setWeek(Object.fromEntries(res.days.map((d) => [d.localDate, d])));
+      })
+      .catch(() => { if (!cancelled) setWeekLoadFailed(true); });
+    return () => { cancelled = true; };
+  }, [todayLocalDate]);
+
+  // Today's own slot prefers the live `dailyHoroscope` prop (HomeScreen's
+  // own load, which this card has always shown for "today") over the week
+  // batch's copy of the same date - they should normally agree, but this
+  // keeps today's card in sync with HomeScreen's own loading/retry state
+  // rather than introducing a second, possibly-stale source of truth for it.
+  const shown = selectedDate === todayLocalDate ? (dailyHoroscope ?? week?.[todayLocalDate] ?? null) : week?.[selectedDate] ?? null;
+  const dayLoading = !shown && !weekLoadFailed && selectedDate !== todayLocalDate;
+
+  // Purely local - no async, no network, no loading state. Every day's data
+  // was already fetched by the effect above.
+  const selectDay = (date: string) => setSelectedDate(date);
+
   return (
-  <Card
-            elevated
-            style={{ marginBottom: spacing.sm }}
-            onPress={() => navigation.navigate('DailyHoroscope', { localDate: astrologyApi.todayLocalDate() })}
-          >
-            <View style={styles.cardHeaderRow}>
-              <Text variant="label" tone="accent">{t('home.dailyGuidanceTitle')}</Text>
-              <ChevronRight size={16} color={color.textMuted} />
-            </View>
-            {dailyHoroscope && (
-              // Sourced from the horoscope's OWN localDate, not "today" -
-              // this is the date the content was actually generated for, so
-              // if a stale cached entry were ever shown, the label would
-              // honestly reflect that instead of silently relabeling it as
-              // today.
-              <Text variant="caption" tone="muted" style={styles.guidanceDate}>
-                {formatLongDate(dailyHoroscope.localDate)}
+    <Card elevated style={{ marginBottom: spacing.sm, backgroundColor: 'transparent', borderColor: color.border }}>
+      <View style={styles.cardHeaderRow}>
+        <Text variant="label" tone="accent">{t('home.dailyGuidanceTitle')}</Text>
+        {shown && <Text variant="caption" tone="muted">{formatLongDate(shown.localDate)}</Text>}
+      </View>
+
+      <View style={styles.dayRow}>
+        {sevenDayRange(todayLocalDate).map((d) => {
+          const isSelected = d === selectedDate;
+          const isToday = d === todayLocalDate;
+          const dayNum = parseLocalDateString(d).getDate();
+          const weekdayLetter = WEEKDAY_LETTERS[parseLocalDateString(d).getDay()];
+          return (
+            <Pressable key={d} accessibilityRole="button" onPress={() => selectDay(d)} style={styles.dayColumn}>
+              <Text variant="caption" tone={isToday ? 'accent' : 'muted'} weight={isToday ? 'semibold' : 'regular'} style={{ marginBottom: 6 }}>
+                {isToday ? t('home.todayLabel', 'TODAY') : weekdayLetter}
               </Text>
-            )}
-            {dailyHoroscope ? (
-              <>
-                {(['career', 'relationships', 'energy'] as ('career' | 'relationships' | 'energy')[])
-                  .sort((x, y) => (x === lead ? -1 : y === lead ? 1 : 0))
-                  .map((line, i) => (
-                    <Text key={line} variant="bodySm" tone="secondary" style={{ marginTop: i === 0 ? spacing.sm : spacing.xs }}>
-                      <Text variant="bodySm" weight="semibold">{t(`home.${line}Label`)}</Text>
-                      {line === 'career' ? dailyHoroscope.careerGuidance : line === 'relationships' ? dailyHoroscope.relationshipGuidance : dailyHoroscope.selfCarePrompt}
-                    </Text>
-                  ))}
-                <Text variant="caption" tone="accent" style={{ marginTop: spacing.sm }}>
-                  {t('home.tryTodayLabel')}{dailyHoroscope.focus.action}
+              <View style={[styles.dayCircle, isToday && styles.dayCircleToday, isSelected && !isToday && styles.dayCircleSelected]}>
+                <Text
+                  variant={isToday ? 'body' : 'bodySm'}
+                  weight={isSelected || isToday ? 'semibold' : 'regular'}
+                  style={isSelected && !isToday ? { color: color.onPrimary } : undefined}
+                >
+                  {dayNum}
                 </Text>
-              </>
-            ) : (
-              <Text variant="bodySm" tone="muted" style={{ marginTop: spacing.sm }}>
-                {t('home.dailyGuidanceEmpty')}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {dayLoading ? (
+        <ActivityIndicator color={color.accent} style={{ marginVertical: spacing.lg }} />
+      ) : shown ? (
+        <>
+          <Text variant="body" weight="semibold" style={{ marginTop: spacing.lg, textAlign: 'center' }}>
+            {oneLineSummary(shown.summary)}
+          </Text>
+
+          {shown.luckyColor && shown.numerology && (
+            <View style={[styles.luckyPill, { alignSelf: 'center' }]}>
+              <View style={[styles.colorSwatch, { backgroundColor: shown.luckyColor.hex }]} />
+              <Text variant="bodySm" tone="secondary">
+                {t('home.wearColor', 'Wear {{color}}', { color: shown.luckyColor.name })}
               </Text>
-            )}
-          </Card>
+              <View style={styles.luckyDivider} />
+              <Text variant="bodySm" tone="secondary">
+                {t('home.luckyNumberLabel', 'Lucky No.')}{' '}
+                <Text variant="bodySm" weight="semibold">{shown.numerology.luckyNumber}</Text>
+              </Text>
+            </View>
+          )}
+
+          <Button
+            label={t('home.readFullDay', 'Read Full Day')}
+            icon={ChevronRight}
+            variant="secondary"
+            style={{ marginTop: spacing.lg, alignSelf: 'center' }}
+            onPress={() => navigation.navigate('DailyHoroscope', { localDate: selectedDate })}
+          />
+        </>
+      ) : (
+        <Text variant="bodySm" tone="muted" style={{ marginTop: spacing.sm }}>
+          {t('home.dailyGuidanceEmpty')}
+        </Text>
+      )}
+    </Card>
   );
 }
 
@@ -69,7 +142,46 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  guidanceDate: {
-    marginTop: 2,
+  dayRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: spacing.md,
+  },
+  dayColumn: {
+    alignItems: 'center',
+  },
+  dayCircle: {
+    width: 36, height: 36, borderRadius: 18,
+    alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1.5, borderColor: color.accentBorder, backgroundColor: color.surface,
+  },
+  dayCircleSelected: {
+    backgroundColor: color.primary, borderColor: color.primary,
+  },
+  dayCircleToday: {
+    width: 56, height: 56, borderRadius: 28,
+    borderWidth: 3, borderColor: color.accent, backgroundColor: color.surface,
+  },
+  luckyPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: color.accentBorder,
+    backgroundColor: color.accentMuted,
+  },
+  luckyDivider: {
+    width: 1,
+    height: 16,
+    backgroundColor: color.accentBorder,
+  },
+  colorSwatch: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
   },
 });

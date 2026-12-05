@@ -47,15 +47,26 @@ export interface SendMessageResponse {
   detectedFeature: string | null;
   /** Free-plan AI answers left today; null on Premium. */
   freeRemaining?: number | null;
+  /** Question-credit wallet balance after this message - every tier is
+   * gated by it now (free question, then an active Premium subscription's
+   * per-billing-period allowance, then purchased credits). */
+  questionBalance?: {
+    freeQuestionAvailable: boolean;
+    subscriptionRemaining: number;
+    subscriptionPeriodEnd: string | null;
+    purchasedBalance: number;
+    totalPurchased: number;
+    totalUsed: number;
+  } | null;
 }
 
 export const assistantApi = {
   getConfig: () => request<{ name: string; welcomeMessage: string }>('/assistant/config'),
 
-  sendMessage: (conversationId: string | null, message: string, screenContext?: string | null) =>
+  sendMessage: (conversationId: string | null, message: string, screenContext?: string | null, idempotencyKey?: string) =>
     request<SendMessageResponse>('/assistant/message', {
       method: 'POST',
-      body: JSON.stringify({ conversationId, message, screenContext: screenContext ?? null }),
+      body: JSON.stringify({ conversationId, message, screenContext: screenContext ?? null, idempotencyKey: idempotencyKey ?? null }),
     }),
 
   listConversations: () => request<{ items: AssistantConversationSummary[] }>('/assistant/conversations'),
