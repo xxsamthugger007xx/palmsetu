@@ -1,3 +1,4 @@
+import { Floating } from '../../components/Floating';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { TextInput } from '../../components/TextInput';
@@ -197,9 +198,11 @@ export function PaywallScreen() {
 
           {/* --- Hero --------------------------------------------------- */}
           <View style={styles.hero}>
-            <View style={styles.crownBadge}>
+            <Floating size={56} tint={color.gold}>
+              <View style={styles.crownBadge}>
               <Crown size={22} color={tarotColor.gold} strokeWidth={1.75} />
             </View>
+            </Floating>
             <Text variant="display" weight="semibold" style={styles.heroTitle}>
               {t('ui.PaywallScreen.unlockYourCompleteSelfDiscovery')}
             </Text>

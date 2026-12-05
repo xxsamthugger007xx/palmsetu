@@ -1,3 +1,4 @@
+import { FadeInUp } from '../../components/FadeInUp';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { TextInput } from '../../components/TextInput';
@@ -512,7 +513,9 @@ export function AssistantChatScreen() {
               data={messages}
               keyExtractor={(_, i) => String(i)}
               renderItem={({ item, index }) => (
-                <Bubble item={item} onCopy={copyToClipboard} onRetry={() => send(messages[index - 1]?.content ?? '')} />
+                <FadeInUp>
+                  <Bubble item={item} onCopy={copyToClipboard} onRetry={() => send(messages[index - 1]?.content ?? '')} />
+                </FadeInUp>
               )}
               onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
               style={{ flex: 1 }}

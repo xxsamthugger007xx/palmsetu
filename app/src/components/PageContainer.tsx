@@ -1,6 +1,7 @@
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import { devWarn } from '../utils/log';
 import React from 'react';
-import { Animated, Platform, RefreshControl, StyleSheet, View, ViewStyle } from 'react-native';
+import { Animated, Easing, Platform, RefreshControl, StyleSheet, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { color, gradient, spacing } from '../theme/tokens';
@@ -111,7 +112,26 @@ export function PageContainer({ children, scroll = true, style, onRefresh, stars
     []
   );
 
-  const aurora = <LinearGradient pointerEvents="none" colors={gradient.aurora} style={styles.aurora} />;
+  // The glow at the top slowly brightens and fades, so even a quiet screen feels alive.
+  const still = useReduceMotion();
+  const [breath] = React.useState(() => new Animated.Value(0));
+  React.useEffect(() => {
+    if (still) return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(breath, { toValue: 1, duration: 4200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(breath, { toValue: 0, duration: 4200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [still, breath]);
+  const aurora = (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.aurora, { opacity: breath.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }), transform: [{ scaleY: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }] }]}
+    >
+      <LinearGradient colors={gradient.aurora} style={StyleSheet.absoluteFill} />
+    </Animated.View>
+  );
 
   if (!scroll) {
     if (!stars) return <View style={styles.root}>{aurora}<View style={[{ flex: 1 }, padding, style]}>{children}</View></View>;

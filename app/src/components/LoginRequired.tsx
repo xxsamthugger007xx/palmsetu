@@ -1,3 +1,4 @@
+import { Floating } from './Floating';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -18,9 +19,11 @@ export function LoginPromptCard() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   return (
     <Card elevated style={styles.card}>
-      <View style={styles.badge}>
+      <Floating size={52} style={{ marginBottom: spacing.md }}>
+        <View style={styles.badge}>
         <Lock size={22} color={color.accent} strokeWidth={1.75} />
       </View>
+      </Floating>
       <Text variant="title" weight="semibold" style={styles.center}>{t('loginRequired.title')}</Text>
       <Text variant="bodySm" tone="secondary" style={[styles.center, { marginTop: spacing.xs }]}>{t('loginRequired.subtitle')}</Text>
       <Button label={t('loginRequired.cta')} fullWidth style={{ marginTop: spacing.lg }} onPress={() => navigation.navigate('Auth', { mode: 'signup' })} />
@@ -63,7 +66,7 @@ export function LoginGate({ route, tab, children }: { route: string; tab?: boole
 const styles = StyleSheet.create({
   card: { alignItems: 'center', padding: spacing.xl },
   badge: {
-    width: 52, height: 52, borderRadius: radius.pill, marginBottom: spacing.md,
+    width: 52, height: 52, borderRadius: radius.pill,
     backgroundColor: color.accentMuted, borderWidth: 1, borderColor: color.accentBorder,
     alignItems: 'center', justifyContent: 'center',
   },

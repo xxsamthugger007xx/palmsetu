@@ -1,3 +1,5 @@
+import { Floating } from '../../components/Floating';
+import { Shine } from '../../components/Shine';
 import { tr } from '../../utils/tr';
 import React, { useState } from 'react';
 import { usePalmImageUrl } from '../../hooks/usePalmImageUrl';
@@ -199,9 +201,12 @@ export function PalmHubScreen() {
       <FadeInUp delay={100}>
         <View style={{ alignItems: 'center', marginBottom: spacing.lg }}>
           {/* The app logo. Its source has white corners outside the rounded square, so it is clipped a touch inside. */}
-          <View style={styles.logo}>
-            <Image source={require('../../../assets/icon.png')} style={styles.logoImage} accessibilityIgnoresInvertColors accessibilityLabel="Palm Setu" />
-          </View>
+          <Floating size={176} style={{ paddingVertical: spacing.md }}>
+            <View style={styles.logo}>
+              <Image source={require('../../../assets/icon.png')} style={styles.logoImage} accessibilityIgnoresInvertColors accessibilityLabel="Palm Setu" />
+              <Shine />
+            </View>
+          </Floating>
           <Text variant="caption" tone="muted" style={{ marginTop: spacing.sm, textAlign: 'center' }}>{t('palm.heroNote')}</Text>
         </View>
       </FadeInUp>

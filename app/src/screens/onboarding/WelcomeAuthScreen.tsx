@@ -1,3 +1,4 @@
+import { Floating } from '../../components/Floating';
 import React, { useState } from 'react';
 import { StyleSheet, View, Image, Linking } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -61,9 +62,11 @@ export function WelcomeAuthScreen() {
         end={{ x: 1, y: 1 }}
         style={styles.hero}
       >
-        <View style={styles.logoBadge}>
+        <Floating size={56}>
+          <View style={styles.logoBadge}>
           <Image source={require('../../../assets/palm-setu-mark.png')} style={styles.logoImage} resizeMode="cover" />
         </View>
+        </Floating>
         <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, textAlign: 'center' }}>
           {t('welcomeAuth.title')}
         </Text>

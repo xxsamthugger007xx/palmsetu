@@ -143,7 +143,8 @@ function MainTabs() {
 
   return (
     <Tabs.Navigator
-      screenOptions={{ headerShown: false }}
+      // Tabs slide a little towards the side you are moving to.
+      screenOptions={{ headerShown: false, animation: 'shift' }}
       // Fully custom bar (see components/BottomNavBar.tsx) - the floating
       // glass capsule, its ambient glow and the per-tab animation all live
       // there; this screen only still owns which 5 real screens exist and
@@ -256,7 +257,7 @@ export function RootNavigator() {
       }}
     >
       <Stack.Navigator
-        screenOptions={{ headerShown: false }}
+        screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
         // Guests can look around; opening any service (or a payment screen) asks them to log in first.
         screenLayout={({ children, route }) => <LoginGate route={route.name}>{children}</LoginGate>}
       >
@@ -284,7 +285,7 @@ export function RootNavigator() {
             <Stack.Screen name="PalmAnalyzing" component={PalmAnalyzingScreen} />
             <Stack.Screen name="PalmReport" component={PalmReportScreen} />
             <Stack.Screen name="PalmHistory" component={PalmHistoryScreen} />
-            <Stack.Screen name="Companion" component={CompanionScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Companion" component={CompanionScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             {/* Centralized assistant, distinct from the narrower Companion (wellness/palmistry) chat above -
                 reasons across all of the user's real tarot/astrology/gemstone/vastu/palm data. */}
             {/* fullScreenModal, not modal - 'modal' renders as an iOS page
@@ -295,9 +296,9 @@ export function RootNavigator() {
                 keyboard cover the input. fullScreenModal covers the whole
                 window like any other pushed screen while still presenting
                 with the modal slide-up transition. */}
-            <Stack.Screen name="AssistantChat" component={AssistantChatScreen} options={{ presentation: 'fullScreenModal' }} />
+            <Stack.Screen name="AssistantChat" component={AssistantChatScreen} options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="AssistantHistory" component={AssistantHistoryScreen} />
-            <Stack.Screen name="Paywall" component={PaywallScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Paywall" component={PaywallScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="TarotLanding" component={TarotLandingScreen} />
             <Stack.Screen name="TarotCategory" component={TarotCategoryScreen} />
             <Stack.Screen name="TarotSpread" component={TarotSpreadScreen} />
@@ -312,7 +313,7 @@ export function RootNavigator() {
             <Stack.Screen name="RelationshipReport" component={RelationshipReportScreen} />
             <Stack.Screen name="AstrologyHistory" component={AstrologyHistoryScreen} />
             <Stack.Screen name="AstrologyNotificationSettings" component={AstrologyNotificationSettingsScreen} />
-            <Stack.Screen name="SelectAstrologyProfile" component={SelectAstrologyProfileScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="SelectAstrologyProfile" component={SelectAstrologyProfileScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="KundliStyle" component={KundliStyleScreen} />
             <Stack.Screen name="KundliResult" component={KundliResultScreen} />
             <Stack.Screen name="SoulEnergyReading" component={SoulEnergyReadingScreen} />

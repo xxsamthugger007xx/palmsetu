@@ -1,3 +1,4 @@
+import { Shine } from './Shine';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, StyleSheet, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -120,6 +121,7 @@ export function Button({
           style={StyleSheet.absoluteFill}
         />
       )}
+      {variant === 'primary' && !disabled && !loading && <Shine />}
       {loading ? (
         <ActivityIndicator color={variant === 'primary' ? color.onPrimary : color.accent} size="small" />
       ) : (
