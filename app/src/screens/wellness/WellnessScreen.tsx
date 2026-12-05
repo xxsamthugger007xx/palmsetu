@@ -28,6 +28,7 @@ import { HabitJourneyRow } from '../../components/wellness/HabitJourneyRow';
 import { computeDailyResetProgress } from '../../utils/wellnessCompute';
 import { MoodLevel } from '../../services/wellnessApi';
 import { appLocale } from '../../utils/locale';
+import { MEDITATION_AVAILABLE } from '../../utils/features';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -53,7 +54,7 @@ const RESET_TILES = [
   { id: 'meditation', icon: Moon, tint: featureTint.astrology, navigate: (nav: Nav) => nav.navigate('Meditation') },
   { id: 'journal', icon: NotebookPen, tint: featureTint.guidance, navigate: (nav: Nav) => nav.navigate('Journal') },
   { id: 'challenges', icon: Trophy, tint: featureTint.soulmate, navigate: (nav: Nav) => nav.navigate('Challenges') },
-];
+].filter((tile) => tile.id !== 'meditation' || MEDITATION_AVAILABLE);
 
 export function WellnessScreen() {
   const { t } = useTranslation();
@@ -239,11 +240,12 @@ export function WellnessScreen() {
       : t('wellness.defaultSubtitle');
 
   return (
-    <PageContainer style={{ paddingBottom: spacing.xxl + 96 }} onRefresh={loadWellnessData}>
+    <PageContainer onRefresh={loadWellnessData}>
       {loadFailed && <ErrorBanner message={t('ui.WellnessScreen.someOfYourWellnessData')} onRetry={loadWellnessData} />}
       {/* A. Header */}
       <FadeInUp>
-        <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: 2 }}>
+        {/* The right margin keeps the greeting out from under the floating Upgrade button. */}
+        <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm, marginBottom: 2, marginRight: 108 }}>
           {t(timeOfDayGreetingKey())}{profile?.name ? `, ${profile.name}` : ''}
         </Text>
         <Text variant="caption" tone="muted" style={{ marginBottom: 4 }}>

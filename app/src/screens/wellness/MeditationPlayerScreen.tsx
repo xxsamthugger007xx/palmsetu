@@ -2,11 +2,11 @@ import React from 'react';
 import { View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Play, Pause, Heart, Clock3, Moon, RefreshCw } from 'lucide-react-native';
+import { Play, Pause, Heart, Clock3, Moon, RefreshCw, ChevronLeft } from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { Button } from '../../components/Button';
+import { Button, IconButton } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { color, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
@@ -152,6 +152,9 @@ export function MeditationPlayerScreen() {
 
   return (
     <PageContainer onRefresh={load}>
+      <View style={{ alignSelf: 'flex-start' }}>
+        <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+      </View>
       <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{content.title}</Text>
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs, marginBottom: spacing.lg }}>
         {content.description}

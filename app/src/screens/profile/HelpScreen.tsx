@@ -16,7 +16,7 @@ const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? 'support@palmsetu
 const FAQS = [
   {
     q: 'How accurate are the palm, tarot, and astrology readings?',
-    a: 'Solune blends real astronomical/astrological calculations with AI-assisted interpretation for entertainment and self-reflection. Readings are not scientific predictions and shouldn\'t replace professional advice.',
+    a: 'Palm Setu blends real astronomical/astrological calculations with AI-assisted interpretation for entertainment and self-reflection. Readings are not scientific predictions and shouldn\'t replace professional advice.',
   },
   {
     q: 'Why was I charged, or why can\'t I access a premium feature?',
@@ -69,7 +69,7 @@ export function HelpScreen() {
         label={`Email ${SUPPORT_EMAIL}`}
         fullWidth
         style={{ marginTop: spacing.sm, marginBottom: spacing.xl }}
-        onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Solune support request')}`)}
+        onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Palm Setu support request')}`)}
       />
     </PageContainer>
   );

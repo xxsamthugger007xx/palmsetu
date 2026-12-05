@@ -39,7 +39,7 @@ export function AppearanceScreen() {
         <View style={{ flex: 1, marginLeft: spacing.sm }}>
           <Text variant="bodySm" weight="semibold">Midnight (Dark)</Text>
           <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
-            Solune is designed as a dark, starlit experience - a light theme isn't offered yet.
+            Palm Setu is designed as a dark, starlit experience - a light theme isn't offered yet.
           </Text>
         </View>
         <Check size={18} color={color.accent} strokeWidth={2} />

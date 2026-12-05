@@ -56,7 +56,7 @@ export function PageContainer({ children, scroll = true, style, onRefresh, stars
   const padding = {
     paddingHorizontal: spacing.lg,
     paddingTop: insets.top + spacing.sm,
-    paddingBottom: insets.bottom + spacing.xxl + 64, // clears the floating Ask AI button
+    paddingBottom: insets.bottom + 180, // room to scroll the last item above the tab bar and the Ask AI button
   };
 
   React.useEffect(() => () => {

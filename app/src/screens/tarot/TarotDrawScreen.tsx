@@ -351,7 +351,7 @@ export function TarotDrawScreen() {
                 )}
               </View>
               {isRevealed && (
-                <Text variant="caption" weight="semibold" numberOfLines={1} style={{ maxWidth: 64, textAlign: 'center' }}>
+                <Text variant="caption" weight="semibold" numberOfLines={2} style={{ maxWidth: 96, textAlign: 'center' }}>
                   {card?.name}
                 </Text>
               )}

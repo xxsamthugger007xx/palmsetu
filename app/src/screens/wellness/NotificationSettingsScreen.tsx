@@ -28,7 +28,7 @@ const CATEGORY_META: { key: CategoryKey; label: string; description: string; ena
   { key: 'mood', label: 'Mood check-in', description: 'Evening reminder to log how you felt today.', enabledField: 'moodReminderEnabled', timeField: 'moodReminderTime' },
   { key: 'habit', label: 'Habits', description: 'Morning nudge to work on your habits.', enabledField: 'habitReminderEnabled', timeField: 'habitReminderTime' },
   { key: 'journal', label: 'Journal', description: 'Evening reminder to write a short entry.', enabledField: 'journalReminderEnabled', timeField: 'journalReminderTime' },
-  { key: 'meditation', label: 'Meditation & affirmation', description: 'Morning reminder with your daily affirmation.', enabledField: 'meditationReminderEnabled', timeField: 'meditationReminderTime' },
+  { key: 'meditation', label: 'Daily affirmation', description: 'Morning reminder with your daily affirmation.', enabledField: 'meditationReminderEnabled', timeField: 'meditationReminderTime' },
 ];
 
 function isValidTime(v: string) {

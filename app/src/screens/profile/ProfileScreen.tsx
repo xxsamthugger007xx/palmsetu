@@ -296,7 +296,7 @@ export function ProfileScreen() {
           icon={MessageSquare}
           label={t('profile.feedback')}
           tint={featureTint.soulmate}
-          onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Solune app feedback')}`)}
+          onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Palm Setu app feedback')}`)}
         />
         <SettingsRow
           icon={Lock}
