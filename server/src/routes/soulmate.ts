@@ -1,3 +1,4 @@
+import { hasOwnerAccess } from '../questionWallet/masterCoupon';
 import { Router, Request } from 'express';
 import { z } from 'zod';
 import { v4 as uuid } from 'uuid';
@@ -87,11 +88,14 @@ export function buildSoulmateRouter() {
       country: parsed.data.preferredCountry, style: parsed.data.style,
     });
 
-    const priceCents = getPrice('soulmate_sketch');
-    recordSoulmateEvent(userId, 'payment_attempted', { priceCents });
+    // The owner's test access skips payment entirely.
+    const free = hasOwnerAccess(userId);
+    const priceCents = free ? 0 : getPrice('soulmate_sketch');
+    if (!free) recordSoulmateEvent(userId, 'payment_attempted', { priceCents });
 
     let orderId: string;
-    try {
+    if (free) orderId = `owner-${id}`;
+    else try {
       const order = await createOrder(priceCents, CURRENCY, id);
       orderId = order.id;
     } catch (err: any) {
@@ -112,7 +116,7 @@ export function buildSoulmateRouter() {
       preferredAgeRange: parsed.data.preferredAgeRange,
       preferredCountry: parsed.data.preferredCountry,
       style: parsed.data.style,
-      generationStatus: 'pending_payment',
+      generationStatus: free ? 'payment_verified' : 'pending_payment',
       isFreeTrial: false,
       orderId,
       paymentId: null,
@@ -127,7 +131,7 @@ export function buildSoulmateRouter() {
     };
     soulmateSketchesById.set(id, sketch);
 
-    res.json({ sketch, orderId, amountCents: priceCents, currency: CURRENCY, razorpayKeyId: getPublicKeyId() });
+    res.json({ sketch, orderId, amountCents: priceCents, currency: CURRENCY, razorpayKeyId: free ? null : getPublicKeyId(), free });
   });
 
   // Client-reported payment confirmation - verified server-side via the

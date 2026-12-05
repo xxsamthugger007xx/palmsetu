@@ -1,5 +1,6 @@
 import { getConfig, setConfig } from '../data/runtimeConfig';
-import { userPlans, UserPlan } from '../data/store';
+import { accountsById, userPlans, UserPlan } from '../data/store';
+import { creditMatchPurchase } from '../matchWallet/wallet';
 import { grantSubscriptionAllowance } from './wallet';
 
 // "Free use of the whole app" means the question-credit wallet must never
@@ -13,17 +14,29 @@ const MASTER_COUPON_ALLOWANCE = 1_000_000;
 const MASTER_COUPON_PERIOD_END = '2099-12-31T23:59:59.000Z';
 
 /**
- * A single master coupon code that grants permanent free Premium access to
- * the whole app (not just question credits) - set per the product owner's
- * explicit instruction (2026-12-04), for their own personal/testing use.
- * Durable, admin-editable runtime config (same pattern as pricing/coupons
- * elsewhere), so it can be rotated or disabled later without a redeploy.
+ * The owner's testing code: unlocks everything for free (Premium, AI questions, match credits, Soulmate Sketch).
+ * It only works for the accounts listed in OWNER_EMAILS, with a verified email, so knowing the code is not enough.
+ * Neither the code nor the addresses live in the repository: set MASTER_COUPON_CODE and OWNER_EMAILS in the server's
+ * environment (Replit Secrets). With either one missing the code is switched off.
  */
-const CONFIG_KEY = 'questionsMasterCouponCode';
-const DEFAULT_CODE = 'SANSKAR23';
+const CONFIG_KEY = 'questionsMasterCouponCode.v2';
+const MASTER_MATCH_CREDITS = 1000;
+
+/** Whether this account is one of the owner's, proven by a verified email address. */
+export function isOwnerAccount(userId: string): boolean {
+  const account = accountsById.get(userId);
+  if (!account?.emailVerified) return false;
+  const owners = (process.env.OWNER_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return owners.includes(account.email.toLowerCase());
+}
+
+/** An owner who has redeemed the code: paid-per-item features skip payment for them. */
+export function hasOwnerAccess(userId: string): boolean {
+  return isOwnerAccount(userId) && userPlans.get(userId)?.coupon === 'master';
+}
 
 export function getMasterCouponCode(): string {
-  return getConfig(CONFIG_KEY, DEFAULT_CODE);
+  return getConfig(CONFIG_KEY, (process.env.MASTER_COUPON_CODE ?? '').trim().toUpperCase());
 }
 
 export function setMasterCouponCode(code: string): string {
@@ -38,7 +51,7 @@ export function setMasterCouponCode(code: string): string {
  * without revealing whether a code was "close". */
 export function redeemMasterCoupon(userId: string, code: string): boolean {
   const normalized = code.trim().toUpperCase();
-  if (!normalized || normalized !== getMasterCouponCode()) return false;
+  if (!normalized || normalized !== getMasterCouponCode() || !isOwnerAccount(userId)) return false;
 
   const existing = userPlans.get(userId);
   const plan: UserPlan = {
@@ -46,9 +59,11 @@ export function redeemMasterCoupon(userId: string, code: string): boolean {
     userId,
     tier: 'premium',
     status: 'active',
+    coupon: 'master',
     startedAt: existing?.startedAt ?? new Date().toISOString(),
   };
   userPlans.set(userId, plan);
   grantSubscriptionAllowance(userId, MASTER_COUPON_ALLOWANCE, `master-coupon:${userId}`, MASTER_COUPON_PERIOD_END);
+  if (existing?.coupon !== 'master') creditMatchPurchase(userId, MASTER_MATCH_CREDITS, `master-coupon:${userId}`);
   return true;
 }

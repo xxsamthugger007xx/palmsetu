@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { TextInput } from './TextInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, Check, Star } from 'lucide-react-native';
+import { X, Check } from 'lucide-react-native';
 import { Text } from './Text';
 import { Button } from './Button';
 import { RazorpayCheckoutModal, RazorpaySuccessResult } from './RazorpayCheckoutModal';
@@ -13,18 +13,6 @@ import { useTranslation } from 'react-i18next';
 
 function formatRupees(cents: number): string {
   return `₹${Math.round(cents / 100).toLocaleString('en-IN')}`;
-}
-
-function StarRow() {
-  // Decorative only (the product owner has no real aggregate rating yet to
-  // show) - never paired with a fabricated numeric score or review count.
-  return (
-    <View style={{ flexDirection: 'row' }}>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <Star key={i} size={14} color={color.gold} fill={color.gold} strokeWidth={1.5} style={{ marginRight: 2 }} />
-      ))}
-    </View>
-  );
 }
 
 /**
@@ -143,13 +131,6 @@ export function BuyQuestionsSheet({
           <View style={styles.headerRow}>
             <View style={{ flex: 1, alignItems: 'center' }}>
               <Text variant="title" weight="semibold">{t('ui.BuyQuestionsSheet.buyMoreQuestions')}</Text>
-              <View style={{ marginTop: spacing.xs }}><StarRow /></View>
-              <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs, textAlign: 'center' }}>
-                {t('ui.BuyQuestionsSheet.testimonialQuote')}
-              </Text>
-              <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
-                {t('ui.BuyQuestionsSheet.testimonialAttribution')}
-              </Text>
             </View>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('a11y.close')} style={styles.closeButton}>
               <X size={18} color={color.textSecondary} />

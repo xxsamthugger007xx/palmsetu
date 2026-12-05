@@ -19,27 +19,20 @@ const send = (a: express.Express, user: string, message: string, idempotencyKey?
   request(a).post('/assistant/message').set('x-demo-user', user).send({ conversationId: null, message, idempotencyKey });
 
 describe('assistant paid-question gating', () => {
-  it('the first question ever is free for a new account', async () => {
+  it('free accounts can keep chatting: built-in answers, nothing charged', async () => {
     const a = app();
     const user = `u-${uuid()}`;
-    const res = await send(a, user, 'When will I find love?');
-    expect(res.status).toBe(200);
-    expect(res.body.questionBalance.freeQuestionAvailable).toBe(false);
+    for (const q of ['When will I find love?', 'What about my career?', 'Will I be rich?', 'Tell me about Mondays']) {
+      const res = await send(a, user, q);
+      expect(res.status).toBe(200);
+      expect(res.body.reply.length).toBeGreaterThan(20);
+      expect(res.body.questionBalance.totalUsed).toBe(0);
+    }
   });
 
-  it('the second question requires payment - no AI call is made, no credit is charged twice', async () => {
+  it('spends exactly one bought credit per question, and keeps answering when they run out', async () => {
     const a = app();
     const user = `u-${uuid()}`;
-    await send(a, user, 'When will I find love?');
-    const second = await send(a, user, 'What about my career?');
-    expect(second.status).toBe(402);
-    expect(second.body.code).toBe('PAYMENT_REQUIRED');
-  });
-
-  it('spends exactly one purchased credit per question once the free question is used', async () => {
-    const a = app();
-    const user = `u-${uuid()}`;
-    await send(a, user, 'free question');
     creditPurchase(user, 7, 'order-test');
 
     const paid1 = await send(a, user, 'paid question 1');
@@ -54,7 +47,6 @@ describe('assistant paid-question gating', () => {
   it('a duplicate submit with the same idempotency key never double-charges', async () => {
     const a = app();
     const user = `u-${uuid()}`;
-    await send(a, user, 'free question');
     creditPurchase(user, 7, 'order-test-2');
 
     const key = 'submit-xyz';
@@ -86,10 +78,10 @@ describe('assistant paid-question gating', () => {
     expect(sub2.status).toBe(200);
     expect(sub2.body.questionBalance.subscriptionRemaining).toBe(0);
 
-    // Allowance exhausted and no purchased credits - gated, same as a free user.
-    const blocked = await send(a, user, 'question four');
-    expect(blocked.status).toBe(402);
-    expect(blocked.body.code).toBe('PAYMENT_REQUIRED');
+    // Allowance exhausted and no purchased credits - still answered, without AI, and told so.
+    const after = await send(a, user, 'question four');
+    expect(after.status).toBe(200);
+    expect(after.body.reply).toContain('used up');
   });
 
   it('an expired subscription period cannot spend its unused allowance', async () => {
@@ -99,8 +91,8 @@ describe('assistant paid-question gating', () => {
     grantSubscriptionAllowance(user, 2, 'prod_monthly:2000-01-01T00:00:00.000Z', '2000-01-01T00:00:00.000Z'); // already expired
 
     await send(a, user, 'uses the free question'); // free question still spends first
-    const res = await send(a, user, 'should be blocked - subscription period expired');
-    expect(res.status).toBe(402);
-    expect(res.body.code).toBe('PAYMENT_REQUIRED');
+    const res = await send(a, user, 'subscription period expired');
+    expect(res.status).toBe(200);
+    expect(res.body.reply).toContain('used up');
   });
 });

@@ -1,4 +1,4 @@
-import { sunriseSunset, computeChoghadiyaWindows, ChoghadiyaWindow, formatTime } from './choghadiya';
+import { sunriseSunset, computeChoghadiyaWindows, ChoghadiyaWindow, formatTime, localCalendarDay } from './choghadiya';
 
 /**
  * Daytime "inauspicious period" calculations (Rahu Kaal, Yamaganda Kaal,
@@ -205,6 +205,7 @@ export function computePersonalizedBestTime(date: Date, lat: number, lon: number
  * then omit timing claims entirely rather than guess.
  */
 export function describePanchangTimingsForPrompt(today: Date, lat: number, lon: number, timezone: string): string | null {
+  today = localCalendarDay(today, timezone);
   const rahu = computeRahuKaal(today, lat, lon);
   const yamaganda = computeYamagandaKaal(today, lat, lon);
   const gulika = computeGulikaKaal(today, lat, lon);

@@ -1,5 +1,6 @@
 import { AiProvider } from '../ai/types';
 import { AssistantFeature, AssistantMessage, userIdentities } from '../data/store';
+import type { BirthProfile } from '../types/astrology';
 import { AssistantConfig } from '../data/assistantConfig';
 import { buildAssistantSystemPrompt } from './systemPrompts';
 import {
@@ -16,9 +17,10 @@ import { containsCrisisLanguage, CRISIS_RESPONSE } from '../ai/crisisDetection';
 import { classifyMode, generationOptionsForMode, AssistantMode } from './modeClassifier';
 import { answerWithoutAi } from './offlineKnowledge';
 import { retrieveRelevantMemories, extractAndStoreFacts } from '../memory/memoryService';
-import { describeChoghadiyaForPrompt } from '../astrology/choghadiya';
-import { describePanchangTimingsForPrompt } from '../astrology/panchang';
+import { describeChoghadiyaForPrompt, localCalendarDay } from '../astrology/choghadiya';
+import { describePanchangTimingsForPrompt, computeShubhMuhuratWindows } from '../astrology/panchang';
 import { computeDashaTimeline, describeDashaTimelineForPrompt } from '../astrology/dashaTimeline';
+import { describeDayForPrompt, dayStrength } from '../astrology/dayStrength';
 import { buildPredictiveAstrologyContext, describePredictiveContextForPrompt } from '../astrology/predictiveContext';
 
 const FEATURES_NOT_IMPLEMENTED = ['numerology', 'moolaank', 'bhagyank'];
@@ -235,6 +237,36 @@ function dataStageLabel(feature: AssistantFeature): string {
 // which real dasha-lord meaning is relevant to foreground, even though the
 // underlying computed timeline is the same. Shared between the small-talk
 // ('unknown' feature) branch and the grounded-astrology branch below.
+/** About a particular, near day ("how will my meeting go today"), as opposed to "when in my life will X happen". */
+export function isDayQuestion(message: string): boolean {
+  if (/\bwhen (will|do|does|is|should)\b/i.test(message)) return false;
+  return /\b(today|tonight|tomorrow|this (morning|afternoon|evening))\b|\b(at|by) \d{1,2}([:.]\d{2})? ?(am|pm|o'clock)\b/i.test(message);
+}
+
+/** The computed facts the built-in (no AI) answers use: planetary periods, and the asked-about day. */
+function offlineAstrology(message: string, profile: BirthProfile | null | undefined) {
+  if (!profile || profile.birthLatitude == null || profile.birthLongitude == null) return {};
+  const timeline = computeDashaTimeline(profile.birthDate, profile.birthTime, profile.timezone, profile.birthLatitude, profile.birthLongitude);
+  if (!isDayQuestion(message)) return { timeline };
+  const tomorrow = /\btomorrow\b/i.test(message);
+  const now = new Date();
+  const when = tomorrow ? new Date(now.getTime() + 86_400_000) : now;
+  const strength = dayStrength({ moonSign: profile.natal.moonSignSidereal, nakshatra: profile.natal.moonNakshatra }, when);
+  const clock = (d: Date) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: profile.timezone });
+  // Waking hours only: nobody wants a 5 AM "best time" for a meeting.
+  const hour = (d: Date) => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: profile.timezone }).format(d));
+  const next = computeShubhMuhuratWindows(localCalendarDay(when, profile.timezone), profile.birthLatitude, profile.birthLongitude)
+    ?.find((w) => (tomorrow || w.end > now) && hour(w.start) >= 8 && hour(w.start) < 20);
+  return {
+    timeline,
+    day: {
+      label: tomorrow ? 'Tomorrow' : 'Today',
+      chandra: strength.chandra?.verdict, tara: strength.tara?.verdict,
+      bestTime: next ? `${clock(next.start)} to ${clock(next.end)}` : null,
+    },
+  };
+}
+
 const TIMING_PHRASING_REGEX = /\b(when will|when do i|when does|when is the (right|best) time|how soon|how long until|will i (get|become|achieve|find|meet|have)|will my|will this|should i (leave|quit|change|switch))\b/i;
 
 // "Rahu Kaal", "Yamaganda Kaal", "Gulika Kaal", "Abhijit Muhurat",
@@ -536,7 +568,7 @@ export async function buildAssistantReply(
   const referencesSpecificReading = /\bmy\b.*\b(card|tarot|palm|chart|gemstone|vastu|kundli|horoscope reading)\b/i.test(message);
   const genericPredictionQuestion = !referencesSpecificReading && /\b(when will|when do i|when does|when is the (right|best) time|how soon|how long until|will i (get|become|achieve|find|meet|have)|will my|should i (leave|quit|change|switch))\b/i.test(message);
 
-  if (feature === 'unknown' && genericPredictionQuestion) {
+  if (feature === 'unknown' && (genericPredictionQuestion || isDayQuestion(message))) {
     // leave as 'unknown' - do not let screenContext or the AI classifier override it
   } else if (feature === 'unknown' && screenContext && screenContext !== 'unknown') {
     feature = screenContext;
@@ -589,7 +621,8 @@ export async function buildAssistantReply(
       : '';
 
     const isDailyHoroscopeRequest = /\b(today'?s horoscope|horoscope for today|my horoscope today|what('?s| is) my horoscope|daily horoscope|what should i focus on today|focus on today)\b/i.test(message);
-    const isPredictionQuestion = !isDailyHoroscopeRequest && /\b(when will|when do i|when does|when is the (right|best) time|how soon|how long until|will i (get|become|achieve|find|meet|have)|will my|will this|will it work|should i (leave|quit|change|switch)|what('?s| is) my (biggest strength|future))\b/i.test(message);
+    const dayQuestion = !isDailyHoroscopeRequest && isDayQuestion(message);
+    const isPredictionQuestion = !isDailyHoroscopeRequest && !dayQuestion && /\b(when will|when do i|when does|when is the (right|best) time|how soon|how long until|will i (get|become|achieve|find|meet|have)|will my|will this|will it work|should i (leave|quit|change|switch)|what('?s| is) my (biggest strength|future))\b/i.test(message);
 
     const astroProfile = data.astrology.profile;
     let choghadiyaContext = '';
@@ -612,14 +645,14 @@ export async function buildAssistantReply(
       // an exact birth time is on file (houses/ascendant require it - never
       // computed from a guessed/default time). Falls back to dasha-only
       // (still real, just without house-based reasoning) otherwise.
-      const predictiveCtx = buildPredictiveAstrologyContext({
+      const predictiveCtx = dayQuestion ? null : buildPredictiveAstrologyContext({
         birthDate: astroProfile.birthDate, birthTime: astroProfile.birthTime, timezone: astroProfile.timezone,
         latitude: astroProfile.birthLatitude, longitude: astroProfile.birthLongitude,
         birthTimeKnown: astroProfile.natal.birthTimeKnown,
       });
       if (predictiveCtx) {
         dashaContext = `\n\n${describePredictiveContextForPrompt(predictiveCtx, message)}`;
-      } else {
+      } else if (!dayQuestion) {
         const timeline = computeDashaTimeline(
           astroProfile.birthDate, astroProfile.birthTime, astroProfile.timezone,
           astroProfile.birthLatitude, astroProfile.birthLongitude,
@@ -631,6 +664,14 @@ export async function buildAssistantReply(
         }
       }
     }
+    if (dayQuestion && astroProfile) {
+      const when = /\btomorrow\b/i.test(message) ? new Date(Date.now() + 86_400_000) : new Date();
+      dashaContext = `\n\nBorn ${astroProfile.birthDate}${astroProfile.birthTime ? ` at ${astroProfile.birthTime.slice(0, 5)}` : ' (time unknown)'}${astroProfile.birthPlace ? ` in ${astroProfile.birthPlace}` : ''}.\n` +
+        describeDayForPrompt(
+          { moonSign: astroProfile.natal.moonSignSidereal, nakshatra: astroProfile.natal.moonNakshatra }, when, astroProfile.timezone,
+        );
+    }
+
     const astroContext = astroProfile
       ? `\n\nThe user's real astrology details (use these to give astrology-flavoured, practical answers about their day, ` +
         `plans or feelings - e.g. a meeting, interview, trip or decision - while never guaranteeing an outcome): ` +
@@ -773,6 +814,7 @@ export async function buildAssistantReply(
             moonSign: astroProfile ? (astroProfile.natal.moonSignSidereal ?? astroProfile.natal.moonSignTropical) : null,
             horoscopeSummary: data.astrology.latestHoroscope?.summary ?? null,
             focus: focusAreas,
+            ...offlineAstrology(message, astroProfile),
           }) + (options.noAiNote ?? '')
         : fallbackReply; // honest static fallback, never a fabricated answer
     }

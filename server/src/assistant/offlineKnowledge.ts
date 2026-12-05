@@ -4,6 +4,7 @@
  * horoscope / focus areas when we have them. No network calls, nothing is spent, nothing is invented about the user.
  */
 import { SIGN_THEMES } from '../astrology/signContent';
+import type { DashaTimeline, DashaTimelineEntry } from '../astrology/dashaTimeline';
 
 export interface OfflineContext {
   moonSign?: string | null;
@@ -11,6 +12,10 @@ export interface OfflineContext {
   focus?: string[];
   /** YYYY-MM-DD in the user's timezone (used for weekday-based answers). */
   localDate?: string;
+  /** The user's real planetary periods (needs birth details), for "when will I..." questions. */
+  timeline?: DashaTimeline | null;
+  /** How the asked-about day sits against their birth chart, for "how will today go" questions. */
+  day?: { label: string; chandra?: string | null; tara?: string | null; bestTime?: string | null } | null;
 }
 
 const SIGNS = Object.keys(SIGN_THEMES);
@@ -96,26 +101,75 @@ const why = (c: OfflineContext) => {
   return t ? { t, line: `With your ${t.name} moon, your strength is ${t.trait}` } : null;
 };
 
+/** What a question is about, and which planetary periods tradition reads as helpful for it. */
+const LIFE_TOPICS: { test: RegExp; name: string; lords: string[]; doNow: string }[] = [
+  { test: /marr|wedding|spouse|husband|wife|shaadi/, name: 'marriage', lords: ['Venus', 'Jupiter', 'Moon'], doNow: 'Tell family or friends you are open to introductions, and be clear about what you want in a partner.' },
+  { test: /love|relationship|partner|boyfriend|girlfriend|crush|soulmate/, name: 'love', lords: ['Venus', 'Moon', 'Jupiter'], doNow: 'Say yes to more social plans and be honest about how you feel.' },
+  { test: /job|career|work|promotion|interview|government|business|success|startup/, name: 'career', lords: ['Saturn', 'Sun', 'Mercury', 'Jupiter'], doNow: 'Update your resume, apply steadily each week and finish one skill you can show.' },
+  { test: /money|rich|wealth|income|salary|financ|debt|loan|profit/, name: 'money', lords: ['Jupiter', 'Venus', 'Mercury'], doNow: 'Track spending, build an emergency fund and avoid rushed investments; ask a qualified advisor before big moves.' },
+  { test: /stud|exam|college|degree|admission|learn/, name: 'studies', lords: ['Mercury', 'Jupiter'], doNow: 'Make a weekly study plan and practise past papers.' },
+  { test: /abroad|foreign|travel|visa|relocat|settle/, name: 'travel abroad', lords: ['Rahu', 'Moon', 'Jupiter'], doNow: 'Get documents ready early and check the practical requirements.' },
+  { test: /house|home|flat|property|land|car|vehicle|buy/, name: 'a purchase or property', lords: ['Mars', 'Venus', 'Jupiter'], doNow: 'Set a budget you are comfortable with and compare a few options before committing.' },
+  { test: /child|kid|baby|son|daughter|pregnan/, name: 'children', lords: ['Jupiter', 'Venus', 'Moon'], doNow: 'For anything about pregnancy or fertility, please speak to a doctor.' },
+];
+const ANY_TOPIC = { name: 'this', lords: ['Jupiter', 'Venus', 'Mercury'], doNow: 'Prepare now, so you are ready when the opportunity shows up.' };
+
+const monthYear = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+function timingAnswer(c: OfflineContext, msg: string): string {
+  const timeline = c.timeline!;
+  const text = msg.toLowerCase();
+  const topic = LIFE_TOPICS.find((t) => t.test.test(text)) ?? ANY_TOPIC;
+  // Nearest first: the running sub-sub-period, the ones after it, then the later sub-periods.
+  const windows: DashaTimelineEntry[] = [timeline.currentPratyantardasha, ...timeline.upcomingPratyantardashas, ...timeline.upcomingAntardashas];
+  const index = windows.findIndex((w) => topic.lords.includes(w.lord));
+  const hit = index >= 0 ? windows[index] : null;
+  const verdict = hit
+    ? index === 0
+      ? `A supportive time for ${topic.name} is running now, until ${monthYear(hit.endDate)}.`
+      : `Your next supportive time for ${topic.name} looks like ${monthYear(hit.startDate)} to ${monthYear(hit.endDate)}.`
+    : `Your current period runs until ${monthYear(timeline.current.endDate)}; progress with ${topic.name} is likely to be steady rather than sudden.`;
+  const why = hit ? `This comes from your ${hit.lord} period (a stretch of time ruled by ${hit.lord} in your birth chart), which tradition links with ${topic.name}.` : '';
+  const count = /how many/.test(text) ? 'A chart cannot give a reliable number, but here is the timing. ' : '';
+  return `${count}${verdict} ${why}\n\nWhat to do now: ${topic.doNow}\n\nThis is a traditional timing indication, not a guarantee.`.replace(/  +/g, ' ');
+}
+
+function dayAnswer(c: OfflineContext, msg: string): string {
+  const d = c.day!;
+  const scores = [d.chandra, d.tara].filter(Boolean) as string[];
+  const good = scores.filter((v) => v === 'supportive').length;
+  const hard = scores.filter((v) => v !== 'supportive' && v !== 'mixed').length;
+  const subject = msg.toLowerCase().match(/meeting|interview|exam|date|trip|call|presentation|signing/)?.[0];
+  const what = subject ? `your ${subject}` : 'your plans';
+  const verdict = good && !hard ? `${d.label} leans in your favour for ${what}.`
+    : hard && !good ? `${d.label} asks for extra preparation and patience with ${what}.`
+    : `${d.label} looks balanced for ${what}.`;
+  const t = signTheme(c.moonSign);
+  const tips = hard
+    ? 'Write your key points down, stay calm, and confirm anything agreed in writing.'
+    : 'Be clear about what you want, listen well and follow up the same day.';
+  return `${verdict}${d.bestTime ? ` Best time: ${d.bestTime}.` : ''}\n\n${tips}${t ? ` Watch for ${t.caution}.` : ''}\n\nThis is guidance from your birth chart and the day's Moon, not a certainty.`;
+}
+
 const TOPICS: Topic[] = [
-  // Checked FIRST, before any domain-keyword topic below: a question asking
-  // for a specific future fact/quantity ("how many kids will I have", "will
-  // I get married", "when will I get a job") must never be silently
-  // hijacked by a domain keyword it also happens to contain (e.g. "kids"
-  // also matching the 'family' topic's conflict-advice answer below) - that
-  // produced genuinely wrong, irrelevant replies. This topic gives an honest
-  // "I can't give you an exact fact" answer instead of a mismatched one.
+  // Checked FIRST: questions about a day, a date or a life event must not be swallowed by a domain keyword they
+  // also contain ("how many kids" is not family-conflict advice).
   {
-    id: 'unknowable-fact',
-    test: /\b(how many (kids|children|sons|daughters)|what('s| is) (the|my) exact|when (exactly )?will i (get|have|meet|marry)|will i (get married|have (kids|children)|die|become rich))\b/,
-    answer: (c, msg) => {
-      const w = why(c);
-      return [
-        `I can't give you an exact number or date for something like that - no genuine astrology, palmistry or tarot ` +
-        `reading can, and claiming otherwise would be dishonest. ${w ? `${w.line}, so your path on this tends to unfold ` +
-        `through ${w.t.loveFocus ?? w.t.careerFocus} rather than a fixed outcome. ` : ''}What I can help with is how you're ` +
-        `feeling about it, or practical next steps if that's useful - want to go there instead?`,
-      ];
-    },
+    id: 'lifespan',
+    test: /\b(when|how) (will|do|would) i die\b|\bwill i die\b|\blife ?span\b|\bhow long will i live\b|\bdeath\b/,
+    answer: () => [
+      'I don\'t make predictions about death or how long anyone will live; no chart can tell that reliably, and it would only cause worry. If something about your health is on your mind, please speak to a doctor. I\'m glad to look at how to support your wellbeing right now.',
+    ],
+  },
+  {
+    id: 'day',
+    test: /\b(today|tonight|tomorrow|this (morning|afternoon|evening))\b|\bat \d{1,2}([:.]\d{2})? ?(am|pm)\b/,
+    answer: (c, msg) => (c.day ? [dayAnswer(c, msg)] : []),
+  },
+  {
+    id: 'timing',
+    test: /\bwhen (will|would|do|does|can|is|should)\b|\bwill i\b|\bwill my\b|\bhow soon\b|\bhow long (until|before)\b|\bhow many (kids|children|sons|daughters)\b/,
+    answer: (c, msg) => (c.timeline ? [timingAnswer(c, msg)] : []),
   },
   {
     id: 'greeting',
@@ -394,7 +448,7 @@ export function answerWithoutAi(message: string, ctx: OfflineContext = {}): stri
   for (const t of TOPICS) {
     if (t.test.test(text)) {
       const options = t.answer(ctx, message);
-      return pick(options, message + (ctx.localDate ?? ''));
+      if (options.length) return pick(options, message + (ctx.localDate ?? ''));
     }
   }
   return pick(FALLBACKS(ctx, message), message);

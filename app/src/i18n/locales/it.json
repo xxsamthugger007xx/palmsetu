@@ -1208,8 +1208,6 @@
       "discountOff": "{{percent}}% Off",
       "neverExpire": "Your purchased questions never expire.",
       "buyCta": "Buy {{count}} Questions at {{price}} →",
-      "testimonialQuote": "\"I ask before every major decision now. It's become a habit.\"",
-      "testimonialAttribution": "Shaurya Bhardwaj, Indore",
       "haveACode": "Have a code?",
       "apply": "Apply",
       "invalidCoupon": "That code isn't valid."
@@ -1321,7 +1319,7 @@
       "assistant": {
         "label": "Chat con l’Astrologo IA",
         "free": "Risposte di base",
-        "premium": "Chat IA completa"
+        "premium": "Domande IA incluse"
       },
       "companion": {
         "label": "Messaggi del Compagno IA",

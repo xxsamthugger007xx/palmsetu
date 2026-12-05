@@ -1203,8 +1203,6 @@
       "discountOff": "{{percent}}% Off",
       "neverExpire": "Your purchased questions never expire.",
       "buyCta": "Buy {{count}} Questions at {{price}} →",
-      "testimonialQuote": "\"I ask before every major decision now. It's become a habit.\"",
-      "testimonialAttribution": "Shaurya Bhardwaj, Indore",
       "haveACode": "Have a code?",
       "apply": "Apply",
       "invalidCoupon": "That code isn't valid."
@@ -1316,7 +1314,7 @@
       "assistant": {
         "label": "AI占星術師チャット",
         "free": "基本の回答",
-        "premium": "フルAIチャット"
+        "premium": "AI質問付き"
       },
       "companion": {
         "label": "AIコンパニオンのメッセージ",

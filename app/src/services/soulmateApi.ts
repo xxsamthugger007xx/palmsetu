@@ -19,7 +19,7 @@ export const soulmateApi = {
   recordQuestionnaireStarted: () => request<{ ok: true }>('/soulmate/events/questionnaire-started', { method: 'POST' }).catch(() => {}),
 
   createSketch: (answers: SoulmateQuestionnaireAnswers) =>
-    request<{ sketch: SoulmateSketch; orderId: string | null; amountCents: number; currency: string; razorpayKeyId: string | null }>(
+    request<{ sketch: SoulmateSketch; orderId: string | null; amountCents: number; currency: string; razorpayKeyId: string | null; free?: boolean }>(
       '/soulmate/sketches',
       { method: 'POST', body: JSON.stringify(answers) }
     ),

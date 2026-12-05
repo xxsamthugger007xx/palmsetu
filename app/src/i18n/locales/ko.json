@@ -1203,8 +1203,6 @@
       "discountOff": "{{percent}}% Off",
       "neverExpire": "Your purchased questions never expire.",
       "buyCta": "Buy {{count}} Questions at {{price}} →",
-      "testimonialQuote": "\"I ask before every major decision now. It's become a habit.\"",
-      "testimonialAttribution": "Shaurya Bhardwaj, Indore",
       "haveACode": "Have a code?",
       "apply": "Apply",
       "invalidCoupon": "That code isn't valid."
@@ -1316,7 +1314,7 @@
       "assistant": {
         "label": "AI 점성술사 채팅",
         "free": "기본 답변",
-        "premium": "전체 AI 채팅"
+        "premium": "AI 질문 포함"
       },
       "companion": {
         "label": "AI 동반자 메시지",

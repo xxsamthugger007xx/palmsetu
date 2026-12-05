@@ -131,12 +131,33 @@ function ownedConversationOr404(res: Response, userId: string, id: string): Assi
   return convo;
 }
 
+type ChatOptions = { aiEnabled?: boolean; fastOnly?: boolean; noAiNote?: string };
+type QuestionCharge = { reservation: { transactionId: string } | null; duplicate: boolean };
+
+/**
+ * Takes one AI question from the wallet when the person has one to spend. Chat is never blocked: with nothing to spend
+ * (the normal free case) the reply is built without AI and costs nothing. Free accounts spend only packs they bought.
+ */
+function chargeForQuestion(userId: string, idempotencyKey: string | null): QuestionCharge {
+  recoverAbandonedReservations(userId);
+  const premium = getUserTier(userId) === 'premium';
+  const reserved = reserveQuestion(userId, idempotencyKey, { skipFree: !premium });
+  if (reserved.ok) return { reservation: { transactionId: reserved.transactionId! }, duplicate: false };
+  return { reservation: null, duplicate: reserved.code === 'DUPLICATE_REQUEST' };
+}
+
 /**
  * Premium: full AI, bounded only by the monthly AI budget. Free: real AI too, but fast/short, a few messages a month and a
  * small monthly spend ceiling; past either limit the assistant falls back to answers built without AI.
  */
-function chatPlan(req: Request, userId: string) {
-  if (getUserTier(userId) === 'premium') return { free: false, options: { aiEnabled: true }, countKey: null as string | null, ipKey: null as string | null };
+function chatPlan(req: Request, userId: string, charge?: QuestionCharge) {
+  const paid = { countKey: null as string | null, ipKey: null as string | null };
+  // A question they are entitled to (Premium allowance or a bought pack) is answered by the AI.
+  if (charge?.reservation) return { free: false, options: { aiEnabled: true } as ChatOptions, ...paid };
+  if (getUserTier(userId) === 'premium') {
+    // Out of AI questions: still answer, from the built-in knowledge, and say so.
+    return { free: false, options: { aiEnabled: false, noAiNote: '\n\nYour AI questions for this period are used up, so this is a standard answer. You can buy more questions any time.' } as ChatOptions, ...paid };
+  }
   const limits = freeChatLimits();
   const localDate = requestLocalDate(req);
   const countKey = `${userId}:m:${localDate.slice(0, 7)}`;
@@ -240,18 +261,11 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
 
     const { message, screenContext } = parsed.data;
 
-    let reservation: { transactionId: string } | null = null;
-    {
-      recoverAbandonedReservations(userId);
-      const reserved = reserveQuestion(userId, parsed.data.idempotencyKey ?? null);
-      if (!reserved.ok) {
-        if (reserved.code === 'DUPLICATE_REQUEST') {
-          return res.status(409).json({ error: 'This question has already been submitted.', code: 'DUPLICATE_REQUEST' });
-        }
-        return res.status(402).json({ error: 'You have no questions left. Buy a question pack to keep chatting.', code: 'PAYMENT_REQUIRED', balance: reserved.balance });
-      }
-      reservation = { transactionId: reserved.transactionId! };
+    const charge = chargeForQuestion(userId, parsed.data.idempotencyKey ?? null);
+    if (charge.duplicate) {
+      return res.status(409).json({ error: 'This question has already been submitted.', code: 'DUPLICATE_REQUEST' });
     }
+    const { reservation } = charge;
 
     const loaded = loadOrCreateConversation(userId, parsed.data.conversationId, message);
     if ('error' in loaded) {
@@ -261,7 +275,7 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
     const { conversation } = loaded;
 
     const start = Date.now();
-    const plan = chatPlan(req, userId);
+    const plan = chatPlan(req, userId, charge);
     let result: AssistantReplyResult;
     try {
       result = await buildAssistantReply(userId, message, conversation.messages, aiProvider, assistantConfig, screenContext ?? undefined, undefined, undefined, plan.options);
@@ -315,18 +329,11 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
 
     const { message, screenContext } = parsed.data;
 
-    let reservation: { transactionId: string } | null = null;
-    {
-      recoverAbandonedReservations(userId);
-      const reserved = reserveQuestion(userId, parsed.data.idempotencyKey ?? null);
-      if (!reserved.ok) {
-        if (reserved.code === 'DUPLICATE_REQUEST') {
-          return res.status(409).json({ error: 'This question has already been submitted.', code: 'DUPLICATE_REQUEST' });
-        }
-        return res.status(402).json({ error: 'You have no questions left. Buy a question pack to keep chatting.', code: 'PAYMENT_REQUIRED', balance: reserved.balance });
-      }
-      reservation = { transactionId: reserved.transactionId! };
+    const charge = chargeForQuestion(userId, parsed.data.idempotencyKey ?? null);
+    if (charge.duplicate) {
+      return res.status(409).json({ error: 'This question has already been submitted.', code: 'DUPLICATE_REQUEST' });
     }
+    const { reservation } = charge;
 
     const loaded = loadOrCreateConversation(userId, parsed.data.conversationId, message);
     if ('error' in loaded) {
@@ -350,7 +357,7 @@ export function buildAssistantRouter(aiProvider: AiProvider) {
     const onChunk = (text: string) => writeLine({ type: 'chunk', text });
 
     const start = Date.now();
-    const plan = chatPlan(req, userId);
+    const plan = chatPlan(req, userId, charge);
     let result: AssistantReplyResult;
     try {
       result = await buildAssistantReply(

@@ -51,6 +51,19 @@ const NIGHT_SEQUENCES: ChoghadiyaName[][] = [
   ['Labh', 'Udveg', 'Shubh', 'Amrit', 'Char', 'Rog', 'Kaal', 'Labh'], // Saturday night
 ];
 
+/**
+ * The calendar date it is for the user, as the "date" these functions expect (they read its UTC date). Passing a bare
+ * `new Date()` gives yesterday's schedule between midnight and 05:30 in India.
+ */
+export function localCalendarDay(moment: Date, timezone: string): Date {
+  try {
+    const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: timezone }).format(moment);
+    return new Date(`${day}T12:00:00Z`);
+  } catch {
+    return moment; // unknown zone
+  }
+}
+
 /** Real sunrise/sunset for a date and location via astronomy-engine. Returns
  * null if a rise/set genuinely can't be found within the search window
  * (e.g. polar latitudes) rather than guessing - callers must handle that.
@@ -152,6 +165,7 @@ function describeOneDay(label: string, date: Date, lat: number, lon: number, tim
  * then omit timing claims entirely rather than guess.
  */
 export function describeChoghadiyaForPrompt(today: Date, lat: number, lon: number, timezone: string): string | null {
+  today = localCalendarDay(today, timezone);
   const tomorrow = new Date(today);
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   const todayBlock = describeOneDay('TODAY', today, lat, lon, timezone);

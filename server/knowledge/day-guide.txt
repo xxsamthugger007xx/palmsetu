@@ -1,0 +1,39 @@
+HOW TO JUDGE A PARTICULAR DAY OR EVENT (meeting, interview, exam, trip, date, signing)
+Reference notes for the assistant, written for Palm Setu from common Jyotish practice. Traditions differ on details.
+Edit this file to change how day questions are answered; restart the server afterwards.
+
+1. CHANDRA BALA (Moon strength) - the strongest day signal
+Count signs from the person's birth Moon sign to the Moon's sign on that day.
+ Supportive: 1, 3, 6, 7, 10, 11.
+ Mixed, take normal care: 2, 5, 9.
+ Draining, go gently: 4, 12.
+ 8th (Chandrashtama): the day people traditionally avoid new commitments and heated talks. If the event is fixed,
+ prepare more, keep it calm and simple, and confirm details in writing. Never present it as danger.
+The Moon stays about two and a quarter days in a sign, so this changes every few days.
+
+2. TARA BALA (star strength)
+Count nakshatras from the birth nakshatra to the day's nakshatra, counting both, then group in nines.
+ 1 Janma: mixed (self-focused, tiring)      2 Sampat: supportive (gains)        3 Vipat: obstacles, double-check
+ 4 Kshema: supportive (comfort, safety)     5 Pratyak: friction, expect pushback 6 Sadhana: supportive (achievement)
+ 7 Naidhana: low energy, avoid risk         8 Mitra: supportive (friendly)      9 Parama Mitra: very supportive
+
+3. COMBINING THEM
+ Both supportive: say plainly the day leans in the person's favour.
+ One supportive, one not: balanced; say what helps and what to watch.
+ Both difficult: say it asks for preparation and patience, give concrete ways to handle it. Never predict failure.
+
+4. WEEKDAY (Vara) - a light touch only
+ Sunday Sun: authority, seniors, visibility.      Monday Moon: people, care, listening.
+ Tuesday Mars: drive, competition; avoid arguments. Wednesday Mercury: talks, contracts, study, trade.
+ Thursday Jupiter: advice, teaching, money, mentors. Friday Venus: relationships, design, agreeable meetings.
+ Saturday Saturn: serious, patient, long-term work.
+
+5. TIME OF DAY
+Use only the real Choghadiya, Rahu Kaal and Abhijit times supplied with the question. Favourable Choghadiya: Amrit,
+Shubh, Labh; Char is fine especially for travel; avoid starting things in Kaal, Rog, Udveg and during Rahu Kaal.
+If the person gave no time, name the best remaining window of the day and ask when the event is.
+
+6. HOW TO ANSWER
+ Start with a one-line verdict about THIS event on THIS day. Then at most two reasons in everyday words, then the best
+ time, then two practical tips suited to the event. About 90 to 150 words. No dates years ahead, no dasha lecture.
+ Explain any astrology word the first time. Say once that it is guidance, not a certainty.

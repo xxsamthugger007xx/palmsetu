@@ -152,6 +152,8 @@ export interface TarotFollowupEvent {
 export const tarotFollowupEvents: TarotFollowupEvent[] = persistentArray<TarotFollowupEvent>('tarotFollowupEvents');
 
 export interface UserPlan {
+  /** 'master' when granted by the owner's testing code (see questionWallet/masterCoupon.ts). */
+  coupon?: 'master';
   userId: string;
   tier: 'free' | 'premium';
   /** Real subscription lifecycle metadata, added alongside the Premium

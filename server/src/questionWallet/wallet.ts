@@ -118,13 +118,13 @@ export interface ReserveResult {
  * the client, is checked against every prior transaction for this user so
  * a network retry of the exact same submit can never debit twice.
  */
-export function reserveQuestion(userId: string, idempotencyKey?: string | null): ReserveResult {
+export function reserveQuestion(userId: string, idempotencyKey?: string | null, options: { skipFree?: boolean } = {}): ReserveResult {
   return db.transaction((): ReserveResult => {
     if (idempotencyKey && questionTransactions.some((t) => t.userId === userId && t.idempotencyKey === idempotencyKey)) {
       return { ok: false, code: 'DUPLICATE_REQUEST' };
     }
     const wallet = getWallet(userId);
-    if (wallet.freeQuestionUsedAt === null) {
+    if (!options.skipFree && wallet.freeQuestionUsedAt === null) {
       saveWallet({ ...wallet, freeQuestionUsedAt: new Date().toISOString() }); // marks reserved immediately - never a window where two requests both see it free
       const tx = recordTx(userId, 'FREE_QUESTION', 1, 'pending', null, idempotencyKey ?? null);
       return { ok: true, transactionId: tx.id, source: 'free', balance: balanceFor(userId) };

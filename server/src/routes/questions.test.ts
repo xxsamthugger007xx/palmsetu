@@ -1,3 +1,6 @@
+import { accountsById } from '../data/store';
+import { matchBalanceFor } from '../matchWallet/wallet';
+import { hasOwnerAccess } from '../questionWallet/masterCoupon';
 import express from 'express';
 import request from 'supertest';
 import { v4 as uuid } from 'uuid';
@@ -34,28 +37,35 @@ describe('routes/questions', () => {
     vi.restoreAllMocks();
   });
 
-  it('lists the three configured packs with their configured discounts', async () => {
+  it('lists the two packs at their real prices, with no made-up discount', async () => {
     const res = await request(app).get('/questions/packages');
     expect(res.status).toBe(200);
-    const ids = res.body.items.map((p: any) => p.id);
-    expect(ids).toEqual(['silver', 'gold', 'diamond']);
-    expect(res.body.items.find((p: any) => p.id === 'diamond').badge).toBe('BEST_VALUE');
-    for (const p of res.body.items) expect(p.discountPercent).toBeGreaterThan(0);
+    expect(res.body.items.map((p: any) => [p.id, p.questions, p.priceCents])).toEqual([['silver', 3, 29_900], ['gold', 5, 39_900]]);
+    expect(res.body.items.find((p: any) => p.id === 'gold').badge).toBe('BEST_VALUE');
+    for (const p of res.body.items) expect([p.discountPercent, p.originalPriceCents, p.couponCode]).toEqual([0, null, null]);
   });
 
-  it('redeems the master coupon code as permanent free premium access, and rejects a wrong code', async () => {
-    const user = `u-${uuid()}`;
-    const bad = await request(app).post('/questions/redeem-coupon').set('x-demo-user', user).send({ code: 'NOT-REAL' });
-    expect(bad.status).toBe(400);
-    expect(bad.body.code).toBe('INVALID_COUPON');
+  it('the owner code works only for a listed, verified account, and unlocks everything', async () => {
+    process.env.MASTER_COUPON_CODE = 'test-owner-code';
+    process.env.OWNER_EMAILS = 'owner@example.com';
+    const account = (id: string, email: string, emailVerified: boolean) =>
+      accountsById.set(id, { id, email, passwordHash: 'x', emailVerified, createdAt: '', updatedAt: '' });
+    const owner = `u-${uuid()}`; const stranger = `u-${uuid()}`; const unverified = `u-${uuid()}`;
+    account(owner, 'owner@example.com', true);
+    account(stranger, 'someone@example.com', true);
+    account(unverified, 'owner@example.com', false);
+    const redeem = (user: string, code: string) => request(app).post('/questions/redeem-coupon').set('x-demo-user', user).send({ code });
 
-    const good = await request(app).post('/questions/redeem-coupon').set('x-demo-user', user).send({ code: 'sanskar23' });
-    expect(good.status).toBe(200);
-    expect(good.body.granted).toBe(true);
-    expect(good.body.tier).toBe('premium');
-
-    const balance = await request(app).get('/questions/balance').set('x-demo-user', user);
-    expect(balance.body.tier).toBe('premium');
+    for (const user of [stranger, unverified]) {
+      expect((await redeem(user, 'test-owner-code')).status).toBe(400);
+      expect(hasOwnerAccess(user)).toBe(false);
+    }
+    expect((await redeem(owner, 'wrong')).status).toBe(400);
+    const good = await redeem(owner, 'TEST-OWNER-CODE');
+    expect(good.body).toMatchObject({ granted: true, tier: 'premium' });
+    expect(hasOwnerAccess(owner)).toBe(true);
+    expect(matchBalanceFor(owner).availableCredits).toBe(1000);
+    delete process.env.MASTER_COUPON_CODE; delete process.env.OWNER_EMAILS;
   });
 
   it('returns PAYMENT_NOT_CONFIGURED when Razorpay has no credentials', async () => {
@@ -72,10 +82,10 @@ describe('routes/questions', () => {
 
     const { verify } = await createPaidOrder(app, user, 'gold');
     expect(verify.status).toBe(200);
-    expect(verify.body.balance.purchasedBalance).toBe(12);
+    expect(verify.body.balance.purchasedBalance).toBe(5);
 
     const after = await request(app).get('/questions/balance').set('x-demo-user', user);
-    expect(after.body.purchasedBalance).toBe(12);
+    expect(after.body.purchasedBalance).toBe(5);
   });
 
   it('rejects a replayed payment id (double-credit protection)', async () => {

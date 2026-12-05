@@ -275,7 +275,8 @@ export function AssistantChatScreen() {
     questionsApi.getBalance().then(setQuestionBalance).catch(() => {});
   }, []);
 
-  const hasQuestionsLeft = !questionBalance || questionBalance.freeQuestionAvailable || questionBalance.subscriptionRemaining > 0 || questionBalance.purchasedBalance > 0;
+  // Chat is never blocked: without AI questions to spend, answers come from the built-in knowledge.
+  const hasAiQuestions = !!questionBalance && (!!questionBalance.subscriptionPeriodEnd || questionBalance.purchasedBalance > 0);
 
   useEffect(() => {
     // Abort any in-flight stream on unmount so it never writes into a
@@ -324,11 +325,6 @@ export function AssistantChatScreen() {
 
     // Zero questions left: never call the AI, open the purchase sheet
     // instead and keep the typed question safe to auto-resend after payment.
-    if (!hasQuestionsLeft) {
-      pendingQuestionRef.current = trimmed;
-      setBuySheetVisible(true);
-      return;
-    }
 
     // Only one in-flight request at a time - a new send aborts whatever was
     // still streaming rather than letting two responses race into the list.
@@ -404,7 +400,7 @@ export function AssistantChatScreen() {
         });
       },
     }, idempotencyKey);
-  }, [conversationId, screenContext, hasQuestionsLeft]);
+  }, [conversationId, screenContext]);
 
   const handlePurchased = useCallback((balance: QuestionBalance) => {
     setQuestionBalance(balance);
@@ -552,30 +548,16 @@ export function AssistantChatScreen() {
           </>
         )}
 
-        {questionBalance && questionBalance.freeQuestionAvailable && (
-          <View
-            style={{
-              flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-              marginBottom: spacing.sm, paddingVertical: 8, paddingHorizontal: spacing.md,
-              backgroundColor: color.surface, borderRadius: radius.pill, borderWidth: 1, borderColor: color.border,
-            }}
+        {questionBalance && !hasAiQuestions && (
+          <Pressable accessibilityRole="button"
+            onPress={() => setBuySheetVisible(true)}
+            style={{ alignSelf: 'flex-end', marginBottom: spacing.sm, borderWidth: 1, borderColor: color.accentBorder, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 14 }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-              <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: color.textMuted, marginRight: spacing.sm }} />
-              <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {t('assistant.freeQuestionAvailable')}
-              </Text>
-            </View>
-            <Pressable accessibilityRole="button"
-              onPress={() => setBuySheetVisible(true)}
-              style={{ backgroundColor: 'transparent', borderWidth: 1, borderColor: color.accentBorder, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 14, marginLeft: spacing.sm }}
-            >
-              <Text variant="caption" weight="semibold" style={{ color: color.highlight }}>{t('assistant.buyQuestions')}</Text>
-            </Pressable>
-          </View>
+            <Text variant="caption" weight="semibold" style={{ color: color.highlight }}>{t('assistant.buyQuestions')}</Text>
+          </Pressable>
         )}
 
-        {questionBalance && !questionBalance.freeQuestionAvailable && (
+        {questionBalance && hasAiQuestions && (
           <View style={styles.balanceCard}>
             <View style={{ flex: 1 }}>
               {questionBalance.subscriptionPeriodEnd && (
@@ -613,7 +595,6 @@ export function AssistantChatScreen() {
           <TextInput
             value={input}
             onChangeText={setInput}
-            onFocus={() => { if (!hasQuestionsLeft) setBuySheetVisible(true); }}
             placeholder={t('ui.AssistantChatScreen.askAboutYourReading')} accessibilityLabel={t('ui.AssistantChatScreen.askAboutYourReading')}
             placeholderTextColor={color.textMuted}
             multiline

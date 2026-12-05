@@ -43,6 +43,10 @@ export function SoulmatePaymentScreen() {
     setSubmitting(true);
     try {
       const res = await soulmateApi.createSketch(answers);
+      if (res.free) { // owner test access: nothing to pay
+        navigation.replace('SoulmateGenerating', { sketchId: res.sketch.id });
+        return;
+      }
       if (!res.razorpayKeyId || !res.orderId) {
         setError(t('ui.SoulmatePaymentScreen.paymentsAreNotYetAvailable'));
         return;

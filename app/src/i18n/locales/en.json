@@ -425,8 +425,6 @@
       "discountOff": "{{percent}}% Off",
       "neverExpire": "Your purchased questions never expire.",
       "buyCta": "Buy {{count}} Questions at {{price}} →",
-      "testimonialQuote": "\"I ask before every major decision now. It's become a habit.\"",
-      "testimonialAttribution": "Shaurya Bhardwaj, Indore",
       "haveACode": "Have a code?",
       "apply": "Apply",
       "invalidCoupon": "That code isn't valid."
@@ -1321,7 +1319,7 @@
       "assistant": {
         "label": "AI Astrologer chat",
         "free": "Basic answers",
-        "premium": "Full AI chat"
+        "premium": "AI questions included"
       },
       "companion": {
         "label": "AI Companion messages",
