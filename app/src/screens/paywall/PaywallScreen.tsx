@@ -88,6 +88,7 @@ export function PaywallScreen() {
     setCouponChecking(true);
     try {
       const result = await billingApi.validateCoupon(couponInput.trim(), selected);
+      if (result.ownerAccess) { navigation.goBack(); return; } // everything is unlocked now
       setCouponResult(result);
     } catch {
       setCouponResult({ valid: false, reason: 'Could not check that code right now.' });

@@ -1,3 +1,4 @@
+import { usePaidExtrasVisible } from '../../hooks/usePaidExtras';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -63,7 +64,9 @@ export function DiscoverScreen() {
   const { isEnabled } = useFeatureFlags();
   const [tarot, astrology, ...rest] = discoverModules.filter((m) => !MODULE_FLAG[m.id] || isEnabled(MODULE_FLAG[m.id]));
   const mediums = rest.filter((m) => m.size === 'medium');
-  const smalls = rest.filter((m) => m.size === 'small');
+  // 'compatibility' is the paid Soulmate Sketch: not shown where it cannot be bought.
+  const showPaidExtras = usePaidExtrasVisible();
+  const smalls = rest.filter((m) => m.size === 'small' && (showPaidExtras || m.id !== 'compatibility'));
 
   return (
     <PageContainer onRefresh={async () => {}}>

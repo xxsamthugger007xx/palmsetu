@@ -11,6 +11,7 @@ import { FadeInUp } from '../../components/FadeInUp';
 import { StreakChip } from '../../components/StreakChip';
 import { StreakDetailModal } from '../../components/StreakDetailModal';
 import { useAuth } from '../../context/AuthContext';
+import { usePaidExtrasVisible } from '../../hooks/usePaidExtras';
 import { LoginPromptCard } from '../../components/LoginRequired';
 import { HeroActionCard } from '../../components/HeroActionCard';
 import { ErrorBanner } from '../../components/ErrorState';
@@ -63,6 +64,7 @@ export function HomeScreen() {
   const [loadFailed, setLoadFailed] = React.useState(false);
 
   const { isGuest } = useAuth();
+  const showPaidExtras = usePaidExtrasVisible();
   const loadHomeData = React.useCallback(async () => {
     setLoadFailed(false);
     if (isGuest) return; // services (and their data) need a login
@@ -190,7 +192,7 @@ export function HomeScreen() {
         <Text variant="bodySm" tone="secondary">{t(timeOfDayGreetingKey())}</Text>
         <Text variant="display" weight="semibold" style={{ marginBottom: spacing.sm }}>{profile.name}</Text>
         <HeroActionCard compact icon={Hand} colors={gradient.feature} title={t('home.hero.palmTitle')} description={t('home.hero.palmDesc')} cta={t('home.hero.palmCta')} onPress={() => navigation.navigate('PalmIntro')} />
-        <HeroActionCard compact icon={Heart} colors={['#C2467A', '#6B2C5E']} title={t('matching.dashboard.title')} description={t('matching.dashboard.subtitle')} cta={t('matching.dashboard.checkCompatibility')} onPress={() => navigation.navigate('Match')} />
+        {showPaidExtras && <HeroActionCard compact icon={Heart} colors={['#C2467A', '#6B2C5E']} title={t('matching.dashboard.title')} description={t('matching.dashboard.subtitle')} cta={t('matching.dashboard.checkCompatibility')} onPress={() => navigation.navigate('Match')} />}
         <LoginPromptCard />
       </PageContainer>
     );
@@ -263,7 +265,8 @@ export function HomeScreen() {
       ) : null}
       </FadeInUp>
 
-      {/* Marriage compatibility (Kundli matching). */}
+      {showPaidExtras && (
+      /* Marriage compatibility (Kundli matching). */
       <FadeInUp delay={120}>
         <HeroActionCard
           compact
@@ -275,6 +278,7 @@ export function HomeScreen() {
           onPress={() => navigation.navigate('Match')}
         />
       </FadeInUp>
+      )}
 
       <FadeInUp delay={200}>
       <View style={styles.dialSection}>

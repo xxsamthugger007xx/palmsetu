@@ -1,3 +1,6 @@
+import { getQuestionPackBasePrices, setQuestionPackBasePrices } from '../data/questionPackages';
+import { getMatchPackageBasePrices, setMatchPackageBasePrices } from '../data/matchPackages';
+import { getSubscriptionQuestionAllowances, setSubscriptionQuestionAllowances } from '../data/subscriptionQuestionAllowances';
 import { listBackups, runBackup } from '../ops/backup';
 import { lastGuestCleanup, cleanupExpiredGuests } from '../ops/guestCleanup';
 import { errorsLastHour, readRecentErrors } from '../ops/alerts';
@@ -1306,6 +1309,9 @@ export function buildAdminRouter(aiProvider: AiProvider) {
       subscriptionBasePrices: getSubscriptionBasePrices(),
       subscriptionPlans: getSubscriptionPlans(),
       featurePricingCents: getPricingCents(),
+      questionPacks: getQuestionPackBasePrices(),
+      matchPackages: getMatchPackageBasePrices(),
+      questionAllowances: getSubscriptionQuestionAllowances(),
       defaults: {
         subscriptionBasePrices: defaultSubscriptionBasePrices(),
         featurePricingCents: defaultPricingCents(),
@@ -1315,7 +1321,40 @@ export function buildAdminRouter(aiProvider: AiProvider) {
 
   router.put('/pricing', requireRole('super_admin'), (req, res) => {
     const body = req.body ?? {};
-    const before = { subscriptionBasePrices: getSubscriptionBasePrices(), featurePricingCents: getPricingCents() };
+    const rates = () => ({
+      subscriptionBasePrices: getSubscriptionBasePrices(), featurePricingCents: getPricingCents(),
+      questionPacks: getQuestionPackBasePrices(), matchPackages: getMatchPackageBasePrices(),
+      questionAllowances: getSubscriptionQuestionAllowances(),
+    });
+    const before = rates();
+    // Packs are edited by id: only the price (paise, at least Rs 1) and the quantity can change.
+    const whole = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+    const editPacks = <T extends { id: string; priceCents: number }>(current: T[], edits: unknown, qty: 'questions' | 'credits'): T[] | null => {
+      if (!Array.isArray(edits)) return null;
+      const next = current.map((pack) => {
+        const e = edits.find((x: any) => x?.id === pack.id) as any;
+        if (!e) return pack;
+        return {
+          ...pack,
+          ...(whole(e.priceCents, 100, 10_000_000) ? { priceCents: e.priceCents } : {}),
+          ...(whole(e[qty], 1, 10_000) ? { [qty]: e[qty] } : {}),
+        };
+      });
+      // A "was" price at or below the new price is no discount at all, so drop it.
+      return next.map((p: any) => (p.originalPriceCents && p.originalPriceCents <= p.priceCents ? { ...p, originalPriceCents: null } : p));
+    };
+    const questionPacks = editPacks(getQuestionPackBasePrices(), body.questionPacks, 'questions');
+    if (questionPacks) setQuestionPackBasePrices(questionPacks);
+    const matchPackages = editPacks(getMatchPackageBasePrices(), body.matchPackages, 'credits');
+    if (matchPackages) setMatchPackageBasePrices(matchPackages);
+    if (body.questionAllowances && typeof body.questionAllowances === 'object') {
+      const allowed: Record<string, number> = {};
+      for (const k of ['monthly', 'quarterly', 'annual']) {
+        const v = body.questionAllowances[k];
+        if (whole(v, 0, 10_000)) allowed[k] = v;
+      }
+      setSubscriptionQuestionAllowances(allowed);
+    }
     if (body.subscriptionBasePrices && typeof body.subscriptionBasePrices === 'object') {
       const allowed: Record<string, number> = {};
       for (const k of ['monthlyCents', 'quarterlyCents', 'annualCents']) {
@@ -1338,8 +1377,11 @@ export function buildAdminRouter(aiProvider: AiProvider) {
       setPricingCents(allowed);
     }
     const adminId = (req as any).admin!.adminId;
-    logAdminAudit({ adminId, action: 'PRICING_UPDATED', path: req.originalUrl, targetType: 'pricing', metadata: { before, after: { subscriptionBasePrices: getSubscriptionBasePrices(), featurePricingCents: getPricingCents() } } });
+    logAdminAudit({ adminId, action: 'PRICING_UPDATED', path: req.originalUrl, targetType: 'pricing', metadata: { before, after: rates() } });
     res.json({
+      questionPacks: getQuestionPackBasePrices(),
+      matchPackages: getMatchPackageBasePrices(),
+      questionAllowances: getSubscriptionQuestionAllowances(),
       subscriptionBasePrices: getSubscriptionBasePrices(),
       subscriptionPlans: getSubscriptionPlans(),
       featurePricingCents: getPricingCents(),

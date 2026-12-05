@@ -5,7 +5,7 @@ import { questionPackOrdersById, isQuestionPackPaymentIdUsed, QuestionPackOrder 
 import { getQuestionPackages, getQuestionPackage } from '../data/questionPackages';
 import { createOrder, verifyPaymentSignature, verifyWebhookSignature, getPublicKeyId } from '../payments/razorpay';
 import { balanceFor, recoverAbandonedReservations, creditPurchase } from '../questionWallet/wallet';
-import { redeemMasterCoupon } from '../questionWallet/masterCoupon';
+import { redeemMasterCoupon, hasOwnerAccess } from '../questionWallet/masterCoupon';
 import { getUserTier } from '../data/store';
 import { recordEvent } from '../events/eventTracker';
 
@@ -41,7 +41,7 @@ export function buildQuestionsRouter() {
   router.get('/balance', (req, res) => {
     const userId = currentUserId(req);
     recoverAbandonedReservations(userId);
-    res.json({ ...balanceFor(userId), tier: getUserTier(userId) });
+    res.json({ ...balanceFor(userId), tier: getUserTier(userId), ownerAccess: hasOwnerAccess(userId) });
   });
 
   // Redeems a coupon code typed into the Buy Questions sheet. Only one real

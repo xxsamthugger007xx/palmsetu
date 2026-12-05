@@ -1,3 +1,4 @@
+import { usePaidExtrasVisible } from '../../hooks/usePaidExtras';
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -24,6 +25,7 @@ const STEPS = [
 ];
 
 export function SoulmateIntroScreen() {
+  const showPaidExtras = usePaidExtrasVisible();
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const load = React.useCallback(async () => {
@@ -86,6 +88,8 @@ export function SoulmateIntroScreen() {
         ))}
       </View>
 
+      {/* Not sold inside the Android app (see hooks/usePaidExtras). */}
+      {showPaidExtras && (
       <Button
         label="Explore Premium Sketches"
         icon={Sparkles}
@@ -93,6 +97,7 @@ export function SoulmateIntroScreen() {
         style={{ marginTop: spacing.lg }}
         onPress={handlePrimaryCta}
       />
+      )}
 
       <Text variant="caption" tone="muted" style={styles.finePrint}>
         {t('ui.SoulmateIntroScreen.soulmateSketchIsEntertainmentAnd')}

@@ -21,6 +21,7 @@ import {
 import { SelectProfileSheet } from './SelectProfileSheet';
 import { MatchTypeSheet } from './MatchTypeSheet';
 import { BuyMatchesSheet } from './BuyMatchesSheet';
+import { SELLS_PAID_EXTRAS } from '../../hooks/usePaidExtras';
 
 function toAvatarGender(g: MatchProfile['gender']): 'man' | 'woman' | 'non-binary' | 'prefer-not-to-say' {
   return g === 'unspecified' ? 'prefer-not-to-say' : g;
@@ -100,7 +101,7 @@ export function MatchDashboardScreen() {
       const err = asApiError(__err);
       if (err.status === 402) {
         if (err.balance) setCredits(err.balance as MatchWalletBalance);
-        setShowBuySheet(true);
+        if (SELLS_PAID_EXTRAS) setShowBuySheet(true);
       } else if (err.status === 400 || err.status === 409) {
         setValidationError(err.message);
       } else {
@@ -146,9 +147,9 @@ export function MatchDashboardScreen() {
           <Text variant="bodySm" weight="semibold">
             {t('matching.dashboard.matchesLeft', { count: creditsLeft })}
           </Text>
-          <Pressable onPress={() => setShowBuySheet(true)} style={{ marginTop: spacing.xs, alignSelf: 'flex-start' }}>
+          {SELLS_PAID_EXTRAS && (<Pressable onPress={() => setShowBuySheet(true)} style={{ marginTop: spacing.xs, alignSelf: 'flex-start' }}>
             <Text variant="caption" weight="semibold" tone="accent">{t('matching.dashboard.buyMoreMatches')}</Text>
-          </Pressable>
+          </Pressable>)}
         </View>
       </Card>
 

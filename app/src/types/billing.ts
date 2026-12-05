@@ -27,6 +27,7 @@ export interface SubscriptionStatus {
 }
 
 export interface CouponValidation {
+  ownerAccess?: boolean;
   valid: boolean;
   reason?: string;
   discountPercent?: number;

@@ -847,7 +847,22 @@
           <input class="fp-input" data-key="${escapeHtml(k)}" type="number" min="0" step="1" value="${v}" />
         </div>
       `).join('');
+    const packCard = (prefix, title, qty, packs) => `
+      <div class="card" style="margin-top:16px;">
+        <div class="label" style="margin-bottom:10px;">${title}: price and quantity (super_admin only)</div>
+        ${packs.map((p) => `
+          <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:8px;">
+            <div style="width:90px;text-transform:capitalize;">${escapeHtml(p.id)}</div>
+            <label style="font-size:12px;color:var(--textSecondary);">Price (&#8377;)
+              <input class="${prefix}-price" data-id="${escapeHtml(p.id)}" type="number" min="1" step="1" value="${p.priceCents / 100}" /></label>
+            <label style="font-size:12px;color:var(--textSecondary);">${qty}
+              <input class="${prefix}-qty" data-id="${escapeHtml(p.id)}" type="number" min="1" step="1" value="${p[qty]}" /></label>
+          </div>`).join('')}
+        <button id="${prefix}-save" style="width:auto;padding:8px 16px;">Save</button>
+        <div class="error" id="${prefix}-error"></div>
+      </div>`;
     el.innerHTML = `
+      <p class="unavailable">Subscription prices charged by Google Play / App Store are set in their consoles: keep them equal to the ones here.</p>
       <p class="unavailable">Pricing table version: ${escapeHtml(data.pricingTableVersion)}. Not yet backed by a real App Store/Play Billing product - see the Subscriptions tab. Changes here apply immediately, no redeploy needed.</p>
       <div class="section-title">Subscription plans</div>
       <table>
@@ -865,6 +880,16 @@
         <button id="sp-save" style="width:auto;padding:8px 16px;margin-top:6px;">Save subscription prices</button>
         <div class="error" id="sp-error"></div>
       </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="label" style="margin-bottom:10px;">AI questions included with each subscription (super_admin only)</div>
+        ${['monthly', 'quarterly', 'annual'].map((k) => `
+          <label style="display:block;font-size:12px;color:var(--textSecondary);margin-bottom:4px;text-transform:capitalize;">${k}</label>
+          <input id="qa-${k}" type="number" min="0" step="1" value="${data.questionAllowances[k]}" />`).join('')}
+        <button id="qa-save" style="width:auto;padding:8px 16px;margin-top:6px;">Save included questions</button>
+        <div class="error" id="qa-error"></div>
+      </div>
+      ${packCard('qp', 'AI question packs', 'questions', data.questionPacks)}
+      ${packCard('mp', 'Compatibility match packs', 'credits', data.matchPackages)}
       <div class="card" style="margin-top:16px;">
         <div class="label" style="margin-bottom:10px;">Edit per-feature unlock prices (paise, super_admin only)</div>
         ${featureInputs}
@@ -891,6 +916,28 @@
         document.getElementById('sp-error').textContent = err.message || 'Failed to save';
       }
     };
+
+    const save = async (errorId, body) => {
+      document.getElementById(errorId).textContent = '';
+      try {
+        await api('/admin/pricing', { method: 'PUT', body: JSON.stringify(body) });
+        renderPricing(el);
+      } catch (err) {
+        document.getElementById(errorId).textContent = err.message || 'Failed to save';
+      }
+    };
+    document.getElementById('qa-save').onclick = () => save('qa-error', {
+      questionAllowances: Object.fromEntries(['monthly', 'quarterly', 'annual'].map((k) => [k, Math.round(Number(document.getElementById('qa-' + k).value))])),
+    });
+    for (const [prefix, key, qty] of [['qp', 'questionPacks', 'questions'], ['mp', 'matchPackages', 'credits']]) {
+      document.getElementById(prefix + '-save').onclick = () => save(prefix + '-error', {
+        [key]: [...document.querySelectorAll('.' + prefix + '-price')].map((input) => ({
+          id: input.dataset.id,
+          priceCents: Math.round(Number(input.value) * 100),
+          [qty]: Math.round(Number(document.querySelector('.' + prefix + '-qty[data-id="' + input.dataset.id + '"]').value)),
+        })),
+      });
+    }
 
     document.getElementById('fp-save').onclick = async () => {
       document.getElementById('fp-error').textContent = '';

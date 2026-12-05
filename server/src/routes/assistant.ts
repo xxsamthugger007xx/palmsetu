@@ -156,7 +156,7 @@ function chatPlan(req: Request, userId: string, charge?: QuestionCharge) {
   if (charge?.reservation) return { free: false, options: { aiEnabled: true } as ChatOptions, ...paid };
   if (getUserTier(userId) === 'premium') {
     // Out of AI questions: still answer, from the built-in knowledge, and say so.
-    return { free: false, options: { aiEnabled: false, noAiNote: '\n\nYour AI questions for this period are used up, so this is a standard answer. You can buy more questions any time.' } as ChatOptions, ...paid };
+    return { free: false, options: { aiEnabled: false, noAiNote: '\n\nYour AI questions for this period are used up, so this is a standard answer.' } as ChatOptions, ...paid };
   }
   const limits = freeChatLimits();
   const localDate = requestLocalDate(req);

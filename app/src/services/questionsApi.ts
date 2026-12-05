@@ -30,6 +30,8 @@ export interface QuestionBalance {
   totalPurchased: number;
   totalUsed: number;
   tier?: 'free' | 'premium';
+  /** True for the owner's test access. */
+  ownerAccess?: boolean;
 }
 
 export interface QuestionPackOrder {

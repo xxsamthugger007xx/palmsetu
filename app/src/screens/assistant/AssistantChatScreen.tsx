@@ -18,6 +18,7 @@ import { assistantApi, AssistantMessage, PremiumCard } from '../../services/assi
 import { streamAssistantMessage, StreamHandle } from '../../services/assistantStream';
 import { questionsApi, QuestionBalance } from '../../services/questionsApi';
 import { BuyQuestionsSheet } from '../../components/BuyQuestionsSheet';
+import { SELLS_PAID_EXTRAS } from '../../hooks/usePaidExtras';
 import { AIThinkingOverlay } from '../../components/AIThinkingOverlay';
 import { useTypewriter } from '../../hooks/useTypewriter';
 import { formatChatTimestamp } from '../../utils/formatChatTimestamp';
@@ -548,7 +549,7 @@ export function AssistantChatScreen() {
           </>
         )}
 
-        {questionBalance && !hasAiQuestions && (
+        {SELLS_PAID_EXTRAS && questionBalance && !hasAiQuestions && (
           <Pressable accessibilityRole="button"
             onPress={() => setBuySheetVisible(true)}
             style={{ alignSelf: 'flex-end', marginBottom: spacing.sm, borderWidth: 1, borderColor: color.accentBorder, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 14 }}
@@ -574,12 +575,12 @@ export function AssistantChatScreen() {
                 </Text>
               )}
             </View>
-            <Pressable accessibilityRole="button"
+            {SELLS_PAID_EXTRAS && (<Pressable accessibilityRole="button"
               onPress={() => setBuySheetVisible(true)}
               style={{ backgroundColor: 'transparent', borderWidth: 1, borderColor: color.accentBorder, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 14, marginLeft: spacing.sm }}
             >
               <Text variant="caption" weight="semibold" style={{ color: color.highlight }}>{t('assistant.buyQuestions')}</Text>
-            </Pressable>
+            </Pressable>)}
           </View>
         )}
 
@@ -612,12 +613,12 @@ export function AssistantChatScreen() {
         </View>
       </PageContainer>
 
-      <BuyQuestionsSheet
+      {SELLS_PAID_EXTRAS && <BuyQuestionsSheet
         visible={buySheetVisible}
         onClose={() => setBuySheetVisible(false)}
         onPurchased={handlePurchased}
         onFullAccessGranted={handleFullAccessGranted}
-      />
+      />}
     </KeyboardAvoidingView>
   );
 }

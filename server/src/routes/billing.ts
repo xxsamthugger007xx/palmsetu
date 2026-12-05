@@ -1,3 +1,4 @@
+import { redeemMasterCoupon } from '../questionWallet/masterCoupon';
 import { getBudgetStatus } from '../ai/budget';
 import { Router, Request } from 'express';
 import { z } from 'zod';
@@ -62,6 +63,8 @@ export function buildBillingRouter() {
   router.post('/validate-coupon', (req, res) => {
     const { code, planId } = req.body ?? {};
     if (typeof code !== 'string' || !code.trim()) return res.json({ valid: false, reason: 'Enter a coupon code.' });
+    // The owner's testing code can be entered here too (it works only for the owner's verified accounts).
+    if (redeemMasterCoupon(currentUserId(req), code)) return res.json({ valid: true, ownerAccess: true, discountPercent: 100 });
     let plan;
     try {
       plan = getPlan(planId);
