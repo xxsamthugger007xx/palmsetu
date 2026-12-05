@@ -10,6 +10,8 @@ import { ChevronRight, Hand, Layers, Heart } from 'lucide-react-native';
 import { FadeInUp } from '../../components/FadeInUp';
 import { StreakChip } from '../../components/StreakChip';
 import { StreakDetailModal } from '../../components/StreakDetailModal';
+import { useAuth } from '../../context/AuthContext';
+import { LoginPromptCard } from '../../components/LoginRequired';
 import { HeroActionCard } from '../../components/HeroActionCard';
 import { ErrorBanner } from '../../components/ErrorState';
 import { isLoadFailure } from '../../utils/loadFailure';
@@ -60,8 +62,10 @@ export function HomeScreen() {
 
   const [loadFailed, setLoadFailed] = React.useState(false);
 
+  const { isGuest } = useAuth();
   const loadHomeData = React.useCallback(async () => {
     setLoadFailed(false);
+    if (isGuest) return; // services (and their data) need a login
     const noteFailure = (err: unknown) => { if (isLoadFailure(err)) setLoadFailed(true); };
     await astrologyApi
       .getProfile()
@@ -104,7 +108,7 @@ export function HomeScreen() {
         setDailyCardRevealedToday(revealed === 'true');
       })
       .catch(() => setDailyCardRevealedToday(false)); // honest fallback: never block the hero card on this failing
-  }, []);
+  }, [isGuest]);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -173,6 +177,24 @@ export function HomeScreen() {
   );
 
   if (!profile) return null; // navigator guards this, but keeps TS happy
+
+  if (isGuest) {
+    return (
+      <PageContainer stars>
+        <View style={styles.brandRow}>
+          <View style={styles.brandMark}>
+            <Image source={require('../../../assets/palm-setu-mark.png')} style={styles.brandMarkImage} resizeMode="cover" />
+          </View>
+          <Text variant="label" tone="accent" style={styles.brandWordmark} numberOfLines={1}>{t('ui.HomeScreen.palmSetu')}</Text>
+        </View>
+        <Text variant="bodySm" tone="secondary">{t(timeOfDayGreetingKey())}</Text>
+        <Text variant="display" weight="semibold" style={{ marginBottom: spacing.sm }}>{profile.name}</Text>
+        <HeroActionCard compact icon={Hand} colors={gradient.feature} title={t('home.hero.palmTitle')} description={t('home.hero.palmDesc')} cta={t('home.hero.palmCta')} onPress={() => navigation.navigate('PalmIntro')} />
+        <HeroActionCard compact icon={Heart} colors={['#C2467A', '#6B2C5E']} title={t('matching.dashboard.title')} description={t('matching.dashboard.subtitle')} cta={t('matching.dashboard.checkCompatibility')} onPress={() => navigation.navigate('Match')} />
+        <LoginPromptCard />
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer onRefresh={loadHomeData} stars>

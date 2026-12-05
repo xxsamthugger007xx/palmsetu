@@ -1,4 +1,5 @@
 {
+  "loginRequired": {"title": "계속하려면 로그인하세요", "subtitle": "이용하려면 무료 계정을 만들거나 로그인하세요. 입력한 정보는 저장됩니다.", "cta": "가입하거나 Google로 계속하기"},
   "welcomeAuth": {"title": "Palm Setu에 오신 것을 환영합니다", "subtitle": "로그인하면 어떤 기기에서도 리딩을 안전하게 보관할 수 있어요. 게스트로 바로 시작할 수도 있어요."},
   "nav": {
     "home": "홈",

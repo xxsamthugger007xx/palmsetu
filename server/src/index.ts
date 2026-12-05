@@ -34,6 +34,7 @@ import { buildMatchingRouter } from './routes/matching';
 import { buildConfigRouter } from './routes/config';
 import { recordApiTiming } from './ops/apiMonitoring';
 import { migrateVastuPropertiesIfNeeded } from './vastu/migratePropertyProfiles';
+import { requireLoginForServices } from './auth/loginGate';
 import { attachAuthContext } from './auth/middleware';
 import { accountsById, vastuPropertiesById, revokedTokens, passwordResetsByHash } from './data/store';
 import { bootstrapSuperAdminIfNeeded } from './auth/adminAuth';
@@ -63,6 +64,8 @@ app.use(express.json({ limit: '1mb', verify: keepRawBody }));
 // globally and before every route below, since it never rejects a request
 // on its own (only requireAccount, used selectively per-route, does).
 app.use(attachAuthContext);
+// Guests can browse and finish setup; using any service (or paying) needs a login. See auth/loginGate.ts.
+app.use(requireLoginForServices);
 // Carries the caller's id into the AI provider layer so spend can be attributed per user.
 app.use(runWithAiUser);
 // Real request-level timing/error-rate log, backing the admin panel's API Monitoring tab.

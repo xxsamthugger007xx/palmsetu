@@ -10,6 +10,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { RootStackParamList, MainTabParamList } from './types';
 import { color, spacing } from '../theme/tokens';
 import { BlurTargetView } from 'expo-blur';
+import { LoginGate } from '../components/LoginRequired';
 import { BottomNavBar } from '../components/BottomNavBar';
 import { useUserProfile } from '../context/UserProfileContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -149,7 +150,9 @@ function MainTabs() {
       // what each is labelled, exactly as before.
       tabBar={(props) => <BottomNavBar {...props} blurTarget={blurTargetFor(props.state.routes[props.state.index].name)} />}
       screenLayout={({ children, route }) => (
-        <BlurTargetView ref={blurTargetFor(route.name)} style={{ flex: 1 }}>{children}</BlurTargetView>
+        <BlurTargetView ref={blurTargetFor(route.name)} style={{ flex: 1 }}>
+          <LoginGate route={route.name} tab>{children}</LoginGate>
+        </BlurTargetView>
       )}
     >
       <Tabs.Screen name="Home" component={HomeScreen} options={{ title: tabLabel.Home }} />
@@ -252,7 +255,11 @@ export function RootNavigator() {
         trackScreenChange(name, name ? ROUTE_TO_FEATURE[name as keyof RootStackParamList] : undefined);
       }}
     >
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator
+        screenOptions={{ headerShown: false }}
+        // Guests can look around; opening any service (or a payment screen) asks them to log in first.
+        screenLayout={({ children, route }) => <LoginGate route={route.name}>{children}</LoginGate>}
+      >
         {!hasSeenWelcomeAuth && !profile ? (
           // The very first screen a new user sees: sign in, or continue as a guest.
           <>

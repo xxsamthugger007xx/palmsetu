@@ -62,6 +62,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsGuest(false);
         setAccount(me.account);
         configurePurchases(me.account.id);
+        // The server renews the login while the app is in use.
+        if (me.token) {
+          await tokenStorage.set(TOKEN_KEY, me.token);
+          setAuthToken(me.token);
+        }
       }
     } catch {
       // Offline on first launch, or the stored token has expired/is

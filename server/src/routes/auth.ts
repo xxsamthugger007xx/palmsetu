@@ -177,6 +177,11 @@ export function buildAuthRouter(verifyGoogle: (idToken: string) => Promise<Googl
     let account = accountsById.findOneByField('googleSub', identity.sub) ?? findAccountByEmail(identity.email);
     let created = false;
     if (account) {
+      // Someone may have registered this address without owning it. If it was never verified, Google's proof wins:
+      // drop that password and sign out every existing session before linking.
+      if (!account.googleSub && !account.emailVerified) {
+        account = { ...account, passwordHash: await hashPassword(randomBytes(32).toString('hex')), tokenVersion: (account.tokenVersion ?? 0) + 1 };
+      }
       account = { ...account, googleSub: identity.sub, emailVerified: true, updatedAt: now };
       accountsById.set(account.id, account);
     } else {
@@ -275,7 +280,10 @@ export function buildAuthRouter(verifyGoogle: (idToken: string) => Promise<Googl
     }
     const account = accountsById.get(auth.userId);
     if (!account) return res.status(404).json({ error: 'Account not found', code: 'NOT_FOUND' });
-    res.json({ isGuest: false, account: accountPublicShape(account) });
+    // Sliding login: someone who keeps using the app gets a fresh 30-day token (at most once a day), so only
+    // people away for a month have to log in again.
+    const stale = auth.exp !== undefined && auth.exp * 1000 - Date.now() < 29 * 86_400_000;
+    res.json({ isGuest: false, account: accountPublicShape(account), ...(stale ? { token: signUserToken(account.id, account.tokenVersion ?? 0) } : {}) });
   });
 
   // --- Password reset ---------------------------------------------------------

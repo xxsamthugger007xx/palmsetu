@@ -1,4 +1,5 @@
 {
+  "loginRequired": {"title": "Zum Fortfahren anmelden", "subtitle": "Erstelle ein kostenloses Konto oder melde dich an, um dies zu nutzen. Deine Angaben bleiben gespeichert.", "cta": "Registrieren oder mit Google fortfahren"},
   "welcomeAuth": {"title": "Willkommen bei Palm Setu", "subtitle": "Melde dich an, um deine Deutungen auf jedem Gerät zu behalten, oder starte direkt als Gast."},
   "nav": {
     "home": "Start",

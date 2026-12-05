@@ -1,4 +1,5 @@
 {
+  "loginRequired": {"title": "请登录后继续", "subtitle": "创建免费账号或登录后即可使用，您的资料会保留。", "cta": "注册或使用 Google 继续"},
   "welcomeAuth": {"title": "欢迎使用 Palm Setu", "subtitle": "登录即可在任何设备上保存您的解读，也可以直接以访客身份开始。"},
   "nav": {
     "home": "首页",

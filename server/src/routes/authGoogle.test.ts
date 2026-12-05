@@ -40,6 +40,14 @@ describe('POST /auth/google', () => {
     expect(findAccountByEmail(email)?.googleSub).toBe(`sub-${email}`);
   });
 
+  it('locks out a password set by someone who never verified the address, once Google proves who owns it', async () => {
+    const email = `takeover-${Date.now()}@example.com`;
+    await request(appWith(null)).post('/auth/signup').send({ email, password: 'password123' });
+    expect((await request(appWith(null)).post('/auth/login').send({ email, password: 'password123' })).status).toBe(200);
+    await request(appWith({ sub: `sub-${email}`, email, emailVerified: true })).post('/auth/google').send({ idToken: TOKEN });
+    expect((await request(appWith(null)).post('/auth/login').send({ email, password: 'password123' })).status).toBe(401);
+  });
+
   it('rejects an invalid token and an unverified Google email', async () => {
     expect((await request(appWith(null)).post('/auth/google').send({ idToken: TOKEN })).status).toBe(401);
     const unverified = appWith({ sub: 's', email: 'u@example.com', emailVerified: false });

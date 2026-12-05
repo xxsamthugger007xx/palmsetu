@@ -1,4 +1,5 @@
 {
+  "loginRequired": {"title": "Masuk untuk melanjutkan", "subtitle": "Buat akun gratis atau masuk untuk menggunakan ini. Data kamu tersimpan.", "cta": "Daftar atau lanjutkan dengan Google"},
   "welcomeAuth": {"title": "Selamat datang di Palm Setu", "subtitle": "Masuk agar bacaanmu tersimpan di perangkat apa pun, atau langsung mulai sebagai tamu."},
   "nav": {
     "home": "Beranda",

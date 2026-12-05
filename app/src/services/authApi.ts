@@ -31,7 +31,7 @@ export const authApi = {
 
   resendVerification: () => request<{ ok: true }>(BASE_URL, '/auth/resend-verification', { method: 'POST' }),
 
-  me: () => request<{ isGuest: true; userId: string } | { isGuest: false; account: AccountPublic }>(BASE_URL, '/auth/me'),
+  me: () => request<{ isGuest: true; userId: string } | { isGuest: false; account: AccountPublic; token?: string }>(BASE_URL, '/auth/me'),
 
   logOut: () => request<{ ok: true }>(BASE_URL, '/auth/logout', { method: 'POST' }),
 

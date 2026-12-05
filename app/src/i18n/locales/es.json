@@ -1,4 +1,5 @@
 {
+  "loginRequired": {"title": "Inicia sesión para continuar", "subtitle": "Crea una cuenta gratis o inicia sesión para usar esto. Tus datos se guardan.", "cta": "Regístrate o continúa con Google"},
   "welcomeAuth": {"title": "Te damos la bienvenida a Palm Setu", "subtitle": "Inicia sesión para conservar tus lecturas en cualquier dispositivo, o empieza ahora como invitado."},
   "nav": {
     "home": "Inicio",
