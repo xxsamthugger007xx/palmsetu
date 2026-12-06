@@ -1,3 +1,4 @@
+import { userIdentities } from '../data/store';
 import express from 'express';
 import request from 'supertest';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -27,6 +28,8 @@ describe('POST /auth/google', () => {
     expect(first.status).toBe(200);
     expect(first.body.created).toBe(true);
     expect(first.body.account.emailVerified).toBe(true);
+    // The app must not ask a Google user for their name again: it is saved from Google straight away.
+    expect(userIdentities.get(first.body.account.id)?.name).toBeTruthy();
     const second = await request(app).post('/auth/google').send({ idToken: TOKEN });
     expect(second.body.created).toBe(false);
     expect(second.body.account.id).toBe(first.body.account.id);

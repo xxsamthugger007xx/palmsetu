@@ -1,14 +1,14 @@
 import { getConfig, setConfig } from './runtimeConfig';
 
 /**
- * Palm Setu Marriage Compatibility packages - Spark/Flame/Eternal. Same
+ * Palm Setu Reports packages - one report, or a pack of three. Same
  * admin-editable runtime-config pattern as data/questionPackages.ts: base
  * figures are durable config (data/runtimeConfig.ts), editable live with
  * no redeploy, and every derived field (discount %) is recomputed from
  * whatever is currently set.
  */
 
-export type MatchPackageId = 'spark' | 'flame' | 'eternal';
+export type MatchPackageId = 'single' | 'trio';
 
 export interface MatchPackageBase {
   id: MatchPackageId;
@@ -31,20 +31,15 @@ export interface MatchPackage {
 }
 
 const LABELS: Record<MatchPackageId, string> = {
-  spark: 'Spark',
-  flame: 'Flame',
-  eternal: 'Eternal',
+  single: '1 Report',
+  trio: '3 Reports',
 };
 
-// Placeholder figures per the spec (Phase 2 kickoff, 2026-12-05): Spark
-// ₹474/1 match, Flame ₹759/10 matches, Eternal ₹949/25 matches - these are
-// explicitly placeholders the admin can change later from the pricing
-// panel (data/runtimeConfig.ts), same honesty caveat as
-// questionPackages.ts's DEFAULT_BASE comment.
+// Launch pricing (2026-12-06): ₹299 for 1 report, ₹399 for 3 reports. The
+// admin can change these live from the pricing panel (data/runtimeConfig.ts).
 const DEFAULT_BASE: MatchPackageBase[] = [
-  { id: 'spark', credits: 1, priceCents: 47_400, originalPriceCents: null, isBestValue: false },
-  { id: 'flame', credits: 10, priceCents: 75_900, originalPriceCents: null, isBestValue: true },
-  { id: 'eternal', credits: 25, priceCents: 94_900, originalPriceCents: null, isBestValue: false },
+  { id: 'single', credits: 1, priceCents: 29_900, originalPriceCents: null, isBestValue: false },
+  { id: 'trio', credits: 3, priceCents: 39_900, originalPriceCents: null, isBestValue: true },
 ];
 
 const CONFIG_KEY = 'matchPackageBasePrices';
@@ -70,7 +65,11 @@ function computePackages(base: MatchPackageBase[]): MatchPackage[] {
 }
 
 export function getMatchPackageBasePrices(): MatchPackageBase[] {
-  return getConfig(CONFIG_KEY, DEFAULT_BASE);
+  const stored = getConfig(CONFIG_KEY, DEFAULT_BASE);
+  // A database saved before the 1/3-report packs existed holds retired ids
+  // (spark/flame/eternal): ignore those and serve the current packs.
+  const current = stored.filter((p) => p.id in LABELS);
+  return current.length === DEFAULT_BASE.length ? current : DEFAULT_BASE;
 }
 
 export function setMatchPackageBasePrices(packs: MatchPackageBase[]): MatchPackageBase[] {

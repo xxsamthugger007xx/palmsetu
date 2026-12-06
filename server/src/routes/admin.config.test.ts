@@ -72,18 +72,18 @@ describe('routes/admin - live config (pricing, AI budget, feature flags, admin u
   it('PUT /admin/pricing changes question packs, match packs and included questions, ignoring bad values', async () => {
     const res = await request(app).put('/admin/pricing').set('Authorization', `Bearer ${superToken}`).send({
       questionPacks: [{ id: 'silver', priceCents: 34900, questions: 4 }, { id: 'gold', priceCents: -5, questions: 2.5 }],
-      matchPackages: [{ id: 'spark', priceCents: 39900, credits: 2 }],
+      matchPackages: [{ id: 'single', priceCents: 39900, credits: 2 }],
       questionAllowances: { monthly: 3, annual: -1 },
     });
     expect(res.status).toBe(200);
     expect(res.body.questionPacks.map((p: any) => [p.id, p.questions, p.priceCents])).toEqual([['silver', 4, 34900], ['gold', 5, 39900]]);
-    expect(res.body.matchPackages[0]).toMatchObject({ id: 'spark', credits: 2, priceCents: 39900 });
+    expect(res.body.matchPackages[0]).toMatchObject({ id: 'single', credits: 2, priceCents: 39900 });
     expect(res.body.questionAllowances).toMatchObject({ monthly: 3, annual: 10 });
     expect(res.body.subscriptionPlans).toBeDefined();
     // put the defaults back for other tests
     await request(app).put('/admin/pricing').set('Authorization', `Bearer ${superToken}`).send({
       questionPacks: [{ id: 'silver', priceCents: 29900, questions: 3 }],
-      matchPackages: [{ id: 'spark', priceCents: 47400, credits: 1 }],
+      matchPackages: [{ id: 'single', priceCents: 29900, credits: 1 }],
       questionAllowances: { monthly: 2 },
     });
   });

@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { IconBadge } from '../../components/IconBadge';
 import { StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -85,9 +86,7 @@ export function GemstoneLandingScreen() {
       <FadeInUp delay={100}>
       <Card elevated style={{ borderColor: tint.soft }}>
         <View style={styles.cardHeader}>
-          <View style={[styles.iconWrap, { backgroundColor: tint.soft }]}>
-            <Gem size={22} color={tint.solid} strokeWidth={1.75} />
-          </View>
+          <IconBadge icon={Gem} tint={tint} size={46} />
           <View style={styles.premiumBadge}>
             <Crown size={12} color={color.gold} strokeWidth={2} />
             <Text variant="caption" weight="semibold" style={{ color: color.gold, marginLeft: 4 }}>{t('common.premium')}</Text>

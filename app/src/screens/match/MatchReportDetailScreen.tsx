@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { LayoutChangeEvent, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, LayoutChangeEvent, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +26,7 @@ import {
 import { astrologyApi } from '../../services/astrologyApi';
 import { BirthProfile, NatalSummary } from '../../types/astrology';
 import { appLocale } from '../../utils/locale';
+import { exportReportPdf } from '../../utils/exportReportPdf';
 import { shareText } from '../../utils/shareContent';
 import { useUserProfile } from '../../context/UserProfileContext';
 
@@ -128,8 +129,8 @@ export function MatchReportDetailScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const [sectionsOpen, setSectionsOpen] = useState(false);
-  const [pdfNotice, setPdfNotice] = useState(false);
-  const pdfNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   // Plain state (not a ref) so reading it in jumpTo is an ordinary render
   // value, not a ref access - onLayout fires outside render, so updating
@@ -156,7 +157,6 @@ export function MatchReportDetailScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  React.useEffect(() => () => { if (pdfNoticeTimer.current) clearTimeout(pdfNoticeTimer.current); }, []);
 
   const profileAName = myProfile?.name || t('matching.dashboard.you');
   const profileBName = profileB ? `${profileB.firstName} ${profileB.lastName}` : t('matching.report.profileBFallbackName');
@@ -184,9 +184,12 @@ export function MatchReportDetailScreen() {
   };
 
   const showPdfNotice = () => {
-    setPdfNotice(true);
-    if (pdfNoticeTimer.current) clearTimeout(pdfNoticeTimer.current);
-    pdfNoticeTimer.current = setTimeout(() => setPdfNotice(false), 4000);
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    setPdfNotice(null);
+    exportReportPdf(reportId)
+      .catch((e) => setPdfNotice(asApiError(e).message || t('matching.report.pdfFailed')))
+      .finally(() => setPdfBusy(false));
   };
 
   const shareCertificate = (calc: MatchCalculationResult) => {
@@ -281,15 +284,15 @@ export function MatchReportDetailScreen() {
           <ChevronDown size={16} color={color.textSecondary} />
         </Pressable>
         <Pressable onPress={showPdfNotice} style={styles.pdfButton} accessibilityRole="button" accessibilityLabel={t('matching.report.downloadPdf')}>
-          <Download size={16} color={color.textPrimary} />
-          <Text variant="bodySm" weight="semibold">{t('matching.report.downloadPdf')}</Text>
+          {pdfBusy ? <ActivityIndicator size="small" color={color.textPrimary} /> : <Download size={16} color={color.textPrimary} />}
+          <Text variant="bodySm" weight="semibold">{pdfBusy ? t('matching.report.preparingPdf') : t('matching.report.downloadPdf')}</Text>
         </Pressable>
       </View>
 
-      {pdfNotice && (
+      {!!pdfNotice && (
         <Card style={styles.pdfNoticeCard}>
-          <Text variant="bodySm" style={{ flex: 1 }}>{t('matching.report.pdfComingSoon')}</Text>
-          <Pressable onPress={() => setPdfNotice(false)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('a11y.close')}>
+          <Text variant="bodySm" style={{ flex: 1 }}>{pdfNotice}</Text>
+          <Pressable onPress={() => setPdfNotice(null)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('a11y.close')}>
             <X size={16} color={color.textSecondary} />
           </Pressable>
         </Card>

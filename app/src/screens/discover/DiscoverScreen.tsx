@@ -1,6 +1,7 @@
 import { usePaidExtrasVisible } from '../../hooks/usePaidExtras';
+import { IconBadge } from '../../components/IconBadge';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -33,6 +34,12 @@ const MODULE_I18N_KEY: Record<string, string> = {
   vastu: 'vastu',
   'self-discovery': 'selfDiscovery',
   gemstone: 'gemstone',
+};
+
+/** Illustrated artwork for the two headline tiles (made for the app; the other tiles keep their icon badges). */
+const ART: Record<string, number> = {
+  tarot: require('../../../assets/astrology/tarot-cards.webp'),
+  astrology: require('../../../assets/astrology/zodiac-wheel.webp'),
 };
 
 const iconFor: Record<string, typeof Sparkles> = {
@@ -183,10 +190,15 @@ function HeroTile({
           <Animated.View
             style={[
               styles.heroIconBadge,
+              !!ART[module.id] && styles.heroIconBadgeArt,
               { transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }] },
             ]}
           >
-            <Icon size={24} color="#ffffff" strokeWidth={1.75} />
+            {ART[module.id] ? (
+              <Image source={ART[module.id]} style={styles.heroArt} accessibilityIgnoresInvertColors />
+            ) : (
+              <Icon size={24} color="#ffffff" strokeWidth={1.75} />
+            )}
           </Animated.View>
           <View style={styles.heroArrow}>
             <ArrowRight size={16} color="#ffffff" strokeWidth={2} />
@@ -233,9 +245,7 @@ function FeatureCard({
   return (
     <Card elevated style={[styles.card, style]} onPress={onPress}>
       <View style={styles.cardTop}>
-        <View style={[styles.iconWrap, { backgroundColor: tint.soft }]}>
-          <Icon size={16} color={tint.solid} strokeWidth={1.75} />
-        </View>
+        <IconBadge icon={Icon} tint={tint} size={36} />
         <ChevronRight size={14} color={color.textMuted} />
       </View>
       <Text variant="bodySm" weight="semibold" style={{ marginTop: spacing.sm }}>
@@ -295,6 +305,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  heroIconBadgeArt: { width: 108, height: 108, borderRadius: 26, overflow: 'hidden', backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  heroArt: { width: 108, height: 108, borderRadius: 26 },
   heroIconBadge: {
     width: 48,
     height: 48,

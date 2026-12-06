@@ -1,13 +1,21 @@
 {
-  "loginRequired": {"title": "请登录后继续", "subtitle": "创建免费账号或登录后即可使用，您的资料会保留。", "cta": "注册或使用 Google 继续"},
-  "welcomeAuth": {"title": "欢迎使用 Palm Setu", "subtitle": "登录即可在任何设备上保存您的解读，也可以直接以访客身份开始。"},
+  "loginRequired": {
+    "title": "请登录后继续",
+    "subtitle": "创建免费账号或登录后即可使用，您的资料会保留。",
+    "cta": "注册或使用 Google 继续"
+  },
+  "welcomeAuth": {
+    "title": "欢迎使用 Palm Setu",
+    "subtitle": "登录即可在任何设备上保存您的解读，也可以直接以访客身份开始。"
+  },
   "nav": {
     "home": "首页",
     "palmScan": "手相",
     "discover": "发现",
     "wellness": "健康",
     "profile": "我的",
-    "match": "Match"
+    "match": "Match",
+    "reports": "报告"
   },
   "common": {
     "continue": "继续",
@@ -156,7 +164,15 @@
       "connection": "缘分",
       "tools": "工具"
     },
-    "moonInSign": "月亮在{{sign}}"
+    "moonInSign": "月亮在{{sign}}",
+    "ask": {
+      "placeholder": "问问爱情、事业、财运...",
+      "send": "问AI",
+      "title": "为你推荐的问题",
+      "q1": "我什么时候能找到更好的工作？",
+      "q2": "现在适合开始新的事情吗？",
+      "q3": "我的手相对爱情有什么提示？"
+    }
   },
   "wellness": {
     "defaultSubtitle": "无论何时有空，都可以做一些小小的重置。",
@@ -320,6 +336,7 @@
     "feedback": "反馈",
     "privacyPolicy": "隐私政策",
     "signOut": "退出登录",
+    "signingOut": "正在退出登录…",
     "deleteAccountTitle": "删除账户",
     "deleteAccountDesc": "这将永久删除你的账户、解读和日记数据，且无法恢复。",
     "guestBannerTitle": "以访客身份浏览",
@@ -1479,6 +1496,7 @@
       "editSelf": "Edit your profile",
       "editSecondPerson": "Change selected profile",
       "selectMatchType": "Select Match Type",
+      "checkHint": "请选择对方和匹配类型后继续",
       "checkCompatibilityCta": "Check Compatibility",
       "retry": "Retry",
       "calculationFailedGeneric": "Compatibility calculation failed. Your credit has not been charged."
@@ -1631,7 +1649,34 @@
       "founderMessage": "Thank you for trusting Palm Setu with one of life's most meaningful decisions. This report blends traditional Vedic Kundli Milan methodology with a modern, accessible presentation - built to inform and reflect, never to decide for you.",
       "founderSignoff": "- The Palm Setu Team",
       "disclaimer": "Astrological compatibility reports are based on the birth details provided by users and traditional astrological principles. These reports are intended for informational and personal reflection purposes and should not be treated as a guaranteed prediction of relationship outcomes or a substitute for professional advice.",
-      "profileBFallbackName": "This Person"
+      "profileBFallbackName": "This Person",
+      "preparingPdf": "正在准备PDF...",
+      "pdfFailed": "无法生成PDF，请重试。"
     }
+  },
+  "reports": {
+    "title": "报告",
+    "subtitle": "可保存和分享的详细占星报告",
+    "premium": "高级版",
+    "heroTitle": "婚姻匹配报告",
+    "heroDesc": "为两个人生成的完整Kundli合盘报告，可下载为PDF。",
+    "available": "可用报告：{{count}}",
+    "create": "生成报告",
+    "included": "报告内容",
+    "inc1": "满分36的Guna Milan得分及全部8项Koota",
+    "inc2": "Bhava Milan与Graha Milan",
+    "inc3": "两人的本命盘（D1和D9）",
+    "inc4": "Mangal、Nadi、Bhakoot和Shadashtak Dosha",
+    "inc5": "化解方法、幸运数字与颜色",
+    "inc6": "下载PDF，保存或分享",
+    "pricingTitle": "购买报告",
+    "perReport": "每份报告{{price}}",
+    "save": "节省{{amount}}",
+    "buy": "购买",
+    "buyUnavailable": "此版本应用暂不支持购买报告。",
+    "yourReports": "我的报告",
+    "viewAll": "查看全部",
+    "empty": "已完成的报告会显示在这里。",
+    "forName": "与{{name}}的报告"
   }
 }

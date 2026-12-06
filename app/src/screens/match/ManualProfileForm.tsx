@@ -94,6 +94,7 @@ export function ManualProfileForm({
   state,
   onChange,
   originFamily,
+  backToFamily,
   onBack,
   onNext,
   onPrevious,
@@ -106,6 +107,8 @@ export function ManualProfileForm({
   state: ManualProfileFormState;
   onChange: (next: ManualProfileFormState) => void;
   originFamily: boolean;
+  /** Back goes to the Family tab (set when there is no Recents tab to go back to). Defaults to `originFamily`. */
+  backToFamily?: boolean;
   /** Only shown on step 0 when this flow was entered from the Family tab - returns to the Family list. */
   onBack: () => void;
   onNext: () => void;
@@ -139,7 +142,7 @@ export function ManualProfileForm({
         <Pressable onPress={onBack} style={styles.backLink} accessibilityRole="button">
           <ChevronLeft size={16} color={color.accent} />
           <Text variant="bodySm" tone="accent" style={{ marginLeft: 2 }}>
-            {originFamily ? t('matching.manualForm.backToFamily') : t('matching.manualForm.backToRecents')}
+            {(backToFamily ?? originFamily) ? t('matching.manualForm.backToFamily') : t('matching.manualForm.backToRecents')}
           </Text>
         </Pressable>
         <Text variant="label" tone="muted">{t('matching.manualForm.firstName')}</Text>

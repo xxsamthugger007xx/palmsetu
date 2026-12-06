@@ -29,6 +29,7 @@ import { OnboardingScreen } from '../screens/onboarding/OnboardingScreen';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { PalmHubScreen } from '../screens/palm/PalmHubScreen';
 import { DiscoverScreen } from '../screens/discover/DiscoverScreen';
+import { ReportsHubScreen } from '../screens/reports/ReportsHubScreen';
 import { WellnessScreen } from '../screens/wellness/WellnessScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { PalmIntroScreen } from '../screens/palm/PalmIntroScreen';
@@ -137,6 +138,7 @@ function MainTabs() {
     Home: t('nav.home'),
     PalmScan: t('nav.palmScan'),
     Discover: t('nav.discover'),
+    Reports: t('nav.reports'),
     Wellness: t('nav.wellness'),
     Profile: t('nav.profile'),
   };
@@ -159,6 +161,7 @@ function MainTabs() {
       <Tabs.Screen name="Home" component={HomeScreen} options={{ title: tabLabel.Home }} />
       <Tabs.Screen name="PalmScan" component={PalmHubScreen} options={{ title: tabLabel.PalmScan }} />
       <Tabs.Screen name="Discover" component={DiscoverScreen} options={{ title: tabLabel.Discover }} />
+      <Tabs.Screen name="Reports" component={ReportsHubScreen} options={{ title: tabLabel.Reports }} />
       <Tabs.Screen name="Wellness" component={WellnessScreen} options={{ title: tabLabel.Wellness }} />
       <Tabs.Screen name="Profile" component={ProfileScreen} options={{ title: tabLabel.Profile }} />
     </Tabs.Navigator>
@@ -177,10 +180,10 @@ const ROUTE_TO_FEATURE: Partial<Record<keyof RootStackParamList | keyof MainTabP
   GemstoneLanding: 'gemstone', GemstoneGoal: 'gemstone', GemstoneReport: 'gemstone', GemstoneHistory: 'gemstone',
   VastuLanding: 'vastu', VastuCompass: 'vastu', VastuPropertyForm: 'vastu', VastuReport: 'vastu', VastuHistory: 'vastu',
   PalmScan: 'palm', PalmReport: 'palm',
-  Match: 'matching', MatchPastMatches: 'matching', MatchReportDetail: 'matching',
+  Reports: 'matching', Match: 'matching', MatchPastMatches: 'matching', MatchReportDetail: 'matching',
 };
 
-const MAIN_TAB_ROUTE_NAMES = new Set<keyof MainTabParamList>(['Home', 'PalmScan', 'Discover', 'Wellness', 'Profile']);
+const MAIN_TAB_ROUTE_NAMES = new Set<keyof MainTabParamList>(['Home', 'PalmScan', 'Discover', 'Reports', 'Wellness', 'Profile']);
 
 /** The floating "Ask AI" button appears on every main dashboard tab (Home,
  * Palm Scan, Discover, Wellness, Profile), but never once the user drills

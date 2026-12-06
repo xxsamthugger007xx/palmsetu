@@ -3,7 +3,7 @@ import { Animated, LayoutChangeEvent, PanResponder, Platform, Pressable, StyleSh
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Home, ScanLine, Compass, Leaf, User, LucideIcon } from 'lucide-react-native';
+import { Home, ScanLine, Compass, Leaf, User, ScrollText, LucideIcon } from 'lucide-react-native';
 import { Text } from './Text';
 import { color, radius, spacing } from '../theme/tokens';
 import { MainTabParamList } from '../navigation/types';
@@ -13,6 +13,7 @@ const TAB_ICON: Record<keyof MainTabParamList, LucideIcon> = {
   Home: Home,
   PalmScan: ScanLine,
   Discover: Compass,
+  Reports: ScrollText,
   Wellness: Leaf,
   Profile: User,
 };
@@ -33,7 +34,7 @@ function NavLabel({ lit, label, Icon }: { lit: boolean; label: string; Icon: Luc
       }]}
     >
       <Icon size={18} color={lit ? color.onPrimary : color.textSecondary} strokeWidth={lit ? 2.25 : 1.75} />
-      {/* Five tabs share a phone's width: one line each, never wrapping out of the bar. */}
+      {/* Six tabs share a phone's width: one line each, never wrapping out of the bar. */}
       <Text
         variant="caption"
         weight={lit ? 'semibold' : 'regular'}

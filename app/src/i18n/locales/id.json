@@ -1,13 +1,21 @@
 {
-  "loginRequired": {"title": "Masuk untuk melanjutkan", "subtitle": "Buat akun gratis atau masuk untuk menggunakan ini. Data kamu tersimpan.", "cta": "Daftar atau lanjutkan dengan Google"},
-  "welcomeAuth": {"title": "Selamat datang di Palm Setu", "subtitle": "Masuk agar bacaanmu tersimpan di perangkat apa pun, atau langsung mulai sebagai tamu."},
+  "loginRequired": {
+    "title": "Masuk untuk melanjutkan",
+    "subtitle": "Buat akun gratis atau masuk untuk menggunakan ini. Data kamu tersimpan.",
+    "cta": "Daftar atau lanjutkan dengan Google"
+  },
+  "welcomeAuth": {
+    "title": "Selamat datang di Palm Setu",
+    "subtitle": "Masuk agar bacaanmu tersimpan di perangkat apa pun, atau langsung mulai sebagai tamu."
+  },
   "nav": {
     "home": "Beranda",
     "palmScan": "Telapak",
     "discover": "Jelajahi",
     "wellness": "Kesehatan",
     "profile": "Profil",
-    "match": "Match"
+    "match": "Match",
+    "reports": "Laporan"
   },
   "common": {
     "continue": "Lanjutkan",
@@ -156,7 +164,15 @@
       "connection": "Hubungan",
       "tools": "Alat"
     },
-    "moonInSign": "Bulan di {{sign}}"
+    "moonInSign": "Bulan di {{sign}}",
+    "ask": {
+      "placeholder": "Tanyakan soal cinta, karier, uang...",
+      "send": "Tanya AI",
+      "title": "Pertanyaan untukmu",
+      "q1": "Kapan aku mendapat pekerjaan yang lebih baik?",
+      "q2": "Apakah ini saat yang tepat untuk memulai hal baru?",
+      "q3": "Apa kata telapak tanganku tentang cinta?"
+    }
   },
   "wellness": {
     "defaultSubtitle": "Beberapa reset kecil, kapan pun Anda punya waktu.",
@@ -320,6 +336,7 @@
     "feedback": "Masukan",
     "privacyPolicy": "Kebijakan privasi",
     "signOut": "Keluar",
+    "signingOut": "Sedang keluar…",
     "deleteAccountTitle": "Hapus akun",
     "deleteAccountDesc": "Ini akan menghapus akun, pembacaan, dan data jurnal Anda secara permanen. Tindakan ini tidak dapat dibatalkan.",
     "guestBannerTitle": "Menjelajah sebagai tamu",
@@ -1479,6 +1496,7 @@
       "editSelf": "Edit your profile",
       "editSecondPerson": "Change selected profile",
       "selectMatchType": "Select Match Type",
+      "checkHint": "Pilih seseorang dan jenis kecocokan untuk melanjutkan",
       "checkCompatibilityCta": "Check Compatibility",
       "retry": "Retry",
       "calculationFailedGeneric": "Compatibility calculation failed. Your credit has not been charged."
@@ -1631,7 +1649,34 @@
       "founderMessage": "Thank you for trusting Palm Setu with one of life's most meaningful decisions. This report blends traditional Vedic Kundli Milan methodology with a modern, accessible presentation - built to inform and reflect, never to decide for you.",
       "founderSignoff": "- The Palm Setu Team",
       "disclaimer": "Astrological compatibility reports are based on the birth details provided by users and traditional astrological principles. These reports are intended for informational and personal reflection purposes and should not be treated as a guaranteed prediction of relationship outcomes or a substitute for professional advice.",
-      "profileBFallbackName": "This Person"
+      "profileBFallbackName": "This Person",
+      "preparingPdf": "Menyiapkan PDF...",
+      "pdfFailed": "Tidak dapat membuat PDF. Silakan coba lagi."
     }
+  },
+  "reports": {
+    "title": "Laporan",
+    "subtitle": "Laporan astrologi lengkap yang bisa kamu simpan dan bagikan",
+    "premium": "PREMIUM",
+    "heroTitle": "Laporan Kecocokan Pernikahan",
+    "heroDesc": "Laporan pencocokan Kundli lengkap untuk dua orang, siap diunduh sebagai PDF.",
+    "available": "Laporan tersedia: {{count}}",
+    "create": "Buat laporan",
+    "included": "Isi laporan",
+    "inc1": "Skor Guna Milan dari 36 dengan 8 koota",
+    "inc2": "Bhava Milan dan Graha Milan",
+    "inc3": "Bagan kelahiran (D1 dan D9) kedua orang",
+    "inc4": "Dosha Mangal, Nadi, Bhakoot, dan Shadashtak",
+    "inc5": "Penangkal, angka dan warna keberuntungan",
+    "inc6": "Unduh sebagai PDF untuk disimpan atau dibagikan",
+    "pricingTitle": "Dapatkan laporan",
+    "perReport": "{{price}} per laporan",
+    "save": "Hemat {{amount}}",
+    "buy": "Beli",
+    "buyUnavailable": "Pembelian laporan belum tersedia di versi aplikasi ini.",
+    "yourReports": "Laporan kamu",
+    "viewAll": "Lihat semua",
+    "empty": "Laporan yang sudah selesai akan muncul di sini.",
+    "forName": "Untuk {{name}}"
   }
 }

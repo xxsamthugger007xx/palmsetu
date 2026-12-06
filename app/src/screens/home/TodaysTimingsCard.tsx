@@ -5,7 +5,9 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Send } from 'lucide-react-native';
+import { Send, Sparkles, Sun, Clock, Target, ShieldAlert, OctagonAlert, Ban, LucideIcon } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Floating } from '../../components/Floating';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
 import { color, radius, spacing, typography } from '../../theme/tokens';
@@ -114,17 +116,26 @@ function SuggestedQuestionPill({ question }: { question: string }) {
 }
 
 function CardShell({
-  emoji, title, illustrationTint, children,
+  icon: Icon, title, illustrationTint, children,
 }: {
-  emoji: string; title: string; illustrationTint: string; children: React.ReactNode;
+  icon: LucideIcon; title: string; illustrationTint: string; children: React.ReactNode;
 }) {
   return (
     <View style={[styles.cardInner, { width: CARD_WIDTH }]}>
       <View style={styles.cardTopRow}>
         <Text style={styles.cardTitle}>{title}</Text>
-        <View style={[styles.iconBubble, { backgroundColor: illustrationTint + '22', borderColor: illustrationTint + '55' }]}>
-          <Text style={styles.iconEmoji}>{emoji}</Text>
-        </View>
+        {/* A glowing, gently floating badge instead of an emoji: tinted glass disc, bright rim, line icon. */}
+        <Floating size={46} tint={illustrationTint} style={{ marginTop: -2 }}>
+          <LinearGradient
+            colors={[illustrationTint + '55', illustrationTint + '14']}
+            start={{ x: 0.1, y: 0 }}
+            end={{ x: 0.9, y: 1 }}
+            style={[styles.iconBubble, { borderColor: illustrationTint + '99' }]}
+          >
+            <View style={[styles.iconSheen]} />
+            <Icon size={22} color={illustrationTint} strokeWidth={1.8} />
+          </LinearGradient>
+        </Floating>
       </View>
       {children}
     </View>
@@ -136,7 +147,7 @@ function ShubhMuhuratCard({ windows, now }: { windows: SerializedChoghadiyaWindo
   const next = windows.find((w) => phaseOf(w.start, w.end, now) === 'before');
   const shown = current ?? next;
   return (
-    <CardShell emoji="✨" illustrationTint={color.gold} title="Shubh Muhurat">
+    <CardShell icon={Sparkles} illustrationTint={color.gold} title="Shubh Muhurat">
       {shown ? (
         <>
           <TimePill start={shown.start} end={shown.end} tone={toneFor({ startIso: shown.start, endIso: shown.end, now, activeIsGood: true })} caption={captionFor({ startIso: shown.start, endIso: shown.end, now })} />
@@ -154,7 +165,7 @@ function ShubhMuhuratCard({ windows, now }: { windows: SerializedChoghadiyaWindo
 
 function AbhijitMuhuratCard({ window: w, now }: { window: SerializedTimeWindow; now: Date }) {
   return (
-    <CardShell emoji="☀️" illustrationTint={color.gold} title="Abhijit Muhurat">
+    <CardShell icon={Sun} illustrationTint={color.gold} title="Abhijit Muhurat">
       <TimePill start={w.start} end={w.end} tone={toneFor({ startIso: w.start, endIso: w.end, now, activeIsGood: true })} caption={captionFor({ startIso: w.start, endIso: w.end, now })} />
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.sm }}>
         The window straddling true solar noon - traditionally considered auspicious for most activities.
@@ -165,9 +176,9 @@ function AbhijitMuhuratCard({ window: w, now }: { window: SerializedTimeWindow; 
 }
 
 function KaalCard({ title, window: w, now, description, question }: { title: string; window: SerializedTimeWindow; now: Date; description: string; question: string }) {
-  const emoji = title === 'Rahu Kaal' ? '🐍' : title === 'Yamaganda Kaal' ? '💀' : '⛔';
+  const icon = title === 'Rahu Kaal' ? ShieldAlert : title === 'Yamaganda Kaal' ? OctagonAlert : Ban;
   return (
-    <CardShell emoji={emoji} illustrationTint={color.danger} title={title}>
+    <CardShell icon={icon} illustrationTint={color.danger} title={title}>
       <TimePill start={w.start} end={w.end} tone={toneFor({ startIso: w.start, endIso: w.end, now, activeIsGood: false })} caption={captionFor({ startIso: w.start, endIso: w.end, now })} />
       <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.sm }}>{description}</Text>
       <SuggestedQuestionPill question={question} />
@@ -182,7 +193,7 @@ function ChoghadiyaCard({ windows, now }: { windows: SerializedChoghadiyaWindow[
   const qualityWord = (q: SerializedChoghadiyaWindow['quality']) => (q === 'good' ? 'favorable' : q === 'bad' ? 'avoid' : 'neutral');
   const qualityTone = (q: SerializedChoghadiyaWindow['quality']): Tone => (q === 'good' ? 'success' : q === 'bad' ? 'danger' : 'warning');
   return (
-    <CardShell emoji="🕐" illustrationTint={color.accent} title={current?.name ?? 'Choghadiya'}>
+    <CardShell icon={Clock} illustrationTint={color.accent} title={current?.name ?? 'Choghadiya'}>
       {current && <TimePill start={current.start} end={current.end} tone={qualityTone(current.quality)} caption={`${qualityWord(current.quality)} · active now`} />}
       {upcoming.length > 0 && (
         <View style={{ marginTop: spacing.md, gap: 6 }}>
@@ -207,7 +218,7 @@ function PersonalizedBestTimeCard({ timings, now }: { timings: DailyTimings; now
   const best = timings.personalizedBestTimes[activity];
   const activityLabel = ACTIVITIES.find((a) => a.key === activity)?.label ?? activity;
   return (
-    <CardShell emoji="🎯" illustrationTint={color.secondary} title="Best Time">
+    <CardShell icon={Target} illustrationTint={color.secondary} title="Best Time">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.xs }} contentContainerStyle={{ gap: spacing.xs }}>
         {ACTIVITIES.map((a) => (
           <Pressable key={a.key} onPress={() => setActivity(a.key)} style={[styles.activityChip, activity === a.key && styles.activityChipSelected]}>
@@ -356,9 +367,13 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   iconBubble: {
-    width: 44, height: 44, borderRadius: 22,
+    width: 46, height: 46, borderRadius: 23,
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1,
+    borderWidth: 1.5, overflow: 'hidden',
+  },
+  iconSheen: {
+    position: 'absolute', top: 2, left: 7, right: 7, height: 14, borderRadius: 7,
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
   iconEmoji: {
     fontSize: 22,

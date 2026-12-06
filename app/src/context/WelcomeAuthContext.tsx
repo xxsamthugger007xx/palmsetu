@@ -7,6 +7,8 @@ interface WelcomeAuthContextValue {
   hasSeenWelcomeAuth: boolean;
   loading: boolean;
   completeWelcomeAuth: () => Promise<void>;
+  /** Shows the sign-in / guest screen again (used after signing out). */
+  resetWelcomeAuth: () => Promise<void>;
 }
 
 const WelcomeAuthContext = createContext<WelcomeAuthContextValue | undefined>(undefined);
@@ -33,8 +35,13 @@ export function WelcomeAuthProvider({ children }: { children: React.ReactNode })
     await AsyncStorage.setItem(STORAGE_KEY, 'true');
   };
 
+  const resetWelcomeAuth = async () => {
+    setHasSeenWelcomeAuth(false);
+    await AsyncStorage.removeItem(STORAGE_KEY);
+  };
+
   return (
-    <WelcomeAuthContext.Provider value={{ hasSeenWelcomeAuth, loading, completeWelcomeAuth }}>
+    <WelcomeAuthContext.Provider value={{ hasSeenWelcomeAuth, loading, completeWelcomeAuth, resetWelcomeAuth }}>
       {children}
     </WelcomeAuthContext.Provider>
   );

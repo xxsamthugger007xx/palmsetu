@@ -1,13 +1,21 @@
 {
-  "loginRequired": {"title": "سجّل الدخول للمتابعة", "subtitle": "أنشئ حسابًا مجانيًا أو سجّل الدخول لاستخدام هذه الميزة. تبقى بياناتك محفوظة.", "cta": "أنشئ حسابًا أو تابع باستخدام Google"},
-  "welcomeAuth": {"title": "مرحبًا بك في Palm Setu", "subtitle": "سجّل الدخول للاحتفاظ بقراءاتك على أي جهاز، أو ابدأ فورًا كضيف."},
+  "loginRequired": {
+    "title": "سجّل الدخول للمتابعة",
+    "subtitle": "أنشئ حسابًا مجانيًا أو سجّل الدخول لاستخدام هذه الميزة. تبقى بياناتك محفوظة.",
+    "cta": "أنشئ حسابًا أو تابع باستخدام Google"
+  },
+  "welcomeAuth": {
+    "title": "مرحبًا بك في Palm Setu",
+    "subtitle": "سجّل الدخول للاحتفاظ بقراءاتك على أي جهاز، أو ابدأ فورًا كضيف."
+  },
   "nav": {
     "home": "الرئيسية",
     "palmScan": "الكف",
     "discover": "استكشف",
     "wellness": "العافية",
     "profile": "ملفي",
-    "match": "Match"
+    "match": "Match",
+    "reports": "التقارير"
   },
   "common": {
     "continue": "متابعة",
@@ -156,7 +164,15 @@
       "connection": "التواصل",
       "tools": "الأدوات"
     },
-    "moonInSign": "القمر في {{sign}}"
+    "moonInSign": "القمر في {{sign}}",
+    "ask": {
+      "placeholder": "اسأل عن الحب أو العمل أو المال...",
+      "send": "اسأل الذكاء الاصطناعي",
+      "title": "أسئلة لك",
+      "q1": "متى سأحصل على وظيفة أفضل؟",
+      "q2": "هل هذا وقت مناسب لبدء شيء جديد؟",
+      "q3": "ماذا تقول كفّي عن الحب؟"
+    }
   },
   "wellness": {
     "defaultSubtitle": "بعض إعادة الضبط الصغيرة، متى ما توفر لديك وقت.",
@@ -345,6 +361,7 @@
     "feedback": "ملاحظات",
     "privacyPolicy": "سياسة الخصوصية",
     "signOut": "تسجيل الخروج",
+    "signingOut": "جارٍ تسجيل الخروج…",
     "deleteAccountTitle": "حذف الحساب",
     "deleteAccountDesc": "سيؤدي هذا إلى حذف حسابك وقراءاتك وبيانات المذكرات نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
     "guestBannerTitle": "تتصفح كضيف",
@@ -1504,6 +1521,7 @@
       "editSelf": "Edit your profile",
       "editSecondPerson": "Change selected profile",
       "selectMatchType": "Select Match Type",
+      "checkHint": "اختر شخصًا ونوع التوافق للمتابعة",
       "checkCompatibilityCta": "Check Compatibility",
       "retry": "Retry",
       "calculationFailedGeneric": "Compatibility calculation failed. Your credit has not been charged."
@@ -1656,7 +1674,34 @@
       "founderMessage": "Thank you for trusting Palm Setu with one of life's most meaningful decisions. This report blends traditional Vedic Kundli Milan methodology with a modern, accessible presentation - built to inform and reflect, never to decide for you.",
       "founderSignoff": "- The Palm Setu Team",
       "disclaimer": "Astrological compatibility reports are based on the birth details provided by users and traditional astrological principles. These reports are intended for informational and personal reflection purposes and should not be treated as a guaranteed prediction of relationship outcomes or a substitute for professional advice.",
-      "profileBFallbackName": "This Person"
+      "profileBFallbackName": "This Person",
+      "preparingPdf": "جارٍ تجهيز ملف PDF...",
+      "pdfFailed": "تعذّر إنشاء ملف PDF. حاول مرة أخرى."
     }
+  },
+  "reports": {
+    "title": "التقارير",
+    "subtitle": "تقارير فلكية مفصّلة يمكنك حفظها ومشاركتها",
+    "premium": "بريميوم",
+    "heroTitle": "تقرير التوافق الزوجي",
+    "heroDesc": "تقرير كامل لمطابقة الكونداليني بين شخصين، جاهز للتنزيل بصيغة PDF.",
+    "available": "التقارير المتاحة: {{count}}",
+    "create": "إنشاء تقرير",
+    "included": "ما يتضمنه التقرير",
+    "inc1": "درجة غونا ميلان من 36 مع جميع الكوتات الثمانية",
+    "inc2": "بهافا ميلان وغراها ميلان",
+    "inc3": "الخرائط الفلكية (D1 وD9) للشخصين",
+    "inc4": "دوشا مانغال وناذي وبهاكوت وشاداشتاك",
+    "inc5": "العلاجات والأرقام والألوان المحظوظة",
+    "inc6": "نزّل ملف PDF للاحتفاظ به أو مشاركته",
+    "pricingTitle": "احصل على تقارير",
+    "perReport": "{{price}} لكل تقرير",
+    "save": "وفّر {{amount}}",
+    "buy": "شراء",
+    "buyUnavailable": "شراء التقارير غير متاح بعد في هذا الإصدار من التطبيق.",
+    "yourReports": "تقاريرك",
+    "viewAll": "عرض الكل",
+    "empty": "ستظهر تقاريرك المكتملة هنا.",
+    "forName": "لـ {{name}}"
   }
 }

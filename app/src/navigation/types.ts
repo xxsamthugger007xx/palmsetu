@@ -88,7 +88,7 @@ export type RootStackParamList = {
   VastuPropertyForm: undefined;
   VastuReport: { reportId: string };
   VastuHistory: undefined;
-  AssistantChat: { conversationId?: string; screenContext?: string; prefillMessage?: string } | undefined;
+  AssistantChat: { conversationId?: string; screenContext?: string; prefillMessage?: string; autoSend?: boolean } | undefined;
   AssistantHistory: undefined;
   MoonSign: undefined;
   WesternAstrology: undefined;
@@ -134,6 +134,7 @@ export type MainTabParamList = {
   Home: undefined;
   PalmScan: undefined;
   Discover: undefined;
+  Reports: undefined;
   Wellness: undefined;
   Profile: undefined;
 };

@@ -1,13 +1,21 @@
 {
-  "loginRequired": {"title": "続けるにはログインしてください", "subtitle": "ご利用には無料アカウントの作成またはログインが必要です。入力内容は保存されます。", "cta": "登録またはGoogleで続行"},
-  "welcomeAuth": {"title": "Palm Setuへようこそ", "subtitle": "サインインすると、どの端末でも鑑定結果を保存できます。ゲストとしてすぐに始めることもできます。"},
+  "loginRequired": {
+    "title": "続けるにはログインしてください",
+    "subtitle": "ご利用には無料アカウントの作成またはログインが必要です。入力内容は保存されます。",
+    "cta": "登録またはGoogleで続行"
+  },
+  "welcomeAuth": {
+    "title": "Palm Setuへようこそ",
+    "subtitle": "サインインすると、どの端末でも鑑定結果を保存できます。ゲストとしてすぐに始めることもできます。"
+  },
   "nav": {
     "home": "ホーム",
     "palmScan": "手相",
     "discover": "発見",
     "wellness": "ウェルネス",
     "profile": "プロフィール",
-    "match": "Match"
+    "match": "Match",
+    "reports": "レポート"
   },
   "common": {
     "continue": "続ける",
@@ -156,7 +164,15 @@
       "connection": "つながり",
       "tools": "ツール"
     },
-    "moonInSign": "月は{{sign}}"
+    "moonInSign": "月は{{sign}}",
+    "ask": {
+      "placeholder": "恋愛・仕事・お金について聞いてみる...",
+      "send": "AIに聞く",
+      "title": "あなたへの質問",
+      "q1": "もっと良い仕事にはいつ就けますか？",
+      "q2": "新しいことを始めるのに良い時期ですか？",
+      "q3": "私の手相は恋愛について何と言っていますか？"
+    }
   },
   "wellness": {
     "defaultSubtitle": "ちょっとした時間ができたときの、小さなリセットです。",
@@ -320,6 +336,7 @@
     "feedback": "フィードバック",
     "privacyPolicy": "プライバシーポリシー",
     "signOut": "ログアウト",
+    "signingOut": "ログアウト中…",
     "deleteAccountTitle": "アカウントを削除",
     "deleteAccountDesc": "アカウント、鑑定結果、ジャーナルデータが完全に削除されます。元に戻すことはできません。",
     "guestBannerTitle": "ゲストとして閲覧中",
@@ -1479,6 +1496,7 @@
       "editSelf": "Edit your profile",
       "editSecondPerson": "Change selected profile",
       "selectMatchType": "Select Match Type",
+      "checkHint": "続けるには相手と相性タイプを選んでください",
       "checkCompatibilityCta": "Check Compatibility",
       "retry": "Retry",
       "calculationFailedGeneric": "Compatibility calculation failed. Your credit has not been charged."
@@ -1631,7 +1649,34 @@
       "founderMessage": "Thank you for trusting Palm Setu with one of life's most meaningful decisions. This report blends traditional Vedic Kundli Milan methodology with a modern, accessible presentation - built to inform and reflect, never to decide for you.",
       "founderSignoff": "- The Palm Setu Team",
       "disclaimer": "Astrological compatibility reports are based on the birth details provided by users and traditional astrological principles. These reports are intended for informational and personal reflection purposes and should not be treated as a guaranteed prediction of relationship outcomes or a substitute for professional advice.",
-      "profileBFallbackName": "This Person"
+      "profileBFallbackName": "This Person",
+      "preparingPdf": "PDFを準備中...",
+      "pdfFailed": "PDFを作成できませんでした。もう一度お試しください。"
     }
+  },
+  "reports": {
+    "title": "レポート",
+    "subtitle": "保存・共有できる詳細な占星術レポート",
+    "premium": "プレミアム",
+    "heroTitle": "結婚相性レポート",
+    "heroDesc": "2人のためのクンドリー照合レポート。PDFでダウンロードできます。",
+    "available": "利用できるレポート：{{count}}",
+    "create": "レポートを作成",
+    "included": "内容",
+    "inc1": "8つのクータを含む36点満点のグナ・ミラン",
+    "inc2": "バーヴァ・ミランとグラハ・ミラン",
+    "inc3": "2人の出生図（D1とD9）",
+    "inc4": "マンガル、ナディ、バクート、シャダシュタクのドーシャ",
+    "inc5": "対処法、ラッキーナンバーとカラー",
+    "inc6": "PDFでダウンロードして保存・共有",
+    "pricingTitle": "レポートを購入",
+    "perReport": "1レポートあたり{{price}}",
+    "save": "{{amount}}お得",
+    "buy": "購入",
+    "buyUnavailable": "このバージョンのアプリではまだレポートを購入できません。",
+    "yourReports": "あなたのレポート",
+    "viewAll": "すべて見る",
+    "empty": "完成したレポートはここに表示されます。",
+    "forName": "{{name}}さんとの相性"
   }
 }

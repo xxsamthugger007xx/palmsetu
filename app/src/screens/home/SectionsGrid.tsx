@@ -1,12 +1,13 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
 import { StatusBadge } from '../../components/StatusBadge';
-import { color, featureTint, radius, spacing } from '../../theme/tokens';
+import { color, featureTint, radius, spacing, typography } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { sections, orderSectionsForFocus } from './homeSections';
 import { useUserProfile } from '../../context/UserProfileContext';
@@ -26,6 +27,18 @@ const SECTION_FLAG: Record<string, string> = {
 const TILE_TINT: Record<string, keyof typeof featureTint> = {
   palm: 'palm', tarot: 'tarot', astrology: 'astrology', western: 'astrology', moonsign: 'astrology', dailyreport: 'astrology',
   lovetest: 'soulmate', soulmate: 'soulmate', aichat: 'guidance', myreports: 'guidance',
+};
+
+/** Illustrated artwork on top of each tile (golden line art on a night sky). Tiles without art get a soft gradient with their icon. */
+const ART: Record<string, number> = {
+  dailyreport: require('../../../assets/explore/dailyreport.webp'),
+  moonsign: require('../../../assets/explore/moonsign.webp'),
+  astrology: require('../../../assets/explore/astrology.webp'),
+  palm: require('../../../assets/explore/palm.webp'),
+  tarot: require('../../../assets/explore/tarot.webp'),
+  western: require('../../../assets/explore/western.webp'),
+  lovetest: require('../../../assets/explore/lovetest.webp'),
+  soulmate: require('../../../assets/explore/soulmate.webp'),
 };
 
 const GROUPS: { key: string; ids: string[] }[] = [
@@ -51,21 +64,34 @@ export function SectionsGrid() {
         const tiles = ordered.filter((s) => g.ids.includes(s.id));
         if (tiles.length === 0) return null;
         return (
-          <View key={g.key} style={{ marginBottom: spacing.md }}>
-            <Text variant="label" tone="muted" style={{ marginBottom: spacing.sm }}>{t(`home.groups.${g.key}`)}</Text>
+          <View key={g.key} style={{ marginBottom: spacing.lg }}>
+            <View style={styles.groupHeader}>
+              <Text variant="label" style={styles.groupLabel}>{t(`home.groups.${g.key}`)}</Text>
+              <LinearGradient colors={['rgba(242,190,92,0.55)', 'rgba(242,190,92,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.groupLine} />
+              <View style={styles.diamond} />
+            </View>
             <View style={styles.grid}>
-              {tiles.map((s) => (
-                <Card key={s.id} style={styles.tile} onPress={() => s.navigate(navigation)}>
-                  <View style={styles.tileTop}>
-                    <View style={[styles.tileIcon, { backgroundColor: featureTint[TILE_TINT[s.id] ?? 'guidance'].soft }]}>
-                      <s.icon size={18} color={featureTint[TILE_TINT[s.id] ?? 'guidance'].solid} strokeWidth={1.75} />
+              {tiles.map((s) => {
+                const tint = featureTint[TILE_TINT[s.id] ?? 'guidance'];
+                return (
+                  <Card key={s.id} padded={false} tint={tint} style={styles.tile} onPress={() => s.navigate(navigation)}>
+                    <View style={styles.art}>
+                      {ART[s.id] ? (
+                        <Image source={ART[s.id]} style={styles.artImage} resizeMode="cover" accessibilityIgnoresInvertColors />
+                      ) : (
+                        <LinearGradient colors={['#2A1F5C', '#12122B']} style={[styles.artImage, styles.artFallback]}>
+                          <s.icon size={34} color={tint.solid} strokeWidth={1.5} />
+                        </LinearGradient>
+                      )}
+                      {s.comingSoon && <View style={styles.badge}><StatusBadge label={t('common.comingSoon')} status="neutral" /></View>}
                     </View>
-                    {s.comingSoon && <StatusBadge label={t('common.comingSoon')} status="neutral" />}
-                  </View>
-                  <Text variant="bodySm" weight="semibold" style={{ marginTop: spacing.sm }}>{t(`home.sections.${s.id}.title`)}</Text>
-                  <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>{t(`home.sections.${s.id}.description`)}</Text>
-                </Card>
-              ))}
+                    <View style={styles.tileText}>
+                      <Text style={styles.tileTitle}>{t(`home.sections.${s.id}.title`)}</Text>
+                      <Text variant="caption" tone="secondary" style={{ marginTop: 3 }}>{t(`home.sections.${s.id}.description`)}</Text>
+                    </View>
+                  </Card>
+                );
+              })}
             </View>
           </View>
         );
@@ -75,25 +101,16 @@ export function SectionsGrid() {
 }
 
 const styles = StyleSheet.create({
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  tile: {
-    width: '47%',
-  },
-  tileTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  tileIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
-    backgroundColor: color.accentMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  groupHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
+  groupLabel: { color: color.gold, letterSpacing: 2.2, marginRight: spacing.sm },
+  groupLine: { flex: 1, height: 1 },
+  diamond: { width: 6, height: 6, backgroundColor: color.gold, transform: [{ rotate: '45deg' }], marginLeft: -3, opacity: 0.9 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tile: { width: '48%', overflow: 'hidden' },
+  art: { height: 92, backgroundColor: '#15112F' },
+  artImage: { width: '100%', height: '100%' },
+  artFallback: { alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 8, right: 8 },
+  tileText: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md, minHeight: 74 },
+  tileTitle: { fontFamily: typography.fontFamily.serif, fontSize: 17, lineHeight: 22, color: color.textPrimary },
 });

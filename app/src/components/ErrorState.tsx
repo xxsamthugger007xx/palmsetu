@@ -1,4 +1,5 @@
 import React from 'react';
+import { IconBadge } from './IconBadge';
 import { StyleSheet, View } from 'react-native';
 import { CloudOff } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -17,9 +18,7 @@ export function ErrorState({ message, onRetry, retryLabel }: Props) {
   const { t } = useTranslation();
   return (
     <View style={styles.root} accessibilityRole="alert">
-      <View style={styles.iconWrap}>
-        <CloudOff size={22} color={color.textMuted} strokeWidth={1.5} />
-      </View>
+      <IconBadge icon={CloudOff} tint={color.danger} size={52} round />
       <Text variant="bodySm" tone="secondary" style={styles.message}>{message ?? t('errors.loadFailed')}</Text>
       {onRetry && <Button label={retryLabel ?? t('errors.tryAgain')} variant="secondary" size="sm" onPress={onRetry} style={{ marginTop: spacing.md }} />}
     </View>

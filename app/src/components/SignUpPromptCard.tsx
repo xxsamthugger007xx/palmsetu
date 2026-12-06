@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { IconBadge } from './IconBadge';
 import { StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -53,9 +54,7 @@ export function SignUpPromptCard({ storageKey, title, description }: { storageKe
       style={styles.card}
     >
       <View style={styles.headerRow}>
-        <View style={styles.iconWrap}>
-          <Sparkles size={16} color={color.accent} strokeWidth={1.75} />
-        </View>
+        <IconBadge icon={Sparkles} tint={color.accent} size={36} />
         <View style={{ flex: 1, marginLeft: spacing.sm }}>
           <Text variant="bodySm" weight="semibold">{title}</Text>
         </View>

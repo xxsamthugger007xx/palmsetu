@@ -1,4 +1,5 @@
 import { Floating } from '../../components/Floating';
+import { IconBadge } from '../../components/IconBadge';
 import { Shine } from '../../components/Shine';
 import { tr } from '../../utils/tr';
 import React, { useState } from 'react';
@@ -200,7 +201,7 @@ export function PalmHubScreen() {
 
       <FadeInUp delay={100}>
         <View style={{ alignItems: 'center', marginBottom: spacing.lg }}>
-          {/* The app logo. Its source has white corners outside the rounded square, so it is clipped a touch inside. */}
+          {/* The app logo. It is shown in a circle to match the glow rings; the image is sized so the scan corners stay inside the circle. */}
           <Floating size={176} style={{ paddingVertical: spacing.md }}>
             <View style={styles.logo}>
               <Image source={require('../../../assets/icon.png')} style={styles.logoImage} accessibilityIgnoresInvertColors accessibilityLabel="Palm Setu" />
@@ -214,9 +215,7 @@ export function PalmHubScreen() {
       <FadeInUp delay={180}>
       <Card elevated style={{ borderColor: featureTint.palm.soft }}>
         <View style={styles.row}>
-          <View style={[styles.iconWrap, { backgroundColor: featureTint.palm.soft }]}>
-            <ScanLine size={20} color={featureTint.palm.solid} strokeWidth={1.75} />
-          </View>
+          <IconBadge icon={ScanLine} tint={featureTint.palm} size={42} />
           <View style={{ flex: 1, marginLeft: spacing.md }}>
             <Text variant="bodySm" weight="semibold">{t('palm.newReadingTitle')}</Text>
             <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
@@ -238,8 +237,8 @@ export function PalmHubScreen() {
 }
 
 const styles = StyleSheet.create({
-  logo: { width: 176, height: 176, borderRadius: 42, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  logoImage: { width: 182, height: 182 },
+  logo: { width: 176, height: 176, borderRadius: 88, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#430293' },
+  logoImage: { width: 162, height: 162 },
   row: { flexDirection: 'row', alignItems: 'center' },
   iconWrap: {
     width: 40,

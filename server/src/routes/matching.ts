@@ -4,11 +4,12 @@ import { v4 as uuid } from 'uuid';
 import { AiProvider } from '../ai/types';
 import { computeNatalSummary } from '../astrology/engine';
 import { calculateMatch } from '../matching';
-import { generateMatchInterpretations } from '../matching/interpretationService';
+import { buildReportDocument, ReportPerson } from '../matching/reportDocument';
+import { generateMatchInterpretations, MatchAiInterpretations } from '../matching/interpretationService';
 import {
   matchProfilesById, matchProfilesFor, MatchProfile, birthProfiles,
   compatibilityReportsById, compatibilityReportsFor, CompatibilityReport,
-  matchPackageOrdersById, isMatchPackagePaymentIdUsed, MatchPackageOrder,
+  matchPackageOrdersById, isMatchPackagePaymentIdUsed, MatchPackageOrder, userIdentities,
 } from '../data/store';
 import { getMatchPackages, getMatchPackage } from '../data/matchPackages';
 import { createOrder, verifyPaymentSignature, verifyWebhookSignature, getPublicKeyId } from '../payments/razorpay';
@@ -146,6 +147,7 @@ export function buildMatchingRouter(aiProvider: AiProvider) {
         createdAt: r.createdAt,
         completedAt: r.completedAt,
         profileBId: r.profileBId,
+        profileBName: (() => { const o = matchProfilesById.get(r.profileBId); return o ? `${o.firstName} ${o.lastName}`.trim() : null; })(),
         gunaScore: r.calculationResult?.gunaMilan.totalObtained ?? null,
       }));
     res.json({ items });
@@ -160,6 +162,45 @@ export function buildMatchingRouter(aiProvider: AiProvider) {
       return res.status(404).json({ error: 'Report not found.', code: 'NOT_FOUND' });
     }
     res.json({ report });
+  });
+
+  // The printable report: one self-contained HTML document the app turns
+  // into a PDF on the device. A pure read, like GET /reports/:id - it never
+  // touches the wallet (the credit was spent when the report was created).
+  router.get('/reports/:id/document', (req, res) => {
+    const userId = currentUserId(req);
+    const report = compatibilityReportsById.get(req.params.id);
+    if (!report || report.userId !== userId) {
+      return res.status(404).json({ error: 'Report not found.', code: 'NOT_FOUND' });
+    }
+    if (report.reportStatus !== 'completed' || !report.calculationResult) {
+      return res.status(409).json({ error: 'This report is not ready yet.', code: 'REPORT_NOT_READY' });
+    }
+    const own = birthProfiles.get(userId);
+    const other = matchProfilesById.get(report.profileBId);
+    if (!own || !other) return res.status(404).json({ error: 'Profile details are no longer available.', code: 'PROFILE_NOT_FOUND' });
+
+    const identity = userIdentities.get(userId);
+    const ownName = identity?.name?.trim() || 'You';
+    const a: ReportPerson = {
+      name: ownName, gender: identity?.gender ?? null, birthDate: own.birthDate, birthTime: own.birthTime, birthPlace: own.birthPlace,
+      latitude: own.birthLatitude, longitude: own.birthLongitude, timezone: own.timezone, sunSignTropical: own.natal.sunSignTropical,
+    };
+    const b: ReportPerson = {
+      name: `${other.firstName} ${other.lastName}`.trim(), gender: other.gender, birthDate: other.birthDate, birthTime: other.birthTime,
+      birthPlace: other.birthPlace, latitude: other.birthLatitude, longitude: other.birthLongitude, timezone: other.timezone,
+      sunSignTropical: other.natal.sunSignTropical,
+    };
+    try {
+      const doc = buildReportDocument({
+        reportId: report.id, createdAt: report.createdAt, orderedBy: ownName, a, b,
+        result: report.calculationResult, ai: report.aiInterpretations as MatchAiInterpretations | null,
+      });
+      res.json(doc);
+    } catch (err) {
+      console.error('[matching] report document failed:', err);
+      res.status(500).json({ error: 'Could not build the report document.', code: 'DOCUMENT_FAILED' });
+    }
   });
 
   router.post('/compatibility', async (req, res) => {

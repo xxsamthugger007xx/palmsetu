@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
+import { IconBadge } from '../../components/IconBadge';
 import { StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -136,9 +137,7 @@ export function MoonSignScreen() {
 
       <Card elevated style={{ marginTop: spacing.md }}>
         <View style={styles.row}>
-          <View style={styles.iconWrap}>
-            <Moon size={20} color={color.accent} strokeWidth={1.75} />
-          </View>
+          <IconBadge icon={Moon} tint={color.accent} size={42} />
           <View style={{ marginLeft: spacing.md, flex: 1 }}>
             <Text variant="label" tone="accent">{t('ui.MoonSignScreen.siderealVedic')}</Text>
             <Text variant="title" weight="semibold" style={{ marginTop: 2 }}>{natal.moonSignSidereal}</Text>

@@ -1,13 +1,21 @@
 {
-  "loginRequired": {"title": "Inicia sesión para continuar", "subtitle": "Crea una cuenta gratis o inicia sesión para usar esto. Tus datos se guardan.", "cta": "Regístrate o continúa con Google"},
-  "welcomeAuth": {"title": "Te damos la bienvenida a Palm Setu", "subtitle": "Inicia sesión para conservar tus lecturas en cualquier dispositivo, o empieza ahora como invitado."},
+  "loginRequired": {
+    "title": "Inicia sesión para continuar",
+    "subtitle": "Crea una cuenta gratis o inicia sesión para usar esto. Tus datos se guardan.",
+    "cta": "Regístrate o continúa con Google"
+  },
+  "welcomeAuth": {
+    "title": "Te damos la bienvenida a Palm Setu",
+    "subtitle": "Inicia sesión para conservar tus lecturas en cualquier dispositivo, o empieza ahora como invitado."
+  },
   "nav": {
     "home": "Inicio",
     "palmScan": "Palma",
     "discover": "Descubrir",
     "wellness": "Bienestar",
     "profile": "Perfil",
-    "match": "Match"
+    "match": "Match",
+    "reports": "Informes"
   },
   "common": {
     "continue": "Continuar",
@@ -156,7 +164,15 @@
       "connection": "Conexión",
       "tools": "Herramientas"
     },
-    "moonInSign": "Luna en {{sign}}"
+    "moonInSign": "Luna en {{sign}}",
+    "ask": {
+      "placeholder": "Pregunta sobre amor, trabajo, dinero...",
+      "send": "Preguntar a la IA",
+      "title": "Preguntas para ti",
+      "q1": "¿Cuándo conseguiré un mejor trabajo?",
+      "q2": "¿Es buen momento para empezar algo nuevo?",
+      "q3": "¿Qué dice mi palma sobre el amor?"
+    }
   },
   "wellness": {
     "defaultSubtitle": "Unos pequeños reinicios, cuando tengas un momento.",
@@ -325,6 +341,7 @@
     "feedback": "Comentarios",
     "privacyPolicy": "Política de privacidad",
     "signOut": "Cerrar sesión",
+    "signingOut": "Cerrando sesión…",
     "deleteAccountTitle": "Eliminar cuenta",
     "deleteAccountDesc": "Esto elimina permanentemente tu cuenta, lecturas y datos del diario. No se puede deshacer.",
     "guestBannerTitle": "Navegando como invitado",
@@ -1484,6 +1501,7 @@
       "editSelf": "Edit your profile",
       "editSecondPerson": "Change selected profile",
       "selectMatchType": "Select Match Type",
+      "checkHint": "Elige una persona y un tipo de compatibilidad para continuar",
       "checkCompatibilityCta": "Check Compatibility",
       "retry": "Retry",
       "calculationFailedGeneric": "Compatibility calculation failed. Your credit has not been charged."
@@ -1636,7 +1654,34 @@
       "founderMessage": "Thank you for trusting Palm Setu with one of life's most meaningful decisions. This report blends traditional Vedic Kundli Milan methodology with a modern, accessible presentation - built to inform and reflect, never to decide for you.",
       "founderSignoff": "- The Palm Setu Team",
       "disclaimer": "Astrological compatibility reports are based on the birth details provided by users and traditional astrological principles. These reports are intended for informational and personal reflection purposes and should not be treated as a guaranteed prediction of relationship outcomes or a substitute for professional advice.",
-      "profileBFallbackName": "This Person"
+      "profileBFallbackName": "This Person",
+      "preparingPdf": "Preparando PDF...",
+      "pdfFailed": "No se pudo crear el PDF. Inténtalo de nuevo."
     }
+  },
+  "reports": {
+    "title": "Informes",
+    "subtitle": "Informes astrológicos detallados que puedes guardar y compartir",
+    "premium": "PREMIUM",
+    "heroTitle": "Informe de compatibilidad matrimonial",
+    "heroDesc": "Un informe completo de compatibilidad de Kundli para dos personas, listo para descargar en PDF.",
+    "available": "Informes disponibles: {{count}}",
+    "create": "Crear un informe",
+    "included": "Qué incluye",
+    "inc1": "Puntuación Guna Milan sobre 36 con los 8 kootas",
+    "inc2": "Bhava Milan y Graha Milan",
+    "inc3": "Cartas natales (D1 y D9) de ambas personas",
+    "inc4": "Doshas Mangal, Nadi, Bhakoot y Shadashtak",
+    "inc5": "Remedios, números y colores de la suerte",
+    "inc6": "Descarga en PDF para guardar o compartir",
+    "pricingTitle": "Conseguir informes",
+    "perReport": "{{price}} por informe",
+    "save": "Ahorra {{amount}}",
+    "buy": "Comprar",
+    "buyUnavailable": "La compra de informes aún no está disponible en esta versión de la app.",
+    "yourReports": "Tus informes",
+    "viewAll": "Ver todos",
+    "empty": "Tus informes terminados aparecerán aquí.",
+    "forName": "Para {{name}}"
   }
 }

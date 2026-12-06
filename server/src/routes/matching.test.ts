@@ -56,7 +56,7 @@ describe('routes/matching', () => {
   it('returns configured match packages', async () => {
     const res = await request(app).get('/matching/packages');
     expect(res.status).toBe(200);
-    expect(res.body.items.map((p: any) => p.id)).toEqual(['spark', 'flame', 'eternal']);
+    expect(res.body.items.map((p: any) => p.id)).toEqual(['single', 'trio']);
   });
 
   it('creates a second profile with required fields, never fabricating a birth time when unknown', async () => {
@@ -153,11 +153,11 @@ describe('routes/matching', () => {
   });
 
   it('purchase + verify-payment credits the wallet idempotently against a duplicate verify call', async () => {
-    vi.spyOn(razorpay, 'createOrder').mockResolvedValue({ id: `order_${uuid()}`, amount: 47_400, currency: 'INR', receipt: 'r1', status: 'created' });
+    vi.spyOn(razorpay, 'createOrder').mockResolvedValue({ id: `order_${uuid()}`, amount: 29_900, currency: 'INR', receipt: 'r1', status: 'created' });
     vi.spyOn(razorpay, 'verifyPaymentSignature').mockReturnValue(true);
 
     const user = `u-${uuid()}`;
-    const purchase = await request(app).post('/matching/packages/purchase').set('x-demo-user', user).send({ packageId: 'spark' });
+    const purchase = await request(app).post('/matching/packages/purchase').set('x-demo-user', user).send({ packageId: 'single' });
     expect(purchase.status).toBe(200);
     const orderId = purchase.body.order.id;
     const paymentId = `pay_${uuid()}`;
@@ -168,8 +168,8 @@ describe('routes/matching', () => {
     expect(verify1.body.balance.availableCredits).toBe(1);
 
     // Simulate a retried verify call reusing the already-used payment id via a fresh order.
-    const purchase2 = await request(app).post('/matching/packages/purchase').set('x-demo-user', user).send({ packageId: 'spark' });
-    vi.spyOn(razorpay, 'createOrder').mockResolvedValue({ id: `order_${uuid()}`, amount: 47_400, currency: 'INR', receipt: 'r2', status: 'created' });
+    const purchase2 = await request(app).post('/matching/packages/purchase').set('x-demo-user', user).send({ packageId: 'single' });
+    vi.spyOn(razorpay, 'createOrder').mockResolvedValue({ id: `order_${uuid()}`, amount: 29_900, currency: 'INR', receipt: 'r2', status: 'created' });
     const verify2 = await request(app).post('/matching/packages/verify-payment').set('x-demo-user', user)
       .send({ orderId: purchase2.body.order.id, razorpayOrderId: purchase2.body.orderId, razorpayPaymentId: paymentId, razorpaySignature: 'sig' });
     expect(verify2.status).toBe(409);
@@ -177,5 +177,42 @@ describe('routes/matching', () => {
 
     const balance = await request(app).get('/matching/credits').set('x-demo-user', user);
     expect(balance.body.availableCredits).toBe(1); // not double-credited
+  });
+
+  it('sells exactly two packs: 1 report for Rs 299 and 3 reports for Rs 399', async () => {
+    const res = await request(app).get('/matching/packages');
+    expect(res.body.items.map((p: any) => [p.id, p.credits, p.priceCents])).toEqual([['single', 1, 29900], ['trio', 3, 39900]]);
+  });
+
+  it('credits 3 reports for the trio pack', async () => {
+    vi.spyOn(razorpay, 'createOrder').mockResolvedValue({ id: `order_${uuid()}`, amount: 39_900, currency: 'INR', receipt: 'r3', status: 'created' });
+    vi.spyOn(razorpay, 'verifyPaymentSignature').mockReturnValue(true);
+    const user = `u-${uuid()}`;
+    const purchase = await request(app).post('/matching/packages/purchase').set('x-demo-user', user).send({ packageId: 'trio' });
+    expect(purchase.status).toBe(200);
+    const verify = await request(app).post('/matching/packages/verify-payment').set('x-demo-user', user)
+      .send({ orderId: purchase.body.order.id, razorpayOrderId: purchase.body.orderId, razorpayPaymentId: `pay_${uuid()}`, razorpaySignature: 'sig' });
+    expect(verify.body.balance.availableCredits).toBe(3);
+  });
+
+  it('builds the printable report document for a completed report, and only for its owner', async () => {
+    const user = `u-${uuid()}`;
+    seedOwnProfile(user);
+    adminAdjustMatchCredits(user, 1, 'test');
+    const created = await request(app).post('/matching/compatibility').set('x-demo-user', user)
+      .send({ matchType: 'marriage_kundali', newProfile: newProfilePayload });
+    expect(created.status).toBe(201);
+    const id = created.body.report.id;
+
+    const doc = await request(app).get(`/matching/reports/${id}/document`).set('x-demo-user', user);
+    expect(doc.status).toBe(200);
+    expect(doc.body.filename).toMatch(/\.pdf$/);
+    expect(doc.body.html).toContain('Marriage Compatibility');
+    expect(doc.body.html).toContain('Guna Milan');
+    expect(doc.body.html).toContain('Asha Rao');
+    expect(doc.body.html).toContain('Janam kundali (D1)');
+
+    const stranger = await request(app).get(`/matching/reports/${id}/document`).set('x-demo-user', `u-${uuid()}`);
+    expect(stranger.status).toBe(404);
   });
 });

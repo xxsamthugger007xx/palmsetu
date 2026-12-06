@@ -35,7 +35,8 @@ import { AiUsageMeter } from '../../components/AiUsageMeter';
 import { VerifyEmailCard } from '../../components/VerifyEmailCard';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
-import { color, featureTint, radius, spacing, gradient } from '../../theme/tokens';
+import { color, featureTint, radius, spacing, gradient, typography } from '../../theme/tokens';
+import { Floating } from '../../components/Floating';
 import { FadeInUp } from '../../components/FadeInUp';
 import { SettingsRow } from './SettingsRow';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
@@ -44,6 +45,8 @@ import { RootStackParamList } from '../../navigation/types';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { useFeatureFlags } from '../../context/FeatureFlagsContext';
 import { useAuth } from '../../context/AuthContext';
+import { SignOutOverlay } from '../../components/SignOutOverlay';
+import { useWelcomeAuth } from '../../context/WelcomeAuthContext';
 import { authApi } from '../../services/authApi';
 import { useLanguage } from '../../context/LanguageContext';
 import { LANGUAGES } from '../../data/languages';
@@ -70,7 +73,7 @@ function GroupLabel({ children }: { children: string }) {
 
 function HeaderChip({ icon: Icon, label, tint }: { icon: LucideIcon; label: string; tint: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1, borderColor: color.border, backgroundColor: 'rgba(255,255,255,0.04)' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1, borderColor: tint + '66', backgroundColor: tint + '1F' }}>
       <Icon size={13} color={tint} strokeWidth={2} />
       <Text variant="caption" weight="semibold" style={{ marginLeft: 5, color: tint }}>{label}</Text>
     </View>
@@ -83,8 +86,10 @@ export function ProfileScreen() {
   const { profile, clearProfile } = useUserProfile();
   const { isEnabled } = useFeatureFlags();
   const { isGuest, account, logOut, deleteAccount } = useAuth();
+  const { resetWelcomeAuth } = useWelcomeAuth();
   const { languageCode } = useLanguage();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [confirmRescan, setConfirmRescan] = useState(false);
   const [infoModal, setInfoModal] = useState<{ title: string; description: string } | null>(null);
   const [restoring, setRestoring] = useState(false);
@@ -139,7 +144,20 @@ export function ProfileScreen() {
           onLongPress={ADMIN_ENTRY_ENABLED ? () => navigation.navigate('AdminEntry') : undefined}
           delayLongPress={1200}
         >
-          <Text variant="title" weight="semibold">{profile.name}</Text>
+          <View style={{ alignItems: 'center' }}>
+            {/* Initial in a glowing ring (there are no avatars, so this is the person's mark). */}
+            <Floating size={74} tint={tier === 'premium' ? color.gold : color.primary}>
+              <LinearGradient
+                colors={tier === 'premium' ? ['#F2BE5C', '#8A5E1E'] : [color.primary, color.primaryDeep]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{ width: 74, height: 74, borderRadius: 37, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' }}
+              >
+                <Text style={{ fontFamily: typography.fontFamily.serif, fontSize: 32, lineHeight: 38, color: '#fff' }}>{(profile.name.trim()[0] ?? '?').toUpperCase()}</Text>
+              </LinearGradient>
+            </Floating>
+            <Text variant="title" weight="semibold" style={{ marginTop: spacing.sm }}>{profile.name}</Text>
+          </View>
         </Pressable>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.sm }}>
           {moonSign && <HeaderChip icon={Moon} label={t('home.moonInSign', { sign: signName(t, moonSign) })} tint={color.accent} />}
@@ -311,15 +329,22 @@ export function ProfileScreen() {
             icon={LogOut}
             label={t('profile.signOut')}
             tint={featureTint.soulmate}
-            onPress={() => {
-              logOut();
+            onPress={async () => {
+              setSigningOut(true);
+              const minimumShow = new Promise((r) => setTimeout(r, 1000));
+              await Promise.all([logOut().catch(() => {}), minimumShow]);
+              // Order matters: switch to the sign-in screen first, then drop the profile. The other way round shows
+              // the name form for a moment, because "no profile" alone sends people there.
+              resetWelcomeAuth();
               clearProfile();
+              setTimeout(() => setSigningOut(false), 150);
             }}
           />
         )}
       </Card>
       </FadeInUp>
 
+      <SignOutOverlay visible={signingOut} />
       <ConfirmationModal
         visible={confirmDelete}
         title={t('profile.deleteAccountTitle')}
@@ -329,7 +354,7 @@ export function ProfileScreen() {
         onConfirm={() => {
           setConfirmDelete(false);
           deleteAccount()
-            .then(() => clearProfile())
+            .then(() => { resetWelcomeAuth(); clearProfile(); })
             .catch(() => setInfoModal({ title: t('ui.ProfileScreen.couldNotDeleteAccount'), description: t('ui.ProfileScreen.pleaseTryAgain') }));
         }}
         onCancel={() => setConfirmDelete(false)}

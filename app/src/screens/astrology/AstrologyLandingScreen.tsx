@@ -94,7 +94,7 @@ export function AstrologyLandingScreen() {
         <View style={styles.heroWrap}>
           <View style={styles.heroGlow} />
           <View style={styles.heroCircle}>
-            <Image source={require('../../../assets/astrology/zodiac-wheel.png')} style={styles.heroImage} resizeMode="contain" />
+            <Image source={require('../../../assets/astrology/zodiac-wheel.webp')} style={styles.heroImage} resizeMode="contain" />
           </View>
         </View>
         <View style={styles.header}>
@@ -149,15 +149,15 @@ const styles = StyleSheet.create({
   },
   heroGlow: {
     position: 'absolute',
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 156,
+    height: 156,
+    borderRadius: 78,
     backgroundColor: featureTint.astrology.soft,
   },
   heroCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
     backgroundColor: color.surfaceElevated,
     borderWidth: 1,
     borderColor: featureTint.astrology.soft,
@@ -166,8 +166,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   heroImage: {
-    width: 52,
-    height: 52,
+    width: 132,
+    height: 132,
   },
   iconWrap: {
     width: 36,

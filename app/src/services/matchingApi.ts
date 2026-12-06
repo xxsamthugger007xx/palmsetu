@@ -99,6 +99,8 @@ export interface MatchReportSummary {
   createdAt: string;
   completedAt: string | null;
   profileBId: string;
+  /** Name of the second person, so lists can say who the report is for. */
+  profileBName?: string | null;
   gunaScore: number | null;
 }
 
@@ -225,6 +227,9 @@ export const matchingApi = {
     }),
 
   getReports: () => request<{ items: MatchReportSummary[] }>('/matching/reports'),
+
+  /** The printable report as one HTML document (turned into a PDF on the device). */
+  getReportDocument: (id: string) => request<{ html: string; filename: string }>(`/matching/reports/${id}/document`),
 
   getReport: (id: string) => request<{ report: CompatibilityReport }>(`/matching/reports/${id}`),
 

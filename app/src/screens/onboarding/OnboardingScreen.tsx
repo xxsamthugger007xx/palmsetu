@@ -10,12 +10,15 @@ import { Text } from '../../components/Text';
 import { Button, IconButton } from '../../components/Button';
 import { color, radius, spacing } from '../../theme/tokens';
 import { FocusPicker } from '../../components/FocusPicker';
+import { useWelcomeAuth } from '../../context/WelcomeAuthContext';
 import { FocusArea, Gender, useUserProfile } from '../../context/UserProfileContext';
 
 export function OnboardingScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const { setProfile } = useUserProfile();
+  // Nothing to go back to on this screen, so back (and the link below) return to the Google / email sign-in choice.
+  const { resetWelcomeAuth } = useWelcomeAuth();
   const [name, setName] = useState('');
   const [gender, setGender] = useState<Gender | null>(null);
   const [focus, setFocus] = useState<FocusArea[]>([]);
@@ -51,7 +54,7 @@ export function OnboardingScreen() {
 
   return (
     <PageContainer>
-      <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
+      <IconButton icon={ChevronLeft} onPress={() => { resetWelcomeAuth(); }} />
       <Text variant="display" weight="semibold" style={{ marginTop: spacing.lg, textAlign: 'center' }}>
         {t('onboarding.title')}
       </Text>
@@ -107,6 +110,8 @@ export function OnboardingScreen() {
       <Text variant="caption" tone="muted" style={{ marginTop: spacing.md, textAlign: 'center' }}>
         {t('onboarding.footer')}
       </Text>
+
+      <Button variant="ghost" label={t('profile.signInCreateAccount')} fullWidth style={{ marginTop: spacing.md }} onPress={() => { resetWelcomeAuth(); }} />
     </PageContainer>
   );
 }

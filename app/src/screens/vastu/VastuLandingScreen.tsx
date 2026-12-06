@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { IconBadge } from '../../components/IconBadge';
 import { StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -53,9 +54,7 @@ export function VastuLandingScreen() {
 
       <FadeInUp delay={100}>
       <Card elevated onPress={() => navigation.navigate('VastuCompass')} style={{ marginBottom: spacing.md, borderColor: tint.soft }}>
-        <View style={[styles.iconWrap, { backgroundColor: tint.soft }]}>
-          <CompassIcon size={22} color={tint.solid} strokeWidth={1.75} />
-        </View>
+        <IconBadge icon={CompassIcon} tint={tint} size={46} />
         <Text variant="subtitle" weight="semibold" style={{ marginTop: spacing.md }}>{t('ui.VastuLandingScreen.openTheCompass')}</Text>
         <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs }}>
           {t('ui.VastuLandingScreen.findYourCurrentFacingDirection')}
@@ -63,9 +62,7 @@ export function VastuLandingScreen() {
       </Card>
 
       <Card elevated onPress={() => navigation.navigate('VastuPropertyForm')} style={{ borderColor: tint.soft }}>
-        <View style={[styles.iconWrap, { backgroundColor: tint.soft }]}>
-          <Home size={22} color={tint.solid} strokeWidth={1.75} />
-        </View>
+        <IconBadge icon={Home} tint={tint} size={46} />
         <Text variant="subtitle" weight="semibold" style={{ marginTop: spacing.md }}>{t('ui.VastuLandingScreen.analyzeAProperty')}</Text>
         <Text variant="bodySm" tone="secondary" style={{ marginTop: spacing.xs }}>
           {t('ui.VastuLandingScreen.addRoomDirectionsForA')}

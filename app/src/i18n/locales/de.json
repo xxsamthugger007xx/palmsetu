@@ -1,13 +1,21 @@
 {
-  "loginRequired": {"title": "Zum Fortfahren anmelden", "subtitle": "Erstelle ein kostenloses Konto oder melde dich an, um dies zu nutzen. Deine Angaben bleiben gespeichert.", "cta": "Registrieren oder mit Google fortfahren"},
-  "welcomeAuth": {"title": "Willkommen bei Palm Setu", "subtitle": "Melde dich an, um deine Deutungen auf jedem Gerät zu behalten, oder starte direkt als Gast."},
+  "loginRequired": {
+    "title": "Zum Fortfahren anmelden",
+    "subtitle": "Erstelle ein kostenloses Konto oder melde dich an, um dies zu nutzen. Deine Angaben bleiben gespeichert.",
+    "cta": "Registrieren oder mit Google fortfahren"
+  },
+  "welcomeAuth": {
+    "title": "Willkommen bei Palm Setu",
+    "subtitle": "Melde dich an, um deine Deutungen auf jedem Gerät zu behalten, oder starte direkt als Gast."
+  },
   "nav": {
     "home": "Start",
     "palmScan": "Hand",
     "discover": "Entdecken",
     "wellness": "Wellness",
     "profile": "Profil",
-    "match": "Match"
+    "match": "Match",
+    "reports": "Berichte"
   },
   "common": {
     "continue": "Weiter",
@@ -156,7 +164,15 @@
       "connection": "Verbindung",
       "tools": "Werkzeuge"
     },
-    "moonInSign": "Mond in {{sign}}"
+    "moonInSign": "Mond in {{sign}}",
+    "ask": {
+      "placeholder": "Frag nach Liebe, Karriere, Geld...",
+      "send": "KI fragen",
+      "title": "Fragen für dich",
+      "q1": "Wann bekomme ich einen besseren Job?",
+      "q2": "Ist jetzt ein guter Zeitpunkt für etwas Neues?",
+      "q3": "Was sagt meine Handfläche über die Liebe?"
+    }
   },
   "wellness": {
     "defaultSubtitle": "Ein paar kleine Resets, wann immer du einen Moment hast.",
@@ -325,6 +341,7 @@
     "feedback": "Feedback",
     "privacyPolicy": "Datenschutzrichtlinie",
     "signOut": "Abmelden",
+    "signingOut": "Abmelden …",
     "deleteAccountTitle": "Konto löschen",
     "deleteAccountDesc": "Dies löscht dauerhaft dein Konto, deine Lesungen und Tagebuchdaten. Dies kann nicht rückgängig gemacht werden.",
     "guestBannerTitle": "Du surfst als Gast",
@@ -1484,6 +1501,7 @@
       "editSelf": "Edit your profile",
       "editSecondPerson": "Change selected profile",
       "selectMatchType": "Select Match Type",
+      "checkHint": "Wähle eine Person und eine Art des Abgleichs, um fortzufahren",
       "checkCompatibilityCta": "Check Compatibility",
       "retry": "Retry",
       "calculationFailedGeneric": "Compatibility calculation failed. Your credit has not been charged."
@@ -1636,7 +1654,34 @@
       "founderMessage": "Thank you for trusting Palm Setu with one of life's most meaningful decisions. This report blends traditional Vedic Kundli Milan methodology with a modern, accessible presentation - built to inform and reflect, never to decide for you.",
       "founderSignoff": "- The Palm Setu Team",
       "disclaimer": "Astrological compatibility reports are based on the birth details provided by users and traditional astrological principles. These reports are intended for informational and personal reflection purposes and should not be treated as a guaranteed prediction of relationship outcomes or a substitute for professional advice.",
-      "profileBFallbackName": "This Person"
+      "profileBFallbackName": "This Person",
+      "preparingPdf": "PDF wird vorbereitet...",
+      "pdfFailed": "Das PDF konnte nicht erstellt werden. Bitte versuche es erneut."
     }
+  },
+  "reports": {
+    "title": "Berichte",
+    "subtitle": "Ausführliche Astrologie-Berichte zum Speichern und Teilen",
+    "premium": "PREMIUM",
+    "heroTitle": "Ehe-Kompatibilitätsbericht",
+    "heroDesc": "Ein vollständiger Kundli-Matching-Bericht für zwei Personen, als PDF herunterladbar.",
+    "available": "Verfügbare Berichte: {{count}}",
+    "create": "Bericht erstellen",
+    "included": "Das ist enthalten",
+    "inc1": "Guna-Milan-Wert von 36 mit allen 8 Kootas",
+    "inc2": "Bhava Milan und Graha Milan",
+    "inc3": "Geburtshoroskope (D1 und D9) beider Personen",
+    "inc4": "Mangal-, Nadi-, Bhakoot- und Shadashtak-Doshas",
+    "inc5": "Heilmittel, Glückszahlen und -farben",
+    "inc6": "Als PDF herunterladen, speichern oder teilen",
+    "pricingTitle": "Berichte erhalten",
+    "perReport": "{{price}} pro Bericht",
+    "save": "Spare {{amount}}",
+    "buy": "Kaufen",
+    "buyUnavailable": "Der Kauf von Berichten ist in dieser App-Version noch nicht verfügbar.",
+    "yourReports": "Deine Berichte",
+    "viewAll": "Alle anzeigen",
+    "empty": "Deine fertigen Berichte erscheinen hier.",
+    "forName": "Für {{name}}"
   }
 }

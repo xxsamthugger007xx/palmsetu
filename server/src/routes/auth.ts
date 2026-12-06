@@ -20,6 +20,7 @@ import { getOrCreatePsuId } from '../auth/psuId';
 import { recordEvent } from '../events/eventTracker';
 import { verifyGoogleIdToken, googleConfigured, GoogleIdentity } from '../auth/googleVerify';
 import { randomBytes } from 'crypto';
+import { userIdentities } from '../data/store';
 import { isFeatureEnabled } from '../data/featureFlags';
 
 const credentialsSchema = z.object({
@@ -201,6 +202,12 @@ export function buildAuthRouter(verifyGoogle: (idToken: string) => Promise<Googl
     }
     clearAuthAttempts(ip, 'google');
     migrateIfGuest(req, account.id);
+    // Google already told us who this is, so a new Google account starts with its name filled in and the app skips the
+    // "Let's set up your space" form. (A guest's own saved details, moved over just above, take priority.)
+    if (!userIdentities.get(account.id)) {
+      const fromGoogle = (identity.name ?? '').trim().slice(0, 60) || identity.email.split('@')[0].slice(0, 60);
+      if (fromGoogle) userIdentities.set(account.id, { userId: account.id, name: fromGoogle, gender: null, focus: [], updatedAt: now });
+    }
     recordEvent({ userId: account.id, eventType: created ? 'USER_REGISTERED' : 'USER_LOGIN', feature: 'auth' });
     res.json({ token: signUserToken(account.id, account.tokenVersion ?? 0), account: accountPublicShape(account), created });
   });

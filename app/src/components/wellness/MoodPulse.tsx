@@ -20,17 +20,18 @@ const MOOD_LEVELS: { value: MoodLevel; label: string; tone: string; fill: number
  * indicator - never an emoji face, per the product's no-emoji-heavy rule.
  */
 function MoodMark({ tone, fill, size, selected }: { tone: string; fill: number; size: number; selected?: boolean }) {
-  const r = (size / 2) * fill;
+  const r = (size / 2 - 2) * fill; // leave room for the stroke so the biggest mark is never clipped
   return (
     <Svg width={size} height={size}>
       <Circle
         cx={size / 2}
         cy={size / 2}
         r={r}
-        fill={selected ? tone : 'transparent'}
+        fill={tone}
+        fillOpacity={selected ? 1 : 0.16}
         stroke={tone}
         strokeWidth={selected ? 0 : 1.5}
-        opacity={selected ? 1 : 0.6}
+        opacity={selected ? 1 : 0.85}
       />
     </Svg>
   );

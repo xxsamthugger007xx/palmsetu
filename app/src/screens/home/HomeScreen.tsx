@@ -6,7 +6,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { signName } from '../../utils/signName';
-import { ChevronRight, Hand, Layers, Heart } from 'lucide-react-native';
+import { ChevronRight, Hand, Layers, Heart, HeartPulse } from 'lucide-react-native';
 import { FadeInUp } from '../../components/FadeInUp';
 import { StreakChip } from '../../components/StreakChip';
 import { StreakDetailModal } from '../../components/StreakDetailModal';
@@ -24,7 +24,7 @@ import { Text } from '../../components/Text';
 import { FadeDivider } from '../../components/FadeDivider';
 import { InstrumentDial } from '../../components/InstrumentDial';
 import { MoodPulseSelector, MoodMarkBadge, moodLabel } from '../../components/wellness/MoodPulse';
-import { color, radius, spacing, gradient } from '../../theme/tokens';
+import { color, radius, spacing, gradient, featureTint } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { useUserProfile } from '../../context/UserProfileContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -38,6 +38,7 @@ import { degreeReadout } from '../../utils/astrology';
 import { formatLongDate } from '../../utils/formatDate';
 import { timeOfDayGreetingKey } from './homeSections';
 import { TransitsCard } from './TransitsCard';
+import { AskBar, QuestionsForYouCard } from './AskCard';
 import { DailyGuidanceCard } from './DailyGuidanceCard';
 import { TodaysTimingsCard } from './TodaysTimingsCard';
 import { StreakCard } from '../../components/StreakCard';
@@ -45,6 +46,7 @@ import { useDailyStreak } from '../../hooks/useDailyStreak';
 import { useIsPremium } from '../../hooks/useIsPremium';
 import { PalmInsightCard } from './PalmInsightCard';
 import { SectionsGrid } from './SectionsGrid';
+import { IconBadge } from '../../components/IconBadge';
 
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -225,6 +227,8 @@ export function HomeScreen() {
         }
       />
 
+      <AskBar />
+
       {streak && (
         <StreakDetailModal
           visible={showStreakModal}
@@ -326,13 +330,17 @@ export function HomeScreen() {
       </FadeInUp>
 
       {streak && (streak.atRisk || streak.milestone) && <StreakCard streak={streak} onRemindersPress={streak.current > 0 && streak.current < 3 ? () => navigation.navigate('NotificationSettings') : undefined} />}
+      <FadeInUp delay={280}><QuestionsForYouCard /></FadeInUp>
       {astroProfile && <FadeInUp delay={320}><DailyGuidanceCard dailyHoroscope={dailyHoroscope} /></FadeInUp>}
       {astroProfile && <FadeInUp delay={360}><TodaysTimingsCard localDate={astrologyApi.todayLocalDate()} /></FadeInUp>}
 
       <FadeInUp delay={380}>
-      <Card elevated style={{ marginBottom: spacing.sm }}>
+      <Card elevated tint={featureTint.wellness} style={{ marginBottom: spacing.sm }}>
         <View style={styles.cardHeaderRow}>
-          <Text variant="label" tone="accent">{t('home.feelingTitle')}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <IconBadge icon={HeartPulse} tint={featureTint.wellness} size={32} round />
+            <Text variant="label" tone="accent" style={{ marginLeft: spacing.sm }}>{t('home.feelingTitle')}</Text>
+          </View>
         </View>
         {todayMood ? (
           <Pressable accessibilityRole="button"

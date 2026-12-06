@@ -442,7 +442,9 @@ export function AssistantChatScreen() {
     const message = prefillMessageRef.current;
     if (!message) return;
     prefillMessageRef.current = undefined;
-    setInput(message);
+    // autoSend: the user already asked this (typed it in Home's ask bar, or tapped a question) - answer it now.
+    if (route.params?.autoSend) send(message);
+    else setInput(message);
   }, []);
 
   const copyToClipboard = useCallback((_text: string) => {

@@ -1,31 +1,47 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, Orbit } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/Card';
+import { IconBadge } from '../../components/IconBadge';
 import { Text } from '../../components/Text';
 import { Button } from '../../components/Button';
-import { color, radius, spacing } from '../../theme/tokens';
+import { color, featureTint, radius, spacing } from '../../theme/tokens';
 import { degreeReadout } from '../../utils/astrology';
 import { NotableTransit } from './homeSections';
 
 /** "Today's transits" table with a detail sheet for the tapped planet. Renders nothing when there are none. */
+const GLYPH: Record<string, string> = {
+  Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄', Rahu: '☊', Ketu: '☋', Uranus: '♅', Neptune: '♆', Pluto: '♇',
+};
+const PLANET_TINT: Record<string, string> = {
+  Sun: '#E8B85C', Moon: '#C9D3F2', Mercury: '#7BD3A1', Venus: '#F08DB5', Mars: '#F2796B', Jupiter: '#F0C26A', Saturn: '#9AA4C7', Rahu: '#A78BFA', Ketu: '#A78BFA',
+};
+
 export function TransitsCard({ transits }: { transits: NotableTransit[] }) {
   const { t } = useTranslation();
   const [selectedTransit, setSelectedTransit] = React.useState<NotableTransit | null>(null);
   if (transits.length === 0) return null;
   return (
     <>
-    <Card style={{ marginTop: spacing.md, marginBottom: spacing.sm }}>
-              <Text variant="label" tone="muted" style={{ marginBottom: spacing.xs }}>{t('home.todaysTransits')}</Text>
+    <Card elevated tint={featureTint.astrology} style={{ marginTop: spacing.md, marginBottom: spacing.sm }}>
+              <View style={styles.titleRow}>
+                <IconBadge icon={Orbit} tint={featureTint.astrology} size={32} round />
+                <Text variant="label" tone="accent" style={{ marginLeft: spacing.sm }}>{t('home.todaysTransits')}</Text>
+              </View>
               <View style={styles.transitHeaderRow}>
-                <Text variant="caption" tone="muted" style={{ flex: 1 }}>{t('home.transitBody')}</Text>
+                <Text variant="caption" tone="muted" style={{ flex: 1.1 }}>{t('home.transitBody')}</Text>
                 <Text variant="caption" tone="muted" style={{ flex: 1 }}>{t('home.transitSign')}</Text>
                 <Text variant="caption" tone="muted" style={{ flex: 1, textAlign: 'right' }}>{t('home.transitDegree')}</Text>
               </View>
               {transits.map((p) => (
                 <Pressable accessibilityRole="button" key={p.body} style={styles.transitRow} onPress={() => setSelectedTransit(p)}>
-                  <Text variant="bodySm" tone="secondary" style={{ flex: 1 }}>{p.body}</Text>
+                  <View style={[styles.bodyCell, { flex: 1.1 }]}>
+                    <View style={[styles.glyph, { backgroundColor: `${PLANET_TINT[p.body] ?? '#A6A0FF'}26` }]}>
+                      <Text variant="bodySm" style={{ color: PLANET_TINT[p.body] ?? color.accent }}>{GLYPH[p.body] ?? '✦'}</Text>
+                    </View>
+                    <Text variant="bodySm" tone="secondary" style={{ marginLeft: spacing.sm }}>{p.body}</Text>
+                  </View>
                   <Text variant="bodySm" weight="semibold" style={{ flex: 1 }}>{p.sign}</Text>
                   <Text
                     variant="bodySm"
@@ -77,10 +93,14 @@ export function TransitsCard({ transits }: { transits: NotableTransit[] }) {
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
+  iconBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: featureTint.astrology.soft, alignItems: 'center', justifyContent: 'center' },
+  bodyCell: { flexDirection: 'row', alignItems: 'center' },
+  glyph: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   transitHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingBottom: 4,
+    paddingBottom: 6,
     borderBottomWidth: 1,
     borderBottomColor: color.borderSubtle,
     marginBottom: 4,
@@ -88,7 +108,9 @@ const styles = StyleSheet.create({
   transitRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 4,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: color.borderSubtle,
   },
   modalBackdrop: {
     flex: 1,

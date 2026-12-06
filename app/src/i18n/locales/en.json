@@ -1,13 +1,21 @@
 {
-  "loginRequired": {"title": "Log in to continue", "subtitle": "Create a free account or log in to use this. Your details are saved.", "cta": "Sign up or continue with Google"},
-  "welcomeAuth": {"title": "Welcome to Palm Setu", "subtitle": "Sign in to keep your readings safe on any device, or start right away as a guest."},
+  "loginRequired": {
+    "title": "Log in to continue",
+    "subtitle": "Create a free account or log in to use this. Your details are saved.",
+    "cta": "Sign up or continue with Google"
+  },
+  "welcomeAuth": {
+    "title": "Welcome to Palm Setu",
+    "subtitle": "Sign in to keep your readings safe on any device, or start right away as a guest."
+  },
   "nav": {
     "home": "Home",
     "palmScan": "Palm",
     "discover": "Discover",
     "wellness": "Wellness",
     "match": "Match",
-    "profile": "Profile"
+    "profile": "Profile",
+    "reports": "Reports"
   },
   "common": {
     "continue": "Continue",
@@ -156,7 +164,15 @@
       "connection": "Connection",
       "tools": "Tools"
     },
-    "moonInSign": "Moon in {{sign}}"
+    "moonInSign": "Moon in {{sign}}",
+    "ask": {
+      "placeholder": "Ask about your love life, career, money...",
+      "send": "Ask AI",
+      "title": "Questions for you",
+      "q1": "When will I get a better job?",
+      "q2": "Is this a good time to start something new?",
+      "q3": "What does my palm say about love?"
+    }
   },
   "wellness": {
     "defaultSubtitle": "A few small resets, whenever you have a moment.",
@@ -325,6 +341,7 @@
     "feedback": "Feedback",
     "privacyPolicy": "Privacy policy",
     "signOut": "Sign out",
+    "signingOut": "Signing you out…",
     "deleteAccountTitle": "Delete account",
     "deleteAccountDesc": "This permanently deletes your account, readings, and journal data. This cannot be undone.",
     "guestBannerTitle": "Browsing as a guest",
@@ -1484,6 +1501,7 @@
       "editSelf": "Edit your profile",
       "editSecondPerson": "Change selected profile",
       "selectMatchType": "Select Match Type",
+      "checkHint": "Choose a person and a match type to continue",
       "checkCompatibilityCta": "Check Compatibility",
       "retry": "Retry",
       "calculationFailedGeneric": "Compatibility calculation failed. Your credit has not been charged."
@@ -1636,7 +1654,34 @@
       "founderMessage": "Thank you for trusting Palm Setu with one of life's most meaningful decisions. This report blends traditional Vedic Kundli Milan methodology with a modern, accessible presentation - built to inform and reflect, never to decide for you.",
       "founderSignoff": "- The Palm Setu Team",
       "disclaimer": "Astrological compatibility reports are based on the birth details provided by users and traditional astrological principles. These reports are intended for informational and personal reflection purposes and should not be treated as a guaranteed prediction of relationship outcomes or a substitute for professional advice.",
-      "profileBFallbackName": "This Person"
+      "profileBFallbackName": "This Person",
+      "preparingPdf": "Preparing PDF...",
+      "pdfFailed": "Could not create the PDF. Please try again."
     }
+  },
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Detailed astrology reports you can keep and share",
+    "premium": "PREMIUM",
+    "heroTitle": "Marriage Compatibility Report",
+    "heroDesc": "A full Kundli matching report for two people, ready to download as a PDF.",
+    "available": "Reports available: {{count}}",
+    "create": "Create a report",
+    "included": "What's inside",
+    "inc1": "Guna Milan score out of 36 with all 8 kootas",
+    "inc2": "Bhava Milan and Graha Milan",
+    "inc3": "Birth charts (D1 and D9) for both people",
+    "inc4": "Mangal, Nadi, Bhakoot and Shadashtak doshas",
+    "inc5": "Remedies, lucky numbers and colours",
+    "inc6": "Download as a PDF to keep or share",
+    "pricingTitle": "Get reports",
+    "perReport": "{{price}} per report",
+    "save": "Save {{amount}}",
+    "buy": "Buy",
+    "buyUnavailable": "Buying reports isn't available in this version of the app yet.",
+    "yourReports": "Your reports",
+    "viewAll": "View all",
+    "empty": "Your finished reports will appear here.",
+    "forName": "For {{name}}"
   }
 }

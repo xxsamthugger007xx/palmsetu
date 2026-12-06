@@ -1,4 +1,5 @@
 import React from 'react';
+import { IconBadge } from '../../components/IconBadge';
 import { View, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -41,9 +42,7 @@ export function MyReportsScreen() {
 
       {links.map((link) => (
         <Card key={link.id} style={styles.row} onPress={link.onPress}>
-          <View style={styles.iconWrap}>
-            <link.icon size={18} color={color.accent} strokeWidth={1.75} />
-          </View>
+          <IconBadge icon={link.icon} tint={color.accent} size={38} />
           <View style={{ flex: 1, marginLeft: spacing.sm }}>
             <Text variant="bodySm" weight="semibold">{link.title}</Text>
             <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>{link.description}</Text>

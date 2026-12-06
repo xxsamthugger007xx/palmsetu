@@ -1,4 +1,5 @@
 import React from 'react';
+import { IconBadge } from '../../components/IconBadge';
 import { StyleSheet, View, Linking } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -57,9 +58,7 @@ export function HelpScreen() {
       ))}
 
       <Card elevated style={[styles.contactCard, { marginTop: spacing.md }]}>
-        <View style={styles.iconWrap}>
-          <Mail size={18} color={color.accent} strokeWidth={1.75} />
-        </View>
+        <IconBadge icon={Mail} tint={color.accent} size={38} />
         <View style={{ flex: 1, marginLeft: spacing.sm }}>
           <Text variant="bodySm" weight="semibold">Still need help?</Text>
           <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>Email our support team directly.</Text>

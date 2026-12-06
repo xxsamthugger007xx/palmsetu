@@ -27,10 +27,13 @@ function formatRupees(cents: number): string {
  */
 export function BuyMatchesSheet({
   visible,
+  initialPackageId,
   onClose,
   onPurchased,
 }: {
   visible: boolean;
+  /** Pre-selects this pack when the sheet opens (e.g. the pack tapped on the Reports tab). */
+  initialPackageId?: string | null;
   onClose: () => void;
   onPurchased: (balance: MatchWalletBalance) => void;
 }) {
@@ -47,9 +50,9 @@ export function BuyMatchesSheet({
     if (!visible) return;
     matchingApi.getPackages().then((res) => {
       setPackages(res.items);
-      setSelectedId((cur) => cur ?? res.items.find((p) => p.isBestValue)?.id ?? res.items[0]?.id ?? null);
+      setSelectedId(res.items.find((p) => p.id === initialPackageId)?.id ?? res.items.find((p) => p.isBestValue)?.id ?? res.items[0]?.id ?? null);
     }).catch(() => setError(t('matching.buySheet.couldNotLoadPackages')));
-  }, [visible, t]);
+  }, [visible, initialPackageId, t]);
 
   const selected = packages.find((p) => p.id === selectedId) ?? null;
 
@@ -132,9 +135,11 @@ export function BuyMatchesSheet({
                     </View>
                     <View style={{ flex: 1, marginLeft: spacing.sm }}>
                       <Text variant="bodySm" weight="semibold">{pack.label}</Text>
-                      <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
-                        {t('matching.buySheet.matchesCount', { count: pack.credits })}
-                      </Text>
+                      {pack.credits > 1 && (
+                        <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
+                          {t('reports.perReport', { price: formatRupees(Math.round(pack.priceCents / pack.credits)) })}
+                        </Text>
+                      )}
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

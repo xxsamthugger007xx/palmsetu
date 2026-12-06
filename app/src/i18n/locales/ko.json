@@ -1,13 +1,21 @@
 {
-  "loginRequired": {"title": "계속하려면 로그인하세요", "subtitle": "이용하려면 무료 계정을 만들거나 로그인하세요. 입력한 정보는 저장됩니다.", "cta": "가입하거나 Google로 계속하기"},
-  "welcomeAuth": {"title": "Palm Setu에 오신 것을 환영합니다", "subtitle": "로그인하면 어떤 기기에서도 리딩을 안전하게 보관할 수 있어요. 게스트로 바로 시작할 수도 있어요."},
+  "loginRequired": {
+    "title": "계속하려면 로그인하세요",
+    "subtitle": "이용하려면 무료 계정을 만들거나 로그인하세요. 입력한 정보는 저장됩니다.",
+    "cta": "가입하거나 Google로 계속하기"
+  },
+  "welcomeAuth": {
+    "title": "Palm Setu에 오신 것을 환영합니다",
+    "subtitle": "로그인하면 어떤 기기에서도 리딩을 안전하게 보관할 수 있어요. 게스트로 바로 시작할 수도 있어요."
+  },
   "nav": {
     "home": "홈",
     "palmScan": "손금",
     "discover": "탐색",
     "wellness": "웰니스",
     "profile": "프로필",
-    "match": "Match"
+    "match": "Match",
+    "reports": "리포트"
   },
   "common": {
     "continue": "계속",
@@ -156,7 +164,15 @@
       "connection": "인연",
       "tools": "도구"
     },
-    "moonInSign": "달이 {{sign}}에"
+    "moonInSign": "달이 {{sign}}에",
+    "ask": {
+      "placeholder": "사랑, 직업, 돈에 대해 물어보세요...",
+      "send": "AI에게 질문",
+      "title": "당신을 위한 질문",
+      "q1": "언제 더 좋은 직장을 얻게 될까요?",
+      "q2": "새로운 일을 시작하기 좋은 때인가요?",
+      "q3": "내 손금은 사랑에 대해 뭐라고 하나요?"
+    }
   },
   "wellness": {
     "defaultSubtitle": "여유가 있을 때 할 수 있는 작은 리셋들이에요.",
@@ -320,6 +336,7 @@
     "feedback": "피드백",
     "privacyPolicy": "개인정보 처리방침",
     "signOut": "로그아웃",
+    "signingOut": "로그아웃 중…",
     "deleteAccountTitle": "계정 삭제",
     "deleteAccountDesc": "계정, 리딩, 일지 데이터가 영구적으로 삭제됩니다. 되돌릴 수 없어요.",
     "guestBannerTitle": "게스트로 둘러보는 중이에요",
@@ -1479,6 +1496,7 @@
       "editSelf": "Edit your profile",
       "editSecondPerson": "Change selected profile",
       "selectMatchType": "Select Match Type",
+      "checkHint": "계속하려면 상대와 궁합 유형을 선택하세요",
       "checkCompatibilityCta": "Check Compatibility",
       "retry": "Retry",
       "calculationFailedGeneric": "Compatibility calculation failed. Your credit has not been charged."
@@ -1631,7 +1649,34 @@
       "founderMessage": "Thank you for trusting Palm Setu with one of life's most meaningful decisions. This report blends traditional Vedic Kundli Milan methodology with a modern, accessible presentation - built to inform and reflect, never to decide for you.",
       "founderSignoff": "- The Palm Setu Team",
       "disclaimer": "Astrological compatibility reports are based on the birth details provided by users and traditional astrological principles. These reports are intended for informational and personal reflection purposes and should not be treated as a guaranteed prediction of relationship outcomes or a substitute for professional advice.",
-      "profileBFallbackName": "This Person"
+      "profileBFallbackName": "This Person",
+      "preparingPdf": "PDF 준비 중...",
+      "pdfFailed": "PDF를 만들 수 없습니다. 다시 시도해 주세요."
     }
+  },
+  "reports": {
+    "title": "리포트",
+    "subtitle": "저장하고 공유할 수 있는 상세 점성술 리포트",
+    "premium": "프리미엄",
+    "heroTitle": "결혼 궁합 리포트",
+    "heroDesc": "두 사람을 위한 쿤달리 매칭 전체 리포트로, PDF로 다운로드할 수 있습니다.",
+    "available": "사용 가능한 리포트: {{count}}",
+    "create": "리포트 만들기",
+    "included": "포함 내용",
+    "inc1": "8개 쿠타를 포함한 36점 만점 구나 밀란 점수",
+    "inc2": "바바 밀란과 그라하 밀란",
+    "inc3": "두 사람의 출생 차트(D1, D9)",
+    "inc4": "망갈, 나디, 바쿠트, 샤다슈타크 도샤",
+    "inc5": "개운법, 행운의 숫자와 색상",
+    "inc6": "PDF로 다운로드해 보관하거나 공유",
+    "pricingTitle": "리포트 구매",
+    "perReport": "리포트당 {{price}}",
+    "save": "{{amount}} 절약",
+    "buy": "구매",
+    "buyUnavailable": "이 앱 버전에서는 아직 리포트를 구매할 수 없습니다.",
+    "yourReports": "내 리포트",
+    "viewAll": "모두 보기",
+    "empty": "완성된 리포트가 여기에 표시됩니다.",
+    "forName": "{{name}}님과의 궁합"
   }
 }

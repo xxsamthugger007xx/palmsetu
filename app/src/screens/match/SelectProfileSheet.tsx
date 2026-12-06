@@ -91,9 +91,17 @@ export function SelectProfileSheet({
     setRecents(null);
     setFamily(null);
     Promise.all([matchingApi.getRecentProfiles(), matchingApi.getFamilyProfiles()])
-      .then(([r, f]) => { setRecents(r.items); setFamily(f.items); })
+      .then(([r, f]) => {
+        setRecents(r.items);
+        setFamily(f.items);
+        // First time matching: there is no history to show, so open straight on adding a person.
+        if (r.items.length === 0) setTab('manually');
+      })
       .catch(() => setListError(t('matching.selectProfile.couldNotLoadProfiles')));
   }, [visible, t]);
+
+  // No "Recents" tab until there is something in it (a first-time user has no past matches).
+  const hasRecents = (recents?.length ?? 0) > 0;
 
   const startManual = (fromFamily: boolean) => {
     setOriginFamily(fromFamily);
@@ -132,7 +140,7 @@ export function SelectProfileSheet({
 
           {tab !== 'manually' && (
             <View style={styles.tabRow}>
-              {(['recents', 'manually', 'family'] as Tab[]).map((tb) => (
+              {(['recents', 'manually', 'family'] as Tab[]).filter((tb) => tb !== 'recents' || hasRecents).map((tb) => (
                 <Pressable
                   key={tb}
                   onPress={() => (tb === 'manually' ? startManual(false) : setTab(tb))}
@@ -153,11 +161,6 @@ export function SelectProfileSheet({
               <View>
                 {recents === null && !listError && <ActivityIndicator color={color.accent} style={{ marginTop: spacing.lg }} />}
                 {listError && <Text variant="bodySm" tone="danger" style={{ textAlign: 'center', marginTop: spacing.lg }}>{listError}</Text>}
-                {recents?.length === 0 && (
-                  <Text variant="bodySm" tone="muted" style={{ textAlign: 'center', marginTop: spacing.lg }}>
-                    {t('matching.selectProfile.noRecents')}
-                  </Text>
-                )}
                 {recents?.map((p) => <ProfileListCard key={p.id} profile={p} onPress={() => onSelect(p)} />)}
               </View>
             )}
@@ -186,7 +189,8 @@ export function SelectProfileSheet({
                 state={form}
                 onChange={setForm}
                 originFamily={originFamily}
-                onBack={() => setTab(originFamily ? 'family' : 'recents')}
+                backToFamily={originFamily || !hasRecents}
+                onBack={() => setTab(originFamily || !hasRecents ? 'family' : 'recents')}
                 onNext={() => setStep((s) => (s === 0 ? 1 : 2))}
                 onPrevious={() => setStep((s) => (s === 2 ? 1 : 0))}
                 onEditDetails={() => setStep(0)}

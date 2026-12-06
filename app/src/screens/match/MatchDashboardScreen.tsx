@@ -1,8 +1,9 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pencil, Plus, ChevronLeft, ChevronRight, RotateCcw, History } from 'lucide-react-native';
+import { Pencil, Plus, ChevronLeft, ChevronRight, RotateCcw, History, Heart, Sparkles } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
@@ -11,7 +12,10 @@ import { Button, IconButton } from '../../components/Button';
 import { AIAvatar } from '../../components/AIAvatar';
 import { ProgressRing } from '../../components/ProgressRing';
 import { AIThinkingOverlay } from '../../components/AIThinkingOverlay';
-import { color, radius, spacing } from '../../theme/tokens';
+import { color, featureTint, radius, spacing } from '../../theme/tokens';
+import { IconBadge } from '../../components/IconBadge';
+import { FadeInUp } from '../../components/FadeInUp';
+import { Floating } from '../../components/Floating';
 import { RootStackParamList } from '../../navigation/types';
 import { useUserProfile } from '../../context/UserProfileContext';
 import { asApiError } from '../../services/apiRequest';
@@ -61,6 +65,8 @@ export function MatchDashboardScreen() {
   const { profile } = useUserProfile();
 
   const [credits, setCredits] = useState<MatchWalletBalance | null>(null);
+  // "View past matches" only appears once there is at least one (a first-time user has none).
+  const [hasPast, setHasPast] = useState(false);
   const [selectedProfile, setSelectedProfile] = useState<MatchProfile | null>(null);
   const [selectedType, setSelectedType] = useState<MatchType | null>(null);
 
@@ -80,6 +86,7 @@ export function MatchDashboardScreen() {
 
   const loadCredits = useCallback(() => {
     matchingApi.getCredits().then(setCredits).catch(() => {});
+    matchingApi.getReports().then((r) => setHasPast(r.items.length > 0)).catch(() => {});
   }, []);
 
   useFocusEffect(useCallback(() => { loadCredits(); }, [loadCredits]));
@@ -123,24 +130,32 @@ export function MatchDashboardScreen() {
       {/* Back and history share the top row so the long title below gets the full width. */}
       <View style={styles.headerRow}>
         <IconButton icon={ChevronLeft} onPress={() => navigation.goBack()} />
-        <Pressable
-          onPress={() => navigation.navigate('MatchPastMatches')}
-          style={styles.pastMatchesPill}
-          accessibilityRole="button"
-        >
-          <History size={14} color={color.accent} strokeWidth={1.75} />
-          <Text variant="caption" weight="semibold" tone="accent" style={{ marginLeft: 4 }}>
-            {t('matching.dashboard.viewPastMatches')}
-          </Text>
-        </Pressable>
+        {hasPast && (
+          <Pressable
+            onPress={() => navigation.navigate('MatchPastMatches')}
+            style={styles.pastMatchesPill}
+            accessibilityRole="button"
+          >
+            <History size={14} color={color.accent} strokeWidth={1.75} />
+            <Text variant="caption" weight="semibold" tone="accent" style={{ marginLeft: 4 }}>
+              {t('matching.dashboard.viewPastMatches')}
+            </Text>
+          </Pressable>
+        )}
       </View>
-      <Text variant="display" weight="semibold">{t('matching.dashboard.title')}</Text>
-      <Text variant="bodySm" tone="secondary" style={{ marginTop: 2, marginBottom: spacing.lg }}>
-        {t('matching.dashboard.subtitle')}
-      </Text>
+      <FadeInUp>
+        <Text variant="display" weight="semibold" style={{ marginTop: spacing.sm }}>{t('matching.dashboard.title')}</Text>
+        <Text variant="bodySm" tone="secondary" style={{ marginTop: 2, marginBottom: spacing.md }}>
+          {t('matching.dashboard.subtitle')}
+        </Text>
+        <View style={styles.hero}>
+          <Image source={require('../../../assets/explore/lovetest.webp')} style={styles.heroImage} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <LinearGradient colors={['rgba(8,12,24,0)', 'rgba(8,12,24,0.55)']} style={StyleSheet.absoluteFill} pointerEvents="none" />
+        </View>
+      </FadeInUp>
 
-      <Card elevated style={styles.creditCard}>
-        <ProgressRing size={64} strokeWidth={8} progress={ringProgress}>
+      <Card elevated tint={featureTint.guidance} style={styles.creditCard}>
+        <ProgressRing size={64} strokeWidth={8} progress={ringProgress} progressColor={color.gold} trackColor="rgba(242,190,92,0.18)">
           <Text variant="subtitle" weight="semibold" style={{ fontVariant: ['tabular-nums'] }}>{creditsLeft}</Text>
         </ProgressRing>
         <View style={{ flex: 1, marginLeft: spacing.md }}>
@@ -160,13 +175,13 @@ export function MatchDashboardScreen() {
         </Card>
       )}
 
-      <Card elevated style={{ marginTop: spacing.md }}>
+      <Card elevated tint={featureTint.soulmate} style={{ marginTop: spacing.md }}>
         <Text variant="subtitle" weight="semibold" style={{ marginBottom: spacing.md }}>{t('matching.dashboard.checkCompatibility')}</Text>
 
         <View style={styles.profilesRow}>
           <View style={styles.profileSlot}>
             <View>
-              <AIAvatar name={profile?.name ?? '?'} gender={profile?.gender ?? 'prefer-not-to-say'} size={64} />
+              <AIAvatar name={profile?.name ?? '?'} gender={profile?.gender ?? 'prefer-not-to-say'} size={76} />
               <Pressable
                 onPress={() => navigation.navigate('EditProfile')}
                 style={styles.pencilBadge}
@@ -179,12 +194,18 @@ export function MatchDashboardScreen() {
             <Text variant="caption" tone="muted" style={{ marginTop: spacing.xs }}>{t('matching.dashboard.you')}</Text>
           </View>
 
-          <Plus size={20} color={color.textMuted} style={{ marginHorizontal: spacing.sm }} />
+          <View style={styles.connector}>
+            <Floating size={34} tint={color.primaryDeep}>
+              <LinearGradient colors={[color.primary, color.primaryDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.connectorDot}>
+                <Heart size={16} color="#fff" fill="#fff" />
+              </LinearGradient>
+            </Floating>
+          </View>
 
           <View style={styles.profileSlot}>
             <View>
               {selectedProfile ? (
-                <AIAvatar name={`${selectedProfile.firstName} ${selectedProfile.lastName}`} gender={toAvatarGender(selectedProfile.gender)} size={64} />
+                <AIAvatar name={`${selectedProfile.firstName} ${selectedProfile.lastName}`} gender={toAvatarGender(selectedProfile.gender)} size={76} />
               ) : (
                 <Pressable onPress={() => setShowSelectProfile(true)} style={styles.emptySlot} accessibilityRole="button">
                   <Plus size={24} color={color.accent} strokeWidth={1.75} />
@@ -208,7 +229,8 @@ export function MatchDashboardScreen() {
         </View>
 
         <Pressable onPress={() => setShowMatchType(true)} style={styles.matchTypeRow} accessibilityRole="button">
-          <Text variant="bodySm" tone={selectedType ? 'primary' : 'muted'}>
+          <IconBadge icon={Sparkles} tint={featureTint.soulmate} size={34} />
+          <Text variant="bodySm" weight={selectedType ? 'semibold' : 'regular'} tone={selectedType ? 'primary' : 'muted'} style={{ flex: 1, marginLeft: spacing.md }}>
             {selectedType ? selectedType.label : t('matching.dashboard.selectMatchType')}
           </Text>
           <ChevronRight size={16} color={color.textMuted} />
@@ -239,6 +261,9 @@ export function MatchDashboardScreen() {
           style={{ marginTop: spacing.lg }}
           onPress={runCheck}
         />
+        {!canCheck && !checking && (
+          <Text variant="caption" tone="muted" style={{ marginTop: spacing.sm, textAlign: 'center' }}>{t('matching.dashboard.checkHint')}</Text>
+        )}
       </Card>
 
       <SelectProfileSheet
@@ -268,12 +293,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill, borderWidth: 1, borderColor: color.accentBorder, backgroundColor: color.accentMuted,
     marginTop: 4,
   },
+  hero: { height: 118, borderRadius: radius.xl, overflow: 'hidden', marginBottom: spacing.md, borderWidth: 1, borderColor: 'rgba(240,141,181,0.3)', backgroundColor: '#15112F' },
+  heroImage: { width: '100%', height: '100%' },
+  connector: { marginHorizontal: spacing.sm, alignItems: 'center', justifyContent: 'center' },
+  connectorDot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   creditCard: { flexDirection: 'row', alignItems: 'center' },
   profilesRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: spacing.lg },
-  profileSlot: { alignItems: 'center', width: 96 },
+  profileSlot: { alignItems: 'center', width: 104 },
   emptySlot: {
-    width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderStyle: 'dashed', borderColor: color.accentBorder,
-    backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center',
+    width: 76, height: 76, borderRadius: 38, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(240,141,181,0.6)',
+    backgroundColor: 'rgba(240,141,181,0.08)', alignItems: 'center', justifyContent: 'center',
   },
   pencilBadge: {
     position: 'absolute', bottom: -2, right: -2, width: 22, height: 22, borderRadius: 11,
@@ -282,6 +311,6 @@ const styles = StyleSheet.create({
   },
   matchTypeRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface,
+    padding: spacing.sm, paddingRight: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: 'rgba(240,141,181,0.3)', backgroundColor: 'rgba(240,141,181,0.07)',
   },
 });
