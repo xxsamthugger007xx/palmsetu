@@ -1,4 +1,4 @@
-import { AiProvider } from '../ai/types';
+import { AiProvider, ChatMessage, GenerationOptions } from '../ai/types';
 import { AssistantFeature, AssistantMessage, userIdentities } from '../data/store';
 import type { BirthProfile } from '../types/astrology';
 import { AssistantConfig } from '../data/assistantConfig';
@@ -15,7 +15,7 @@ import { retrieveUserData, retrieveUserDataForFeature, hasDataFor, UserFeatureDa
 import { evaluateEntitlement, PremiumCard } from './entitlementCheck';
 import { containsCrisisLanguage, CRISIS_RESPONSE } from '../ai/crisisDetection';
 import { classifyMode, generationOptionsForMode, AssistantMode } from './modeClassifier';
-import { answerWithoutAi } from './offlineKnowledge';
+import { answerWithoutAi, fixedTimingForPrompt } from './offlineKnowledge';
 import { chartAnswer, normalizeQuestion } from './chartAnswers';
 import { retrieveRelevantMemories, extractAndStoreFacts } from '../memory/memoryService';
 import { describeChoghadiyaForPrompt, localCalendarDay } from '../astrology/choghadiya';
@@ -92,6 +92,29 @@ const NO_AI_PROVIDER: AiProvider = {
 } as unknown as AiProvider;
 
 function isAiDisabled(p: AiProvider): boolean { return p === NO_AI_PROVIDER; }
+
+/** Output cap for the free question's AI reply (thinking headroom is added on top by the provider). */
+const FREE_MAX_OUTPUT_TOKENS = 500;
+
+/**
+ * The free question runs at the lowest cost the providers offer: lowest thinking/effort level and a short output cap,
+ * on every AI call it makes (including prediction questions, which otherwise use the deeper, longer setting).
+ * Paid questions are unaffected.
+ */
+function cheapestProvider(p: AiProvider): AiProvider {
+  const clamp = (o?: GenerationOptions): GenerationOptions => ({
+    ...o,
+    thinkingLevel: 'low',
+    maxOutputTokens: Math.min(o?.maxOutputTokens ?? FREE_MAX_OUTPUT_TOKENS, FREE_MAX_OUTPUT_TOKENS),
+    noThinking: true,
+  });
+  return {
+    complete: (m, o) => p.complete(m, clamp(o)),
+    ...(typeof p.streamComplete === 'function'
+      ? { streamComplete: (m: ChatMessage[], onChunk: (t: string) => void, o?: GenerationOptions) => p.streamComplete!(m, onChunk, clamp(o)) }
+      : {}),
+  };
+}
 
 function humanize(id: string): string {
   return id.replace(/^major-\d+-/, '').replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -309,8 +332,8 @@ function namedPanchangPeriod(message: string): string | null {
 function isChartTopicQuestion(message: string): boolean {
   if (TIMING_PHRASING_REGEX.test(message)) return true;
   if (PANCHANG_TIMING_REGEX.test(message)) return true;
-  const hasPersonalReference = /\b(my|i)\b/i.test(message);
-  const topicKeywords = /\b(partner|marriage|married|spouse|wife|husband|love|relationship|career|job|profession|promot\w*|business|money|financ\w*|wealth\w*|income|success)\b/i;
+  const hasPersonalReference = /\b(my|i|me|mine)\b/i.test(message);
+  const topicKeywords = /\b(partner|marriage|married|marry|wedding|spouse|wife|husband|love|relationship|career|job|profession|promot\w*|business|money|financ\w*|wealth\w*|income|success|strengths?|weakness\w*|personality|nature|health|family|parents?|mother|father|education|stud\w*|child\w*|property|house|travel|abroad|future|life)\b/i;
   return hasPersonalReference && topicKeywords.test(message);
 }
 
@@ -498,6 +521,7 @@ export async function buildAssistantReply(
   // non-AI fallback path, and nothing is ever spent.
   const aiEnabled = options.aiEnabled !== false;
   if (!aiEnabled) aiProvider = NO_AI_PROVIDER;
+  else if (options.fastOnly) aiProvider = cheapestProvider(aiProvider);
   const freeNote = options.noAiNote ?? DEFAULT_FREE_NOTE;
   if (containsCrisisLanguage(message)) {
     return {
@@ -580,7 +604,7 @@ export async function buildAssistantReply(
   // still a generic prediction question, not a request to re-read an
   // existing report, and must not be excluded here.
   const referencesSpecificReading = /\bmy\b.*\b(card|tarot|palm|chart|gemstone|vastu|kundli|horoscope reading)\b/i.test(message);
-  const genericPredictionQuestion = !referencesSpecificReading && /\b(when will|when do i|when does|when is the (right|best) time|how soon|how long until|will i (get|become|achieve|find|meet|have)|will my|should i (leave|quit|change|switch))\b/i.test(message);
+  const genericPredictionQuestion = !referencesSpecificReading && /\b(when will|when do i|when does|when is the (right|best) time|how soon|how long until|will i (get|become|achieve|find|meet|have)|will my|should i (start|leave|quit|change|switch|buy|invest|move|marry))\b/i.test(message);
 
   if (feature === 'unknown' && (genericPredictionQuestion || isDayQuestion(message))) {
     // leave as 'unknown' - do not let screenContext or the AI classifier override it
@@ -664,19 +688,19 @@ export async function buildAssistantReply(
         latitude: astroProfile.birthLatitude, longitude: astroProfile.birthLongitude,
         birthTimeKnown: astroProfile.natal.birthTimeKnown,
       });
+      const timeline = dayQuestion ? null : computeDashaTimeline(
+        astroProfile.birthDate, astroProfile.birthTime, astroProfile.timezone,
+        astroProfile.birthLatitude, astroProfile.birthLongitude,
+      );
       if (predictiveCtx) {
         dashaContext = `\n\n${describePredictiveContextForPrompt(predictiveCtx, message)}`;
-      } else if (!dayQuestion) {
-        const timeline = computeDashaTimeline(
-          astroProfile.birthDate, astroProfile.birthTime, astroProfile.timezone,
-          astroProfile.birthLatitude, astroProfile.birthLongitude,
-        );
-        if (timeline) {
-          dashaContext = `\n\n${describeDashaTimelineForPrompt(timeline)}\n\n` +
-            `Note: exact birth time is not on file for this user, so house/ascendant-based analysis is not reliable - ` +
-            `do not claim house placements or an ascendant; stick to the dasha timeline above.`;
-        }
+      } else if (timeline) {
+        dashaContext = `\n\n${describeDashaTimelineForPrompt(timeline)}\n\n` +
+          `Note: exact birth time is not on file for this user, so house/ascendant-based analysis is not reliable - ` +
+          `do not claim house placements or an ascendant; stick to the dasha timeline above.`;
       }
+      // The headline window is chosen in code, so the same question always gets the same answer.
+      if (timeline) dashaContext += `\n\n${fixedTimingForPrompt(timeline, message, predictiveCtx ? { ascendantSign: predictiveCtx.ascendantSign, houses: Object.fromEntries(predictiveCtx.placements.map((p) => [p.planet, p.house])) } : undefined)}`;
     }
     if (dayQuestion && astroProfile) {
       const when = /\btomorrow\b/i.test(message) ? new Date(Date.now() + 86_400_000) : new Date();
@@ -750,34 +774,11 @@ export async function buildAssistantReply(
       ? `\n\nThe user is asking a SPECIFIC PREDICTION/TIMING question about ${topicTag}, not a request for today's horoscope - do NOT open ` +
         `with "today's horoscope" or lead with moon sign/nakshatra as an opener.\n` +
         (subOutcomeInstruction ? `SUB-OUTCOME: ${subOutcomeInstruction}\n` : '') +
-        `Structure the answer naturally in this ` +
-        `order, without printing these labels as headings:\n` +
-        `A. HEADLINE ANSWER - THIS MUST BE ITS OWN SEPARATE SHORT MESSAGE, 1 SENTENCE ONLY, separated by a blank line ` +
-        `from everything that follows: state ONLY the one clear PRIMARY timeframe (the real month/year/date-range ` +
-        `most relevant to the specific sub-outcome above) and whether it is CURRENTLY ACTIVE, UPCOMING, or the ` +
-        `closest real window - nothing else, no reasoning, no planet names, no explanation yet. The user wants the ` +
-        `exact answer up front, by itself, before any unpacking. Example shape only (not real content): "Your ` +
-        `strongest window is June to August 2027, and it's not yet active." or "This is already active now, running ` +
-        `through March 2027."\n` +
-        `B. DIRECT ANSWER TO THE QUESTION (2-4 sentences, its own beat): now answer the actual question itself ` +
-        `straightaway - e.g. for "will I get a government job" say plainly whether the chart shows supportive ` +
-        `indications for service/government-type work, not just "a period is approaching." Only mention a second ` +
-        `period here if it represents a genuinely different, useful stage (e.g. "opportunity now, stability later") - ` +
-        `never list three or four dates side by side without explaining what each one specifically represents.\n` +
-        `C. WHY ASTROLOGICALLY: explain the relevant real factors in PLAIN LANGUAGE (see rule below) - what the ` +
-        `current dasha/antardasha lord and any relevant real house traditionally represent, using ONLY the real data ` +
-        `given below, never inventing a planet, house, or date beyond it.\n` +
-        `D. WHAT THIS MEANS IN REAL LIFE: translate the astrology into practical meaning specific to ${topicTag} - ` +
-        `e.g. interviews, applications, meeting someone, financial opportunity - never confusing a theme with a ` +
-        `guaranteed event.\n` +
-        `E. PRACTICAL ADVICE: 2-3 specific, genuinely relevant suggestions for their actual question.\n` +
-        `F. OPTIONAL FOLLOW-UP: end with ONE useful, specific follow-up question ONLY if there's a genuinely relevant ` +
-        `next thing to explore (e.g. a different real period that's also relevant) - do NOT end every reply with a ` +
-        `generic "want me to go deeper?" offer; it's fine to just end on the advice when there's nothing specific to add.\n` +
+        `Write the answer in the REPLY STYLE given in the system rules above (short chat messages, the exact month ` +
+        `alone as its own message, the reading of the present, what changes, advice tied to a placement, one inviting ` +
+        `question). The FIXED ANSWER WINDOW below decides the month.\n` +
         `${plainLanguageInstruction}\n` +
-        `FORMATTING: prefer ONE coherent response - a few short paragraphs is fine, but do not fragment the same fact ` +
-        `across multiple disconnected beats (e.g. the date in one paragraph, then the same date restated in another). ` +
-        `State each real date/window ONCE. If the dasha data below marks a period CURRENTLY ACTIVE, say so plainly ` +
+        `Each message adds something new: state each real date/window once. If the dasha data below marks a period CURRENTLY ACTIVE, say so plainly ` +
         `rather than presenting it as upcoming, and mention the next real FUTURE window only if it genuinely adds ` +
         `value - don't list every period you were given.\n` +
         `Use confident, specific astrological framing ("your calculated chart points toward...", "this period is ` +
@@ -790,7 +791,7 @@ export async function buildAssistantReply(
       {
         role: 'system',
         content:
-          `${buildAssistantSystemPrompt(config)}\n\n` +
+          `${buildAssistantSystemPrompt(config, userId)}\n\n` +
           `The user's last message did not point to one specific Palm Setu reading (tarot, astrology, gemstone, ` +
           `vastu, or palm). Answer it helpfully and directly like a knowledgeable, friendly general assistant: ` +
           `general knowledge, advice, explanations, writing, planning, small talk, and wellness questions are all ` +
@@ -821,7 +822,7 @@ export async function buildAssistantReply(
     const generationStart = Date.now();
     try {
       reply = await aiProvider.complete(smallTalkMessages, smallTalkGenOptions);
-      if (!reply.trim()) reply = fallbackReply;
+      if (!reply.trim()) throw new Error('AI returned an empty reply'); // handled below: never charged as an answer
     } catch {
       success = isAiDisabled(aiProvider); // a real AI failure must not count as an answered (charged) question
       reply = isAiDisabled(aiProvider)
@@ -912,7 +913,7 @@ export async function buildAssistantReply(
           (entry.traits && entry.traits.length ? `Traits: ${entry.traits.join(', ')}\n` : '') +
           `Limitations/what this does NOT mean: ${entry.limitations}`;
 
-        const systemPrompt = buildAssistantSystemPrompt(config);
+        const systemPrompt = buildAssistantSystemPrompt(config, userId);
         const knowledgeMessages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
           { role: 'system', content: systemPrompt },
           ...history.slice(-6).map((m) => ({ role: m.role, content: m.content } as const)),
@@ -1080,7 +1081,7 @@ export async function buildAssistantReply(
   const generationOptions = generationOptionsForMode(mode);
 
   const freeDataSummary = describeFreeData(feature, data);
-  const systemPrompt = buildAssistantSystemPrompt(config);
+  const systemPrompt = buildAssistantSystemPrompt(config, userId);
 
   // Same real dasha/Choghadiya timeline injection as the 'unknown'/small-talk
   // branch above, applied here too - a question phrased with "my" (e.g.
@@ -1099,19 +1100,19 @@ export async function buildAssistantReply(
         latitude: astroProfile.birthLatitude, longitude: astroProfile.birthLongitude,
         birthTimeKnown: astroProfile.natal.birthTimeKnown,
       });
+      const timeline = computeDashaTimeline(
+        astroProfile.birthDate, astroProfile.birthTime, astroProfile.timezone,
+        astroProfile.birthLatitude, astroProfile.birthLongitude,
+      );
       if (predictiveCtx) {
         timingBlock += `\n\n${describePredictiveContextForPrompt(predictiveCtx, message)}`;
-      } else {
-        const timeline = computeDashaTimeline(
-          astroProfile.birthDate, astroProfile.birthTime, astroProfile.timezone,
-          astroProfile.birthLatitude, astroProfile.birthLongitude,
-        );
-        if (timeline) {
-          timingBlock += `\n\n${describeDashaTimelineForPrompt(timeline)}\n\n` +
-            `Note: exact birth time is not on file for this user, so house/ascendant-based analysis is not reliable - ` +
-            `do not claim house placements or an ascendant; stick to the dasha timeline above.`;
-        }
+      } else if (timeline) {
+        timingBlock += `\n\n${describeDashaTimelineForPrompt(timeline)}\n\n` +
+          `Note: exact birth time is not on file for this user, so house/ascendant-based analysis is not reliable - ` +
+          `do not claim house placements or an ascendant; stick to the dasha timeline above.`;
       }
+      // The headline window is chosen in code, so the same question always gets the same answer.
+      if (timeline) timingBlock += `\n\n${fixedTimingForPrompt(timeline, message, predictiveCtx ? { ascendantSign: predictiveCtx.ascendantSign, houses: Object.fromEntries(predictiveCtx.placements.map((p) => [p.planet, p.house])) } : undefined)}`;
       const choghadiya = describeChoghadiyaForPrompt(new Date(), astroProfile.birthLatitude, astroProfile.birthLongitude, astroProfile.timezone);
       if (choghadiya) timingBlock += `\n\n${choghadiya}`;
       const panchangTimings = describePanchangTimingsForPrompt(new Date(), astroProfile.birthLatitude, astroProfile.birthLongitude, astroProfile.timezone);

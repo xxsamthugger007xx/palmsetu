@@ -1,10 +1,13 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronRight, Crown, Download, FileHeart, Heart, ScrollText } from 'lucide-react-native';
+import {
+  Briefcase, BriefcaseBusiness, ChevronRight, CircleUser, Compass, Crown, Download, Footprints,
+  Gem, GraduationCap, Heart, HeartHandshake, Landmark, Lock, ScrollText, Search, TrendingUp,
+  Users, Wallet, type LucideIcon,
+} from 'lucide-react-native';
 import { PageContainer } from '../../components/PageContainer';
 import { Card } from '../../components/Card';
 import { Text } from '../../components/Text';
@@ -21,18 +24,63 @@ import { exportReportPdf } from '../../utils/exportReportPdf';
 import { asApiError } from '../../services/apiRequest';
 import { appLocale } from '../../utils/locale';
 
-const BANNER = require('../../../assets/explore/lovetest.webp');
-const INCLUDED = ['inc1', 'inc2', 'inc3', 'inc4', 'inc5', 'inc6'] as const;
+type ReportTile = { key: string; icon: LucideIcon; live?: boolean };
+type ReportGroup = { key: string; tiles: ReportTile[] };
+
+// Only Marriage Compatibility is actually built (Guna/Bhava/Graha Milan +
+// doshas, see src/screens/match/). Every other tile here is a preview of
+// what's planned - shown locked with "coming soon" rather than hidden, so
+// the catalogue reads as a roadmap, not a dead end.
+const GROUPS: ReportGroup[] = [
+  {
+    key: 'loveMarriage',
+    tiles: [
+      { key: 'loveStyle', icon: Heart },
+      { key: 'marriage', icon: HeartHandshake, live: true },
+      { key: 'idealPartner', icon: CircleUser },
+      { key: 'spouse', icon: Users },
+      { key: 'inLaws', icon: Users },
+    ],
+  },
+  {
+    key: 'money',
+    tiles: [
+      { key: 'billionairePotential', icon: Gem },
+      { key: 'wealth', icon: Wallet },
+    ],
+  },
+  {
+    key: 'work',
+    tiles: [
+      { key: 'career', icon: Briefcase },
+      { key: 'business', icon: TrendingUp },
+      { key: 'jobOrBusiness', icon: BriefcaseBusiness },
+      { key: 'govtJob', icon: Landmark },
+      { key: 'firstJob', icon: Footprints },
+      { key: 'jobSearch', icon: Search },
+    ],
+  },
+  {
+    key: 'selfGrowth',
+    tiles: [
+      { key: 'intelligence', icon: GraduationCap },
+      { key: 'lifeGuidance', icon: Compass },
+      { key: 'personality', icon: CircleUser },
+    ],
+  },
+];
 
 function rupees(cents: number): string {
   return `₹${Math.round(cents / 100).toLocaleString('en-IN')}`;
 }
 
 /**
- * The Reports tab: the home of Palm Setu's paid, downloadable reports. Today
- * that is the Marriage Compatibility Report (Kundli matching). Reports are
- * bought as credits (1 for ₹299, 3 for ₹399); creating one spends a credit,
- * and every finished report can be reopened or downloaded as a PDF any time.
+ * The Reports tab: a catalogue of Palm Setu's report types. Today only
+ * Marriage Compatibility (Kundli matching) is live; the rest are shown
+ * locked as a roadmap so the catalogue's real shape is visible even before
+ * each report type ships. Reports are bought as credits; creating one
+ * spends a credit, and every finished report can be reopened or downloaded
+ * as a PDF any time (right after it's generated, and later from history).
  */
 export function ReportsHubScreen() {
   const { t } = useTranslation();
@@ -41,9 +89,10 @@ export function ReportsHubScreen() {
   const [credits, setCredits] = useState<MatchWalletBalance | null>(null);
   const [packs, setPacks] = useState<MatchPackage[]>([]);
   const [reports, setReports] = useState<MatchReportSummary[] | null>(null);
-  const [buyPack, setBuyPack] = useState<string | null>(null);
+  const [buyPack, setBuyPack] = useState<string | null | undefined>(undefined);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [comingSoon, setComingSoon] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [c, p, r] = await Promise.allSettled([matchingApi.getCredits(), matchingApi.getPackages(), matchingApi.getReports()]);
@@ -64,7 +113,11 @@ export function ReportsHubScreen() {
   };
 
   const left = credits?.availableCredits ?? 0;
-  const baseline = packs.find((p) => p.credits === 1);
+
+  const pressTile = (tile: ReportTile) => {
+    if (tile.live) { navigation.navigate('Match'); return; }
+    setComingSoon(tile.key);
+  };
 
   return (
     <PageContainer stars onRefresh={load}>
@@ -79,74 +132,91 @@ export function ReportsHubScreen() {
         <Text variant="bodySm" tone="secondary" style={{ marginTop: 4, marginBottom: spacing.lg }}>{t('reports.subtitle')}</Text>
       </FadeInUp>
 
-      <FadeInUp delay={80}>
-        <Card elevated tint={featureTint.soulmate} padded={false} style={{ overflow: 'hidden' }}>
-          <View>
-            <Image source={BANNER} style={styles.banner} resizeMode="cover" accessibilityIgnoresInvertColors />
-            <LinearGradient colors={['rgba(8,12,24,0)', 'rgba(8,12,24,0.92)']} style={StyleSheet.absoluteFill} />
-            <View style={styles.bannerText}>
-              <IconBadge icon={FileHeart} tint={featureTint.soulmate} size={40} />
-              <Text variant="subtitle" weight="semibold" style={{ marginLeft: spacing.sm, flex: 1 }}>{t('reports.heroTitle')}</Text>
-            </View>
-          </View>
-          <View style={{ padding: spacing.md }}>
-            <Text variant="bodySm" tone="secondary">{t('reports.heroDesc')}</Text>
-            <View style={styles.creditRow}>
-              <Heart size={14} color={featureTint.soulmate.solid} />
-              <Text variant="bodySm" weight="semibold" style={{ marginLeft: 6 }}>{t('reports.available', { count: left })}</Text>
-            </View>
-            <Button label={t('reports.create')} icon={ScrollText} fullWidth style={{ marginTop: spacing.md }} onPress={() => navigation.navigate('Match')} />
-          </View>
-        </Card>
-      </FadeInUp>
-
-      <FadeInUp delay={150}>
-        <Card style={{ marginTop: spacing.md }}>
-          <Text variant="label" tone="muted">{t('reports.included')}</Text>
-          {INCLUDED.map((k) => (
-            <View key={k} style={styles.incRow}>
-              <View style={styles.tick}><Check size={11} color={color.onPrimary} strokeWidth={3} /></View>
-              <Text variant="bodySm" style={{ flex: 1, marginLeft: spacing.sm }}>{t(`reports.${k}`)}</Text>
-            </View>
-          ))}
-        </Card>
-      </FadeInUp>
-
-      <FadeInUp delay={220}>
-        <View style={{ marginTop: spacing.xl }}>
-          <SectionHeader title={t('reports.pricingTitle')} />
-          {canBuy ? (
-            <View style={styles.packRow}>
-              {packs.map((p) => (
-                <Pressable key={p.id} onPress={() => setBuyPack(p.id)} accessibilityRole="button" style={{ flex: 1 }}>
-                  <Card elevated tint={p.isBestValue ? featureTint.guidance : undefined} style={[styles.pack, p.isBestValue && styles.packBest]}>
-                    {p.isBestValue && (
-                      <View style={styles.bestBadge}><Text variant="caption" weight="semibold" style={{ color: color.bg }}>{t('matching.buySheet.bestValue')}</Text></View>
+      {GROUPS.map((group, gi) => (
+        <FadeInUp key={group.key} delay={80 + gi * 60}>
+          <View style={{ marginTop: gi === 0 ? 0 : spacing.lg }}>
+            <SectionHeader title={t(`reports.group.${group.key}`)} />
+            <View style={styles.grid}>
+              {group.tiles.map((tile) => (
+                <Pressable
+                  key={tile.key}
+                  onPress={() => pressTile(tile)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(`reports.tile.${tile.key}`)}
+                  style={styles.tileWrap}
+                >
+                  <Card tint={tile.live ? featureTint.soulmate : undefined} style={styles.tile}>
+                    <IconBadge icon={tile.icon} tint={tile.live ? featureTint.soulmate : undefined} size={44} round />
+                    {!tile.live && (
+                      <View style={styles.lockBadge}><Lock size={10} color={color.textPrimary} /></View>
                     )}
-                    <Text variant="bodySm" weight="semibold">{p.label}</Text>
-                    <Text variant="title" weight="semibold" style={{ marginTop: 4, color: p.isBestValue ? color.gold : color.textPrimary }}>{rupees(p.priceCents)}</Text>
-                    {p.credits > 1 && (
-                      <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
-                        {t('reports.perReport', { price: rupees(Math.round(p.priceCents / p.credits)) })}
-                      </Text>
-                    )}
-                    {p.credits > 1 && baseline && baseline.priceCents * p.credits > p.priceCents && (
-                      <Text variant="caption" style={{ color: color.success, marginTop: 2 }}>
-                        {t('reports.save', { amount: rupees(baseline.priceCents * p.credits - p.priceCents) })}
-                      </Text>
-                    )}
-                    <View style={styles.buyChip}><Text variant="caption" weight="semibold" tone="accent">{t('reports.buy')}</Text></View>
                   </Card>
+                  <Text variant="caption" weight="semibold" style={styles.tileLabel} numberOfLines={2}>
+                    {t(`reports.tile.${tile.key}`)}
+                  </Text>
                 </Pressable>
               ))}
             </View>
-          ) : (
-            <Text variant="bodySm" tone="muted">{t('reports.buyUnavailable')}</Text>
-          )}
-        </View>
+          </View>
+        </FadeInUp>
+      ))}
+
+      {comingSoon && (
+        <FadeInUp>
+          <Card style={{ marginTop: spacing.lg, alignItems: 'center', paddingVertical: spacing.md }}>
+            <Text variant="bodySm" tone="secondary" style={{ textAlign: 'center' }}>
+              {t('reports.comingSoonNotice', { name: t(`reports.tile.${comingSoon}`) })}
+            </Text>
+          </Card>
+        </FadeInUp>
+      )}
+
+      <FadeInUp delay={340}>
+        <Card elevated style={{ marginTop: spacing.xl }}>
+          <View style={styles.creditRow}>
+            <Heart size={14} color={featureTint.soulmate.solid} />
+            <Text variant="bodySm" weight="semibold" style={{ marginLeft: 6, flex: 1 }}>{t('reports.available', { count: left })}</Text>
+            {canBuy && <Button label={t('reports.buy')} onPress={() => setBuyPack(null)} />}
+          </View>
+        </Card>
       </FadeInUp>
 
-      <FadeInUp delay={290}>
+      {canBuy && (
+        <FadeInUp delay={460}>
+          <View style={{ marginTop: spacing.xl }}>
+            <SectionHeader title={t('reports.pricingTitle')} />
+            {packs.map((p) => (
+              <Pressable key={p.id} onPress={() => setBuyPack(p.id)} accessibilityRole="button">
+                <Card elevated tint={p.isBestValue ? featureTint.guidance : undefined} style={[styles.packRow, p.isBestValue && styles.packBest]}>
+                  {p.isBestValue && (
+                    <View style={styles.bestBadge}><Text variant="caption" weight="semibold" style={{ color: color.bg }}>{t('matching.buySheet.bestValue')}</Text></View>
+                  )}
+                  <View style={{ flex: 1 }}>
+                    <Text variant="bodySm" tone="muted">{p.label}</Text>
+                    <Text variant="subtitle" weight="semibold" style={{ marginTop: 2 }}>
+                      {t('reports.reportsCount', { count: p.credits })}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    {!!p.discountPercent && (
+                      <View style={styles.discountRow}>
+                        <View style={styles.discountBadge}><Text variant="caption" weight="semibold" style={{ color: color.bg }}>{t('reports.percentOff', { percent: p.discountPercent })}</Text></View>
+                        {p.originalPriceCents != null && (
+                          <Text variant="caption" tone="muted" style={styles.strikePrice}>{rupees(p.originalPriceCents)}</Text>
+                        )}
+                      </View>
+                    )}
+                    <Text variant="title" weight="semibold" style={{ color: p.isBestValue ? color.gold : color.textPrimary }}>{rupees(p.priceCents)}</Text>
+                    <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>{t('reports.promoCode')}</Text>
+                  </View>
+                </Card>
+              </Pressable>
+            ))}
+          </View>
+        </FadeInUp>
+      )}
+
+      <FadeInUp delay={520}>
         <View style={{ marginTop: spacing.xl }}>
           <SectionHeader
             title={t('reports.yourReports')}
@@ -181,10 +251,10 @@ export function ReportsHubScreen() {
       </FadeInUp>
 
       <BuyMatchesSheet
-        visible={buyPack !== null}
-        initialPackageId={buyPack}
-        onClose={() => setBuyPack(null)}
-        onPurchased={(balance) => { setCredits(balance); setBuyPack(null); }}
+        visible={buyPack !== undefined}
+        initialPackageId={buyPack ?? null}
+        onClose={() => setBuyPack(undefined)}
+        onPurchased={(balance) => { setCredits(balance); setBuyPack(undefined); }}
       />
     </PageContainer>
   );
@@ -196,19 +266,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 4, marginLeft: spacing.sm, marginTop: 6,
     borderRadius: radius.pill, borderWidth: 1, borderColor: 'rgba(232,184,92,0.5)', backgroundColor: 'rgba(232,184,92,0.12)',
   },
-  banner: { width: '100%', height: 130 },
-  bannerText: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.sm, flexDirection: 'row', alignItems: 'center' },
-  creditRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
+  creditRow: { flexDirection: 'row', alignItems: 'center' },
   incRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
-  tick: { width: 18, height: 18, borderRadius: 9, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
-  packRow: { flexDirection: 'row', gap: spacing.md },
-  pack: { alignItems: 'center', justifyContent: 'center', paddingTop: spacing.lg, flex: 1 },
-  packBest: { borderColor: 'rgba(232,184,92,0.6)' },
-  bestBadge: { position: 'absolute', top: -10, backgroundColor: color.gold, borderRadius: radius.pill, paddingVertical: 2, paddingHorizontal: 10 },
-  buyChip: {
-    marginTop: spacing.sm, paddingHorizontal: 16, paddingVertical: 5, borderRadius: radius.pill,
-    borderWidth: 1, borderColor: color.accentBorder, backgroundColor: color.accentMuted,
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm, marginHorizontal: -spacing.xs },
+  tileWrap: { width: '25%', paddingHorizontal: spacing.xs, marginBottom: spacing.md, alignItems: 'center' },
+  tile: { width: '100%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
+  lockBadge: {
+    position: 'absolute', bottom: 6, right: 6, width: 18, height: 18, borderRadius: 9,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: color.surfaceElevated, borderWidth: 1, borderColor: color.border,
   },
+  tileLabel: { marginTop: spacing.xs, textAlign: 'center' },
+  packRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
+  packBest: { borderColor: 'rgba(232,184,92,0.6)' },
+  bestBadge: { position: 'absolute', top: -10, left: spacing.md, backgroundColor: color.gold, borderRadius: radius.pill, paddingVertical: 2, paddingHorizontal: 10 },
+  discountRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  discountBadge: { backgroundColor: color.success, borderRadius: radius.pill, paddingVertical: 1, paddingHorizontal: 6 },
+  strikePrice: { textDecorationLine: 'line-through' },
   reportRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
   pdfChip: {
     width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center',

@@ -80,7 +80,7 @@
     "moonWesternLabel": "Signe lunaire occidental (tropical)",
     "transitRetrograde": "{{body}} est actuellement rétrograde (mouvement apparent vers l'arrière depuis la perspective de la Terre) - un signe traditionnel pour vérifier les détails dans le domaine de ce corps.",
     "transitDirect": "{{body}} se déplace en direct aujourd'hui.",
-    "transitNote": "Remarque : le moteur de cette application ne calcule pas encore les aspects entre cette position de transit et votre thème natal, donc aucune interprétation relative à votre thème n'est affichée ici - seulement le signe et le degré réels, calculés, ci-dessus.",
+    "transitNote": "Shown above is {{body}}'s real, calculated current sign and degree in the sky today.",
     "dailyGuidanceTitle": "VOTRE GUIDANCE QUOTIDIENNE",
     "careerLabel": "Carrière : ",
     "relationshipsLabel": "Relations : ",
@@ -172,7 +172,9 @@
       "q1": "Quand aurai-je un meilleur emploi ?",
       "q2": "Est-ce le bon moment pour commencer quelque chose ?",
       "q3": "Que dit ma paume sur l'amour ?"
-    }
+    },
+    "dailyGuidanceSignupRequired": "Create a free account to see your daily guidance.",
+    "signUpFree": "Sign Up Free"
   },
   "wellness": {
     "defaultSubtitle": "Quelques petites remises à zéro, dès que vous avez un moment.",
@@ -827,7 +829,7 @@
       "currentPosition": "Position actuelle",
       "lunarPhase": "Phase lunaire",
       "nextPhase": "Prochaine phase",
-      "thisAppSEngineDoesn": "Le moteur de cette app ne calcule pas actuellement d’événements lunaires futurs précis (p. ex. changements de nakshatra ou éclipses) au-delà de l’estimation de la prochaine phase ci-dessus ; aucun n’est donc inventé ici."
+      "thisAppSEngineDoesn": "The next phase date above is a real, calculated estimate."
     },
     "RelationshipReportScreen": {
       "sharedReadingsAreOff": "Les lectures partagées sont désactivées",
@@ -898,7 +900,7 @@
       "discoverTheGemstoneTraditionallyAssociated": "Découvrez la pierre traditionnellement associée à la planète maîtresse de votre signe lunaire, avec conseils de port, alternatives et guide d’achat.",
       "getMyGemstoneGuide": "Obtenir mon guide des pierres précieuses",
       "recentReports": "Rapports récents",
-      "basedOnTheRashiMoon": "Fondée sur la convention de renforcement du maître de la Rashi (signe lunaire), l’une des traditions védiques documentées parmi d’autres. Elle n’effectue pas d’analyse complète de l’ascendant ni des afflictions planétaires."
+      "basedOnTheRashiMoon": "Based on the Rashi (Moon-sign) lord strengthening convention, one documented Vedic tradition among several, using your Moon sign."
     },
     "GemstoneReportScreen": {
       "couldnTLoadThisReport": "Impossible de charger ce rapport",
@@ -1227,7 +1229,12 @@
       "buyCta": "Buy {{count}} Questions at {{price}} →",
       "haveACode": "Have a code?",
       "apply": "Apply",
-      "invalidCoupon": "That code isn't valid."
+      "invalidCoupon": "That code isn't valid.",
+      "couponAlreadyUsed": "You have already used this coupon code.",
+      "couponFieldApplied": "{{code}} applied",
+      "remove": "Remove",
+      "freeCta": "Get {{count}} questions free",
+      "freePurchaseSuccess": "Coupon {{code}} applied. {{count}} questions added to your account, no payment needed."
     }
   },
   "errors": {
@@ -1240,6 +1247,7 @@
     "sessionExpired": "Votre session a expiré. Veuillez vous reconnecter.",
     "aiLimit": "Vous avez atteint la limite d'utilisation de l'IA de ce mois-ci. Elle se réinitialise au début du mois prochain.",
     "rateLimited": "Trop de requêtes. Ralentissez et réessayez dans un instant.",
+    "accountRequired": "Créez un compte gratuit pour continuer.",
     "generic": "Une erreur est survenue. Veuillez réessayer."
   },
   "aiMeter": {
@@ -1488,9 +1496,9 @@
       "title": "Compatibility Match",
       "subtitle": "Check your marriage compatibility with Palm Setu's Kundli Matching",
       "viewPastMatches": "View Past Matches",
-      "matchesLeft_one": "{{count}} Match Left",
-      "matchesLeft_other": "{{count}} Matches Left",
-      "buyMoreMatches": "Buy More Matches",
+      "matchesLeft_one": "{{count}} Report Left",
+      "matchesLeft_other": "{{count}} Reports Left",
+      "buyMoreMatches": "Buy More Reports",
       "inProgressTitle": "Match in progress",
       "stagePreparingCharts": "Preparing birth charts...",
       "stageCalculatingGunaMilan": "Calculating Guna Milan...",
@@ -1557,13 +1565,12 @@
       "marriageKundali": "Marriage / Kundali Match"
     },
     "buySheet": {
-      "title": "Buy More Matches",
+      "title": "Buy More Reports",
       "subtitle": "Unlock more compatibility reports",
       "couldNotLoadPackages": "Could not load packages. Please try again.",
       "bestValue": "BEST VALUE",
-      "matchesCount": "{{count}} Matches",
       "discountOff": "{{percent}}% OFF",
-      "buyCta": "Buy {{count}} Matches at {{price}} →",
+      "buyCta": "Buy {{count}} Reports at {{price}} →",
       "paymentsNotAvailable": "Payments are not yet available - the payment gateway has not been configured on this server.",
       "verificationFailed": "Payment verification failed.",
       "verifyingPayment": "Verifying payment...",
@@ -1663,25 +1670,43 @@
     "title": "Rapports",
     "subtitle": "Des rapports d'astrologie détaillés à garder et à partager",
     "premium": "PREMIUM",
-    "heroTitle": "Rapport de compatibilité matrimoniale",
-    "heroDesc": "Un rapport complet de compatibilité Kundli pour deux personnes, à télécharger en PDF.",
     "available": "Rapports disponibles : {{count}}",
-    "create": "Créer un rapport",
-    "included": "Ce que contient le rapport",
-    "inc1": "Score Guna Milan sur 36 avec les 8 kootas",
-    "inc2": "Bhava Milan et Graha Milan",
-    "inc3": "Thèmes de naissance (D1 et D9) des deux personnes",
-    "inc4": "Doshas Mangal, Nadi, Bhakoot et Shadashtak",
-    "inc5": "Remèdes, chiffres et couleurs porte-bonheur",
-    "inc6": "Téléchargement en PDF à conserver ou partager",
     "pricingTitle": "Obtenir des rapports",
     "perReport": "{{price}} par rapport",
-    "save": "Économisez {{amount}}",
     "buy": "Acheter",
     "buyUnavailable": "L'achat de rapports n'est pas encore disponible dans cette version de l'app.",
     "yourReports": "Vos rapports",
     "viewAll": "Tout voir",
     "empty": "Vos rapports terminés apparaîtront ici.",
-    "forName": "Pour {{name}}"
+    "forName": "Pour {{name}}",
+    "comingSoonNotice": "{{name}} is coming soon.",
+    "group": {
+      "loveMarriage": "Love and Marriage",
+      "money": "Money",
+      "work": "Work",
+      "selfGrowth": "Self and Growth"
+    },
+    "tile": {
+      "loveStyle": "Love Style",
+      "marriage": "Marriage Compatibility",
+      "idealPartner": "Ideal Partner",
+      "spouse": "Spouse",
+      "inLaws": "In-Laws",
+      "billionairePotential": "Billionaire Potential",
+      "wealth": "Wealth",
+      "career": "Career",
+      "business": "Business",
+      "jobOrBusiness": "Job or Business",
+      "govtJob": "Govt Job",
+      "firstJob": "First Job",
+      "jobSearch": "Job Search",
+      "intelligence": "Intelligence",
+      "lifeGuidance": "Life Guidance",
+      "personality": "Personality"
+    },
+    "reportsCount": "{{count}} Report",
+    "reportsCount_other": "{{count}} Reports",
+    "percentOff": "{{percent}}% Off",
+    "promoCode": "Code: VAULT"
   }
 }

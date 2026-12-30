@@ -5,6 +5,7 @@ import { VEDIC_GRAHA_ENTRIES } from './vedicGrahas';
 import { VEDIC_BHAVA_ENTRIES } from './vedicBhavas';
 import { VEDIC_DASHA_ENTRIES } from './vedicDashas';
 import { VEDIC_CONCEPT_ENTRIES } from './vedicConcepts';
+import { VEDIC_CONCEPT_EXTENDED_ENTRIES } from './vedicConceptsExtended';
 import { WESTERN_SIGN_ENTRIES } from './westernSigns';
 import { WESTERN_HOUSE_ENTRIES } from './westernHouses';
 import { WESTERN_PLANET_ENTRIES } from './westernPlanets';
@@ -26,6 +27,7 @@ const ALL_ENTRIES: AstrologyKnowledgeEntry[] = [
   ...VEDIC_BHAVA_ENTRIES,
   ...VEDIC_DASHA_ENTRIES,
   ...VEDIC_CONCEPT_ENTRIES,
+  ...VEDIC_CONCEPT_EXTENDED_ENTRIES,
   ...WESTERN_SIGN_ENTRIES,
   ...WESTERN_HOUSE_ENTRIES,
   ...WESTERN_PLANET_ENTRIES,

@@ -17,6 +17,9 @@ export interface GenerationOptions {
    * cheapest/fastest available (thinkingBudget: 0 is rejected outright by
    * this model family). Other providers ignore this field. */
   thinkingLevel?: 'low' | 'medium' | 'high';
+  /** Answer without extended thinking (Claude; other providers ignore it). For simple chat replies, where thinking
+   * costs output tokens without improving the answer. */
+  noThinking?: boolean;
   /** Advisory tags for the shared UsageTrackingProvider (ai/usageTracking.ts) -
    * e.g. feature: 'tarot', operation: 'detailed_report'. Every real provider
    * ignores these; they exist purely so cross-feature AI usage can be

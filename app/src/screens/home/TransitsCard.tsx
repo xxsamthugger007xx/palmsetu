@@ -75,7 +75,7 @@ export function TransitsCard({ transits }: { transits: NotableTransit[] }) {
                         : t('home.transitDirect', { body: selectedTransit.body })}
                     </Text>
                     <Text variant="caption" tone="muted" style={{ marginTop: spacing.md }}>
-                      {t('home.transitNote')}
+                      {t('home.transitNote', { body: selectedTransit.body })}
                     </Text>
                     <Button
                       label={t('common.close')}

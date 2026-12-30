@@ -10,6 +10,8 @@ import { Button } from '../../components/Button';
 import { color, radius, spacing } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { astrologyApi } from '../../services/astrologyApi';
+import { triggerAccountRequired } from '../../services/apiRequest';
+import { useAuth } from '../../context/AuthContext';
 import { DailyHoroscope } from '../../types/astrology';
 import { formatLongDate, parseLocalDateString, sevenDayRange } from '../../utils/formatDate';
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -29,6 +31,7 @@ function oneLineSummary(summary: string): string {
 export function DailyGuidanceCard({ dailyHoroscope }: { dailyHoroscope: DailyHoroscope | null }) {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { isGuest } = useAuth();
   const todayLocalDate = astrologyApi.todayLocalDate();
 
   const [selectedDate, setSelectedDate] = useState(todayLocalDate);
@@ -44,7 +47,12 @@ export function DailyGuidanceCard({ dailyHoroscope }: { dailyHoroscope: DailyHor
 
   useEffect(() => {
     let cancelled = false;
-    astrologyApi.getDailyWeek(todayLocalDate)
+    // The daily-guidance preview itself is open to guests who've already
+    // entered birth details during onboarding - only "Read Full Day" (below)
+    // gates on having a real account. `silent` here just means "don't treat
+    // this background peek as the moment to show a login sheet if the
+    // server ever did reject it" - it's not expected to for this endpoint.
+    astrologyApi.getDailyWeek(todayLocalDate, undefined, { silent: true })
       .then((res) => {
         if (cancelled) return;
         setWeek(Object.fromEntries(res.days.map((d) => [d.localDate, d])));
@@ -125,7 +133,12 @@ export function DailyGuidanceCard({ dailyHoroscope }: { dailyHoroscope: DailyHor
             icon={ChevronRight}
             variant="secondary"
             style={{ marginTop: spacing.lg, alignSelf: 'center' }}
-            onPress={() => navigation.navigate('DailyHoroscope', { localDate: selectedDate })}
+            onPress={() => {
+              // The preview above is free; opening the full detail screen is
+              // the actual "use the feature" moment that needs a real account.
+              if (isGuest) { triggerAccountRequired(); return; }
+              navigation.navigate('DailyHoroscope', { localDate: selectedDate });
+            }}
           />
         </>
       ) : (

@@ -16,6 +16,9 @@ const API_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-haiku-5-5';
 const DEFAULT_MAX_OUTPUT = 800;
 const THINKING_HEADROOM = 1500;
+/** Thinking room by effort level: at 'high' the model can think for several thousand tokens, and with only 1,500 of
+ * room it used the whole budget thinking and returned no answer text at all. */
+const HEADROOM_BY_EFFORT: Record<string, number> = { low: THINKING_HEADROOM, medium: 3000, high: 6000 };
 const MAX_TOKENS_CEILING = 16000;
 const REQUEST_TIMEOUT_MS = 60_000;
 
@@ -39,12 +42,15 @@ export class AnthropicProvider implements AiProvider {
 
   private body(messages: ChatMessage[], options: GenerationOptions | undefined, stream: boolean) {
     const { system, messages: msgs } = toAnthropicPayload(messages);
-    const maxTokens = Math.min(MAX_TOKENS_CEILING, (options?.maxOutputTokens ?? DEFAULT_MAX_OUTPUT) + THINKING_HEADROOM);
+    // Thinking off: no thinking room needed. Claude accepts disabled thinking at effort 'high' or below.
+    const headroom = options?.noThinking ? 0 : HEADROOM_BY_EFFORT[options?.thinkingLevel ?? 'low'] ?? THINKING_HEADROOM;
+    const maxTokens = Math.min(MAX_TOKENS_CEILING, (options?.maxOutputTokens ?? DEFAULT_MAX_OUTPUT) + headroom);
     return JSON.stringify({
       model: this.model,
       max_tokens: maxTokens,
       ...(system ? { system } : {}),
       messages: msgs,
+      ...(options?.noThinking ? { thinking: { type: 'disabled' } } : {}),
       output_config: { effort: options?.thinkingLevel ?? 'low' },
       ...(stream ? { stream: true } : {}),
     });
@@ -81,7 +87,11 @@ export class AnthropicProvider implements AiProvider {
       });
     }
     if (data.stop_reason === 'refusal') throw new Error('The AI declined to answer this request.');
-    return (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('');
+    const text = (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('');
+    // No answer text (e.g. the token limit was reached while thinking) is a failure, not an empty answer: throwing
+    // lets the caller fall back to the built-in answer instead of charging for a non-answer.
+    if (!text.trim()) throw new Error(`Anthropic returned no answer text (stop reason: ${data.stop_reason ?? 'unknown'}).`);
+    return text;
   }
 
   async streamComplete(messages: ChatMessage[], onChunk: (text: string) => void, options?: GenerationOptions): Promise<string> {

@@ -225,5 +225,16 @@
     "meetingRoom": "Meeting Room",
     "storage": "Storage Room"
   },
-  "ruleEngineVersion": "vastu-rules-1.0"
+  "ruleEngineVersion": "vastu-rules-1.0",
+  "planetDirections": {
+    "Sun": "E",
+    "Moon": "NW",
+    "Mars": "S",
+    "Mercury": "N",
+    "Jupiter": "NE",
+    "Venus": "SE",
+    "Saturn": "W",
+    "Rahu": "SW",
+    "Ketu": "SE"
+  }
 }

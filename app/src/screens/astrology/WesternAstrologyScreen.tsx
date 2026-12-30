@@ -42,7 +42,7 @@ export function WesternAstrologyScreen() {
         return;
       }
       const localDate = astrologyApi.todayLocalDate();
-      const dailyRes = await astrologyApi.getDaily(localDate, 'western').catch(() => null);
+      const dailyRes = await astrologyApi.getDaily(localDate, 'western', { silent: true }).catch(() => null);
       setDaily(dailyRes);
       setState('ready');
     } catch {

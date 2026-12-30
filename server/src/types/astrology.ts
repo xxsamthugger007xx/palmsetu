@@ -169,6 +169,18 @@ export const DEFAULT_CONSENT: Record<ConsentType, boolean> = {
 
 export type SharedAstrologyMode = 'vedic' | 'western' | 'cross-system';
 
+/**
+ * Cross-references each partner's classical palmistry hand shape (Earth/Air/Fire/Water - the same
+ * elemental vocabulary astrology uses) alongside the astrology-based shared report, when that partner has
+ * a saved palm reading with a confidently-detected shape. Null (not just an absent field) when neither
+ * partner has one yet - this is additive, never a requirement for a shared relationship report.
+ */
+export interface PalmRelationshipInsight {
+  handShapeLabelA: string | null;
+  handShapeLabelB: string | null;
+  note: string;
+}
+
 export interface RelationshipDailyReport {
   id: string;
   relationshipId: string;
@@ -187,6 +199,7 @@ export interface RelationshipDailyReport {
   contentVersion: string;
   generationStatus: GenerationStatus;
   createdAt: string;
+  palmInsight: PalmRelationshipInsight | null;
 }
 
 // --- "Today's Auspicious Timings" homepage carousel -------------------------

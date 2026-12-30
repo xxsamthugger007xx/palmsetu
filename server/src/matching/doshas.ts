@@ -16,7 +16,7 @@ interface MangalDoshaCheck {
   basis: string;
 }
 
-function checkMangalDoshaForProfile(facts: MatchChartFacts): MangalDoshaCheck {
+export function checkMangalDoshaForProfile(facts: MatchChartFacts): MangalDoshaCheck {
   const marsSignIndex = Math.floor(facts.planetLongitudes.Mars / 30);
 
   if (facts.fullChartAvailable && facts.houses) {

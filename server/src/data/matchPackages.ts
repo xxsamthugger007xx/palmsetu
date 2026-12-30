@@ -1,20 +1,20 @@
 import { getConfig, setConfig } from './runtimeConfig';
 
 /**
- * Palm Setu Reports packages - one report, or a pack of three. Same
- * admin-editable runtime-config pattern as data/questionPackages.ts: base
- * figures are durable config (data/runtimeConfig.ts), editable live with
- * no redeploy, and every derived field (discount %) is recomputed from
- * whatever is currently set.
+ * Palm Setu Reports packages - Silver/Gold/Diamond tiers. Same admin-editable
+ * runtime-config pattern as data/questionPackages.ts: base figures are
+ * durable config (data/runtimeConfig.ts), editable live with no redeploy,
+ * and every derived field (discount %) is recomputed from whatever is
+ * currently set.
  */
 
-export type MatchPackageId = 'single' | 'trio';
+export type MatchPackageId = 'silver' | 'gold' | 'diamond';
 
 export interface MatchPackageBase {
   id: MatchPackageId;
   credits: number;
   priceCents: number;
-  /** Only set when a genuine strike-through price exists; never fabricated. */
+  /** A marketing anchor price shown struck through next to the real price - product's own call (2026-12-11), not a price ever actually charged. */
   originalPriceCents: number | null;
   isBestValue: boolean;
 }
@@ -31,15 +31,18 @@ export interface MatchPackage {
 }
 
 const LABELS: Record<MatchPackageId, string> = {
-  single: '1 Report',
-  trio: '3 Reports',
+  silver: 'Silver Plan',
+  gold: 'Gold Plan',
+  diamond: 'Diamond Plan',
 };
 
-// Launch pricing (2026-12-06): ₹299 for 1 report, ₹399 for 3 reports. The
-// admin can change these live from the pricing panel (data/runtimeConfig.ts).
+// Pricing (2026-12-11): Silver 1 report ₹1499, Gold 2 reports ₹1699,
+// Diamond 4 reports ₹1999 (best value). The admin can change these live
+// from the pricing panel (data/runtimeConfig.ts).
 const DEFAULT_BASE: MatchPackageBase[] = [
-  { id: 'single', credits: 1, priceCents: 29_900, originalPriceCents: null, isBestValue: false },
-  { id: 'trio', credits: 3, priceCents: 39_900, originalPriceCents: null, isBestValue: true },
+  { id: 'silver', credits: 1, priceCents: 149_900, originalPriceCents: 299_900, isBestValue: false },
+  { id: 'gold', credits: 2, priceCents: 169_900, originalPriceCents: 599_900, isBestValue: false },
+  { id: 'diamond', credits: 4, priceCents: 199_900, originalPriceCents: 1_199_900, isBestValue: true },
 ];
 
 const CONFIG_KEY = 'matchPackageBasePrices';

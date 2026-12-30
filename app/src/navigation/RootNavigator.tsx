@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,17 +10,19 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { RootStackParamList, MainTabParamList } from './types';
 import { color, spacing } from '../theme/tokens';
 import { BlurTargetView } from 'expo-blur';
-import { LoginGate } from '../components/LoginRequired';
+import { LoginRequiredSheet } from '../components/LoginRequired';
 import { BottomNavBar } from '../components/BottomNavBar';
 import { useUserProfile } from '../context/UserProfileContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useOnboardingIntro } from '../context/OnboardingIntroContext';
 import { useWelcomeAuth } from '../context/WelcomeAuthContext';
 import { useAstrologyOnboardingStatus } from '../context/AstrologyOnboardingStatus';
+import { useAuth } from '../context/AuthContext';
 import { FloatingAIButton } from '../components/FloatingAIButton';
 import { UpgradeButton } from '../components/UpgradeButton';
 import { useIsPremium } from '../hooks/useIsPremium';
 import { initSessionTracking, trackScreenChange } from '../services/sessionTracker';
+import { setAccountRequiredHandler } from '../services/apiRequest';
 
 import { LanguageSelectScreen } from '../screens/onboarding/LanguageSelectScreen';
 import { IntroScreen } from '../screens/onboarding/IntroScreen';
@@ -154,7 +156,7 @@ function MainTabs() {
       tabBar={(props) => <BottomNavBar {...props} blurTarget={blurTargetFor(props.state.routes[props.state.index].name)} />}
       screenLayout={({ children, route }) => (
         <BlurTargetView ref={blurTargetFor(route.name)} style={{ flex: 1 }}>
-          <LoginGate route={route.name} tab>{children}</LoginGate>
+          {children}
         </BlurTargetView>
       )}
     >
@@ -207,9 +209,25 @@ export function RootNavigator() {
   const insets = useSafeAreaInsets();
   const navRef = useRef<NavigationContainerRef<RootStackParamList>>(null);
   const [currentRouteName, setCurrentRouteName] = useState<string | undefined>('Home');
+  const { isGuest } = useAuth();
+  const [loginSheetVisible, setLoginSheetVisible] = useState(false);
 
   // Must stay above the loading early-return below (hooks cannot run conditionally).
   const isPremium = useIsPremium(currentRouteName);
+
+  // Every *Api.ts call funnels through apiRequest.ts's request(); wiring the
+  // handler here (always mounted once the app is past its initial loading
+  // gate) means ANY screen's attempt at a guest-gated action - submitting a
+  // palm scan, drawing tarot cards, saving a journal entry, checking a
+  // compatibility match, etc. - pops this same sheet in place, instead of
+  // each screen needing its own isGuest plumbing. See loginGate.ts on the
+  // server for exactly which actions that is (writes to a service, plus a
+  // handful of reads that themselves generate a reading) - everything else
+  // (browsing, setup, analytics) already works for guests and never fires this.
+  useEffect(() => {
+    setAccountRequiredHandler(() => setLoginSheetVisible(true));
+    return () => setAccountRequiredHandler(null);
+  }, []);
 
   const needsAstrologyOnboarding = !!profile && astrologyStep !== null && astrologyStep !== 'done';
 
@@ -261,8 +279,9 @@ export function RootNavigator() {
     >
       <Stack.Navigator
         screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
-        // Guests can look around; opening any service (or a payment screen) asks them to log in first.
-        screenLayout={({ children, route }) => <LoginGate route={route.name}>{children}</LoginGate>}
+        // Guests can look around and open any screen; the moment they try something
+        // that actually needs an account, the ACCOUNT_REQUIRED-driven sheet below
+        // (not a per-route gate here) prompts them to log in.
       >
         {!hasSeenWelcomeAuth && !profile ? (
           // The very first screen a new user sees: sign in, or continue as a guest.
@@ -392,6 +411,9 @@ export function RootNavigator() {
       {showFloatingButton && !isPremium && (
         <UpgradeButton onPress={() => navRef.current?.navigate('Paywall')} />
       )}
+      {/* `isGuest` in the visible check (not a separate effect that calls setState) means the sheet closes itself
+          the instant a sign-up/log-in succeeds, with no extra render-cascading effect. */}
+      <LoginRequiredSheet visible={loginSheetVisible && isGuest} onClose={() => setLoginSheetVisible(false)} />
     </NavigationContainer>
   );
 }

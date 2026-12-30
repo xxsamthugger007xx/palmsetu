@@ -33,7 +33,7 @@ export { calculateDoshas } from './doshas';
  * traces back to `fullChartAvailable`/`birthTimeKnown` set here, never a
  * silently-defaulted fake time.
  */
-function buildChartFacts(profile: BirthProfile, label: 'A' | 'B'): MatchChartFacts {
+export function buildChartFacts(profile: BirthProfile, label: 'A' | 'B'): MatchChartFacts {
   const birthTimeKnown = profile.birthTime !== null;
   const hasCoords = profile.birthLatitude !== null && profile.birthLongitude !== null;
   const fullChartAvailable = birthTimeKnown && hasCoords;

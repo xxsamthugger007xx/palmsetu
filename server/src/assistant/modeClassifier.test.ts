@@ -35,12 +35,13 @@ describe('classifyMode', () => {
 });
 
 describe('generationOptionsForMode', () => {
-  it('gives deep_analysis more reasoning budget and output room than fast', () => {
+  it('spends tokens only where needed: timing answers think a little, simple answers not at all', () => {
     const fast = generationOptionsForMode('fast');
     const deep = generationOptionsForMode('deep_analysis');
     expect(deep.maxOutputTokens!).toBeGreaterThan(fast.maxOutputTokens!);
-    expect(fast.thinkingLevel).toBe('low');
-    expect(deep.thinkingLevel).toBe('high');
+    expect(fast).toMatchObject({ thinkingLevel: 'low', noThinking: true });
+    expect(deep.thinkingLevel).toBe('low');
+    expect(deep.noThinking).toBeFalsy();
   });
 
   it('keeps premium_report on the same fast/concise config as fast, since it never generates locked content', () => {

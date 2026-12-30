@@ -100,6 +100,10 @@ function persistReply(
     premiumCard: result.premiumCard, createdAt: new Date().toISOString(),
   });
   conversation.updatedAt = new Date().toISOString();
+  // Explicit write: a newly created conversation is a plain object (not the
+  // SqliteMap write-through proxy), and messages.push() is a nested mutation
+  // the proxy cannot see either, so without this the turns were never saved.
+  assistantConversationsById.set(conversation.id, conversation);
 
   assistantUsageLog.push({
     id: uuid(),

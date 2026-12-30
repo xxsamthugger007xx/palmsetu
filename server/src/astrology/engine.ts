@@ -43,7 +43,7 @@ function normalizeDegrees(deg: number): number {
   return d < 0 ? d + 360 : d;
 }
 
-function eclipticLongitude(body: Astronomy.Body, date: Date): number {
+export function eclipticLongitude(body: Astronomy.Body, date: Date): number {
   const vector = Astronomy.GeoVector(body, date, false);
   return normalizeDegrees(Astronomy.Ecliptic(vector).elon);
 }

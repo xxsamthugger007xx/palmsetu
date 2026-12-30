@@ -19,6 +19,7 @@ import { deleteAllUserData, exportAllUserData } from '../auth/accountData';
 import { getOrCreatePsuId } from '../auth/psuId';
 import { recordEvent } from '../events/eventTracker';
 import { verifyGoogleIdToken, googleConfigured, GoogleIdentity } from '../auth/googleVerify';
+import { verifyAppleIdToken, appleConfigured, AppleIdentity } from '../auth/appleVerify';
 import { randomBytes } from 'crypto';
 import { userIdentities } from '../data/store';
 import { isFeatureEnabled } from '../data/featureFlags';
@@ -57,7 +58,10 @@ function migrateIfGuest(req: Request, newUserId: string) {
   }
 }
 
-export function buildAuthRouter(verifyGoogle: (idToken: string) => Promise<GoogleIdentity | null> = verifyGoogleIdToken) {
+export function buildAuthRouter(
+  verifyGoogle: (idToken: string) => Promise<GoogleIdentity | null> = verifyGoogleIdToken,
+  verifyApple: (idToken: string) => Promise<AppleIdentity | null> = verifyAppleIdToken,
+) {
   const router = Router();
 
   // New guest session - called once per fresh install/browser, before any
@@ -208,6 +212,61 @@ export function buildAuthRouter(verifyGoogle: (idToken: string) => Promise<Googl
       const fromGoogle = (identity.name ?? '').trim().slice(0, 60) || identity.email.split('@')[0].slice(0, 60);
       if (fromGoogle) userIdentities.set(account.id, { userId: account.id, name: fromGoogle, gender: null, focus: [], updatedAt: now });
     }
+    recordEvent({ userId: account.id, eventType: created ? 'USER_REGISTERED' : 'USER_LOGIN', feature: 'auth' });
+    res.json({ token: signUserToken(account.id, account.tokenVersion ?? 0), account: accountPublicShape(account), created });
+  });
+
+  // "Sign in with Apple": same pattern as /google above, verifying Apple's identity token instead of Google's.
+  router.post('/apple', async (req, res) => {
+    const parsed = z.object({ idToken: z.string().min(20).max(4096), turnstileToken: z.string().optional() }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid input', code: 'INVALID_INPUT' });
+    if (!appleConfigured()) {
+      return res.status(503).json({ error: 'Apple sign-in is not set up yet.', code: 'APPLE_NOT_CONFIGURED' });
+    }
+    if (!isFeatureEnabled('appleSignIn')) {
+      return res.status(503).json({ error: 'Apple sign-in is temporarily unavailable.', code: 'APPLE_NOT_CONFIGURED' });
+    }
+    const ip = clientIp(req);
+    if (!checkAuthRateLimit(ip, 'apple')) {
+      return res.status(429).json({ error: 'Too many attempts. Please try again later.', code: 'RATE_LIMITED' });
+    }
+    recordAuthAttempt(ip, 'apple');
+
+    const turnstile = await verifyTurnstileToken(parsed.data.turnstileToken, ip);
+    if (!turnstile.ok) {
+      return res.status(400).json({ error: 'Verification failed - please retry.', code: 'TURNSTILE_FAILED' });
+    }
+
+    const identity = await verifyApple(parsed.data.idToken);
+    if (!identity) {
+      return res.status(401).json({ error: 'Apple sign-in failed. Please try again.', code: 'APPLE_FAILED' });
+    }
+
+    const now = new Date().toISOString();
+    let account = accountsById.findOneByField('appleSub', identity.sub) ?? findAccountByEmail(identity.email);
+    let created = false;
+    if (account) {
+      if (!account.appleSub && !account.emailVerified) {
+        account = { ...account, passwordHash: await hashPassword(randomBytes(32).toString('hex')), tokenVersion: (account.tokenVersion ?? 0) + 1 };
+      }
+      account = { ...account, appleSub: identity.sub, emailVerified: account.emailVerified || identity.emailVerified, updatedAt: now };
+      accountsById.set(account.id, account);
+    } else {
+      account = {
+        id: `user-${uuid()}`,
+        email: identity.email,
+        passwordHash: await hashPassword(randomBytes(32).toString('hex')),
+        emailVerified: identity.emailVerified,
+        appleSub: identity.sub,
+        createdAt: now,
+        updatedAt: now,
+      };
+      accountsById.set(account.id, account);
+      getOrCreatePsuId(account.id);
+      created = true;
+    }
+    clearAuthAttempts(ip, 'apple');
+    migrateIfGuest(req, account.id);
     recordEvent({ userId: account.id, eventType: created ? 'USER_REGISTERED' : 'USER_LOGIN', feature: 'auth' });
     res.json({ token: signUserToken(account.id, account.tokenVersion ?? 0), account: accountPublicShape(account), created });
   });

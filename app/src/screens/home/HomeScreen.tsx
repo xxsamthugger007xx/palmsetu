@@ -10,9 +10,7 @@ import { ChevronRight, Hand, Layers, Heart, HeartPulse } from 'lucide-react-nati
 import { FadeInUp } from '../../components/FadeInUp';
 import { StreakChip } from '../../components/StreakChip';
 import { StreakDetailModal } from '../../components/StreakDetailModal';
-import { useAuth } from '../../context/AuthContext';
 import { usePaidExtrasVisible } from '../../hooks/usePaidExtras';
-import { LoginPromptCard } from '../../components/LoginRequired';
 import { HeroActionCard } from '../../components/HeroActionCard';
 import { ErrorBanner } from '../../components/ErrorState';
 import { isLoadFailure } from '../../utils/loadFailure';
@@ -65,11 +63,15 @@ export function HomeScreen() {
 
   const [loadFailed, setLoadFailed] = React.useState(false);
 
-  const { isGuest } = useAuth();
   const showPaidExtras = usePaidExtrasVisible();
   const loadHomeData = React.useCallback(async () => {
     setLoadFailed(false);
-    if (isGuest) return; // services (and their data) need a login
+    // Guests have a real (anonymous) session, so all of this still loads
+    // for them same as a signed-up user - browsing/viewing is never
+    // gated. Only the specific actions that generate a reading (e.g. the
+    // daily horoscope below) need an account, and the server already
+    // answers those with ACCOUNT_REQUIRED, which the nested .catch right
+    // below degrades gracefully instead of hiding the whole feed.
     const noteFailure = (err: unknown) => { if (isLoadFailure(err)) setLoadFailed(true); };
     await astrologyApi
       .getProfile()
@@ -79,10 +81,12 @@ export function HomeScreen() {
         // horoscope's transitContext - fetch it once we know a profile
         // exists, so the dial can show an honest degree readout instead
         // of just a sign name. Never block the profile-based empty state
-        // on this call failing.
-        return astrologyApi.getDaily(astrologyApi.todayLocalDate()).then((res) => {
-          setDailyHoroscope(res.generationStatus === 'ready' ? res : null);
-        });
+        // on this call failing - a guest hits ACCOUNT_REQUIRED here (the
+        // daily reading itself needs an account), which should fall back
+        // to no horoscope rather than wipe out the profile we just got.
+        return astrologyApi.getDaily(astrologyApi.todayLocalDate(), undefined, { silent: true })
+          .then((res) => setDailyHoroscope(res.generationStatus === 'ready' ? res : null))
+          .catch(() => setDailyHoroscope(null));
       })
       .catch((err) => {
         setAstroProfile(null); // honest empty state below if no profile (404) or any fetch error
@@ -106,13 +110,13 @@ export function HomeScreen() {
     // creates/returns the same record all day), so calling it here has no
     // side effect beyond what TarotLandingScreen already does on its own
     // mount.
-    await tarotApi.getDailyCard()
+    await tarotApi.getDailyCard({ silent: true })
       .then(async (res) => {
         const revealed = await AsyncStorage.getItem(`tarot_daily_revealed:${res.daily.readingId}`);
         setDailyCardRevealedToday(revealed === 'true');
       })
       .catch(() => setDailyCardRevealedToday(false)); // honest fallback: never block the hero card on this failing
-  }, [isGuest]);
+  }, []);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -182,24 +186,11 @@ export function HomeScreen() {
 
   if (!profile) return null; // navigator guards this, but keeps TS happy
 
-  if (isGuest) {
-    return (
-      <PageContainer stars>
-        <View style={styles.brandRow}>
-          <View style={styles.brandMark}>
-            <Image source={require('../../../assets/palm-setu-mark.png')} style={styles.brandMarkImage} resizeMode="cover" />
-          </View>
-          <Text variant="label" tone="accent" style={styles.brandWordmark} numberOfLines={1}>{t('ui.HomeScreen.palmSetu')}</Text>
-        </View>
-        <Text variant="bodySm" tone="secondary">{t(timeOfDayGreetingKey())}</Text>
-        <Text variant="display" weight="semibold" style={{ marginBottom: spacing.sm }}>{profile.name}</Text>
-        <HeroActionCard compact icon={Hand} colors={gradient.feature} title={t('home.hero.palmTitle')} description={t('home.hero.palmDesc')} cta={t('home.hero.palmCta')} onPress={() => navigation.navigate('PalmIntro')} />
-        {showPaidExtras && <HeroActionCard compact icon={Heart} colors={['#C2467A', '#6B2C5E']} title={t('matching.dashboard.title')} description={t('matching.dashboard.subtitle')} cta={t('matching.dashboard.checkCompatibility')} onPress={() => navigation.navigate('Match')} />}
-        <LoginPromptCard />
-      </PageContainer>
-    );
-  }
-
+  // Guests see the exact same home feed as a signed-up user - nothing here
+  // needs an account to browse. Only specific actions reached from it
+  // (saving a mood entry, opening a paid extra, etc.) are gated at their
+  // own point of use (see apiRequest.ts's ACCOUNT_REQUIRED handling, wired
+  // up in RootNavigator).
   return (
     <PageContainer onRefresh={loadHomeData} stars>
       {loadFailed && <ErrorBanner message={t('ui.HomeScreen.someContentCouldnTBe')} onRetry={loadHomeData} />}

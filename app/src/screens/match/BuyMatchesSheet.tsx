@@ -20,10 +20,12 @@ function formatRupees(cents: number): string {
  * "Buy More Matches" button. Mirrors BuyQuestionsSheet.tsx's structure and
  * its real Razorpay hosted-Checkout.js WebView flow exactly (see that
  * file's doc comment for why a WebView bridge instead of Razorpay's
- * native SDK), but deliberately leaves out BuyQuestionsSheet's star
- * rating, testimonial quote and coupon-code row - real package data
- * (price, credits, genuine best-value/discount flags) only, no fabricated
- * social proof or urgency, per explicit product direction for this sheet.
+ * native SDK). Shows the Silver/Gold/Diamond tiers' real discount
+ * (originalPriceCents/discountPercent, computed server-side - see
+ * data/matchPackages.ts) and a flat promo-code line, but deliberately
+ * still leaves out BuyQuestionsSheet's star rating and named-testimonial
+ * quote: a discount anchor price is this product's own call, a fabricated
+ * named reviewer and user-count claims are not.
  */
 export function BuyMatchesSheet({
   visible,
@@ -155,6 +157,9 @@ export function BuyMatchesSheet({
                       <Text variant="body" weight="semibold" style={{ color: isSelected ? color.highlight : color.textPrimary, marginTop: 2 }}>
                         {formatRupees(pack.priceCents)}
                       </Text>
+                      {pack.discountPercent > 0 && (
+                        <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>{t('reports.promoCode')}</Text>
+                      )}
                     </View>
                   </Pressable>
                 );

@@ -81,7 +81,12 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
       ) : (
         <WebView
           originWhitelist={['*']}
-          source={{ html: buildHtml(SITE_KEY) }}
+          // Turnstile validates the embedding page's hostname against the
+          // allow-list configured for this site key in the Cloudflare
+          // dashboard - a raw HTML string with no baseUrl has no hostname at
+          // all, which Cloudflare rejects every time (not a network issue).
+          // "localhost" must be added to this site key's allowed domains.
+          source={{ html: buildHtml(SITE_KEY), baseUrl: 'https://localhost/' }}
           onMessage={handleMessage}
           onLoadEnd={() => setLoaded(true)}
           style={styles.webview}

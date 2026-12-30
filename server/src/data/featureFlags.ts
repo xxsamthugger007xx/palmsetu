@@ -24,6 +24,7 @@ const DEFAULT_FLAGS: FeatureFlag[] = [
   { key: 'soulmateSketch', label: 'Soulmate Sketch', description: 'Soulmate Sketch feature (intro tile, questionnaire, results) across the app.', enabled: true },
   { key: 'palmRescan', label: 'Palm Rescan', description: 'Lets a user rescan their palm from Profile, replacing their existing reading.', enabled: true },
   { key: 'googleSignIn', label: 'Google Sign-In', description: 'Shows the "Sign in with Google" button on auth screens.', enabled: true },
+  { key: 'appleSignIn', label: 'Apple Sign-In', description: 'Shows the "Sign in with Apple" button on auth screens.', enabled: true },
   { key: 'vastu', label: 'Vastu', description: 'Vastu Shastra feature (compass, property form, reports).', enabled: true },
   { key: 'gemstone', label: 'Gemstone', description: 'Gemstone recommendation feature.', enabled: true },
   { key: 'moonSign', label: 'Moon Sign / Western Astrology extras', description: 'Moon Sign and Western Astrology detail screens.', enabled: true },

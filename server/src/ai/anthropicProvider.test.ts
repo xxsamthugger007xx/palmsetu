@@ -36,9 +36,27 @@ describe('AnthropicProvider', () => {
     expect(out).toBe('Hello world');
     expect(onUsage).toHaveBeenCalledWith({ inputTokens: 100, outputTokens: 250 });
     const body = JSON.parse((spy.mock.calls[0][1] as any).body);
-    expect(body).toMatchObject({ model: 'claude-haiku-5-5', max_tokens: 2300, system: 'sys', output_config: { effort: 'medium' } });
+    expect(body).toMatchObject({ model: 'claude-haiku-5-5', max_tokens: 3800, system: 'sys', output_config: { effort: 'medium' } });
     expect(body.temperature).toBeUndefined();
     expect((spy.mock.calls[0][1] as any).headers['x-api-key']).toBe('k');
+  });
+
+  it('gives high effort room to think (deep answers once ran out of tokens while thinking)', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' }));
+    await new AnthropicProvider('k').complete([{ role: 'user', content: 'x' }], { maxOutputTokens: 1600, thinkingLevel: 'high' });
+    expect(JSON.parse((spy.mock.calls[0][1] as any).body).max_tokens).toBe(7600);
+  });
+
+  it('can answer with thinking off and no thinking room (simple chat replies)', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' }));
+    await new AnthropicProvider('k').complete([{ role: 'user', content: 'x' }], { maxOutputTokens: 800, thinkingLevel: 'low', noThinking: true });
+    const body = JSON.parse((spy.mock.calls[0][1] as any).body);
+    expect(body).toMatchObject({ max_tokens: 800, thinking: { type: 'disabled' }, output_config: { effort: 'low' } });
+  });
+
+  it('treats a reply with no answer text as a failure, not an empty answer', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ content: [{ type: 'thinking', thinking: 'long...' }], stop_reason: 'max_tokens' }));
+    await expect(new AnthropicProvider('k').complete([{ role: 'user', content: 'x' }])).rejects.toThrow(/no answer text.*max_tokens/);
   });
 
   it('surfaces API errors and refusals', async () => {

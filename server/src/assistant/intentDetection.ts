@@ -132,13 +132,21 @@ export function detectAstrologyTopic(message: string, system: AstrologySystemId)
  * insurance against any such future card-name overlap). */
 export function detectTarotCard(message: string): TarotCard | null {
   const text = message.toLowerCase();
+  // Whole words only ("start" is not The Star, "strengths" is not Strength). A one-word card name (Sun, Moon, Star,
+  // Strength, Death, World...) is also an everyday or astrology word, so it only counts when the message is clearly
+  // about tarot; multi-word names ("ace of wands", "wheel of fortune") are unambiguous on their own.
+  const tarotContext = /\b(tarot|cards?|spread|arcana|drew|draw|pulled)\b/.test(text);
+  const has = (needle: string) => new RegExp(`\\b${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(text);
   let best: TarotCard | null = null;
   let bestLength = 0;
   for (const card of tarotCatalogue) {
     const name = card.name.toLowerCase();
     const bare = name.replace(/^the\s+/, '');
+    const oneWord = !bare.includes(' ');
     for (const needle of [name, bare]) {
-      if (needle.length >= 3 && text.includes(needle) && needle.length > bestLength) {
+      if (needle.length < 3 || needle.length <= bestLength) continue;
+      if (oneWord && !tarotContext) continue;
+      if (has(needle)) {
         best = card;
         bestLength = needle.length;
       }

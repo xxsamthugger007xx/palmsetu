@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.palmsetuapp.ios",
+      "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -43,6 +44,7 @@
       ],
       "expo-status-bar",
       "expo-web-browser",
+      "expo-apple-authentication",
       "@sentry/react-native"
     ],
     "owner": "sanskarmalik",

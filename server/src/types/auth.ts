@@ -11,6 +11,8 @@ export interface Account {
   emailVerified: boolean;
   /** Google account id (the `sub` claim) once this account has signed in with Google. */
   googleSub?: string;
+  /** Apple account id (the `sub` claim) once this account has signed in with Apple. */
+  appleSub?: string;
   /** Bumped on password reset so every token issued before it stops working (see auth/context.ts). */
   tokenVersion?: number;
   createdAt: string;

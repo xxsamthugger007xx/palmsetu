@@ -80,7 +80,7 @@
     "moonWesternLabel": "Zodiak bulan Barat (tropis)",
     "transitRetrograde": "{{body}} saat ini sedang retrograde (gerakan mundur semu dari perspektif Bumi) - tanda tradisional untuk memeriksa kembali detail dalam ranah benda langit tersebut.",
     "transitDirect": "{{body}} bergerak maju (direct) hari ini.",
-    "transitNote": "Catatan: mesin aplikasi ini belum menghitung aspek antara posisi transit ini dan bagan natal Anda, jadi interpretasi relatif terhadap bagan Anda tidak ditampilkan di sini - hanya zodiak dan derajat aktual yang benar-benar dihitung di atas.",
+    "transitNote": "Shown above is {{body}}'s real, calculated current sign and degree in the sky today.",
     "dailyGuidanceTitle": "PANDUAN HARIAN ANDA",
     "careerLabel": "Karier: ",
     "relationshipsLabel": "Hubungan: ",
@@ -172,7 +172,9 @@
       "q1": "Kapan aku mendapat pekerjaan yang lebih baik?",
       "q2": "Apakah ini saat yang tepat untuk memulai hal baru?",
       "q3": "Apa kata telapak tanganku tentang cinta?"
-    }
+    },
+    "dailyGuidanceSignupRequired": "Create a free account to see your daily guidance.",
+    "signUpFree": "Sign Up Free"
   },
   "wellness": {
     "defaultSubtitle": "Beberapa reset kecil, kapan pun Anda punya waktu.",
@@ -822,7 +824,7 @@
       "currentPosition": "Posisi saat ini",
       "lunarPhase": "Fase bulan",
       "nextPhase": "Fase berikutnya",
-      "thisAppSEngineDoesn": "Mesin aplikasi ini saat ini tidak menghitung peristiwa bulan di masa depan secara spesifik (mis. pergantian nakshatra atau gerhana) di luar perkiraan fase berikutnya di atas, jadi tidak ada yang dikarang di sini."
+      "thisAppSEngineDoesn": "The next phase date above is a real, calculated estimate."
     },
     "RelationshipReportScreen": {
       "sharedReadingsAreOff": "Bacaan bersama dimatikan",
@@ -893,7 +895,7 @@
       "discoverTheGemstoneTraditionallyAssociated": "Temukan batu permata yang secara tradisional terkait dengan planet penguasa zodiak bulan Anda, lengkap dengan panduan pemakaian, alternatif, dan panduan membeli.",
       "getMyGemstoneGuide": "Dapatkan panduan batu permata saya",
       "recentReports": "Laporan terbaru",
-      "basedOnTheRashiMoon": "Berdasarkan konvensi penguatan penguasa Rashi (zodiak bulan), salah satu dari beberapa tradisi Veda yang terdokumentasi. Tidak melakukan analisis ascendant atau afliksi planet secara penuh."
+      "basedOnTheRashiMoon": "Based on the Rashi (Moon-sign) lord strengthening convention, one documented Vedic tradition among several, using your Moon sign."
     },
     "GemstoneReportScreen": {
       "couldnTLoadThisReport": "Tidak dapat memuat laporan ini",
@@ -1222,7 +1224,12 @@
       "buyCta": "Buy {{count}} Questions at {{price}} →",
       "haveACode": "Have a code?",
       "apply": "Apply",
-      "invalidCoupon": "That code isn't valid."
+      "invalidCoupon": "That code isn't valid.",
+      "couponAlreadyUsed": "You have already used this coupon code.",
+      "couponFieldApplied": "{{code}} applied",
+      "remove": "Remove",
+      "freeCta": "Get {{count}} questions free",
+      "freePurchaseSuccess": "Coupon {{code}} applied. {{count}} questions added to your account, no payment needed."
     }
   },
   "errors": {
@@ -1235,6 +1242,7 @@
     "sessionExpired": "Sesi Anda telah berakhir. Silakan masuk lagi.",
     "aiLimit": "Anda telah mencapai batas penggunaan AI bulan ini. Batas direset di awal bulan depan.",
     "rateLimited": "Terlalu banyak permintaan. Mohon pelan-pelan dan coba lagi sebentar lagi.",
+    "accountRequired": "Buat akun gratis untuk melanjutkan.",
     "generic": "Terjadi kesalahan. Silakan coba lagi."
   },
   "aiMeter": {
@@ -1483,9 +1491,9 @@
       "title": "Compatibility Match",
       "subtitle": "Check your marriage compatibility with Palm Setu's Kundli Matching",
       "viewPastMatches": "View Past Matches",
-      "matchesLeft_one": "{{count}} Match Left",
-      "matchesLeft_other": "{{count}} Matches Left",
-      "buyMoreMatches": "Buy More Matches",
+      "matchesLeft_one": "{{count}} Report Left",
+      "matchesLeft_other": "{{count}} Reports Left",
+      "buyMoreMatches": "Buy More Reports",
       "inProgressTitle": "Match in progress",
       "stagePreparingCharts": "Preparing birth charts...",
       "stageCalculatingGunaMilan": "Calculating Guna Milan...",
@@ -1552,13 +1560,12 @@
       "marriageKundali": "Marriage / Kundali Match"
     },
     "buySheet": {
-      "title": "Buy More Matches",
+      "title": "Buy More Reports",
       "subtitle": "Unlock more compatibility reports",
       "couldNotLoadPackages": "Could not load packages. Please try again.",
       "bestValue": "BEST VALUE",
-      "matchesCount": "{{count}} Matches",
       "discountOff": "{{percent}}% OFF",
-      "buyCta": "Buy {{count}} Matches at {{price}} →",
+      "buyCta": "Buy {{count}} Reports at {{price}} →",
       "paymentsNotAvailable": "Payments are not yet available - the payment gateway has not been configured on this server.",
       "verificationFailed": "Payment verification failed.",
       "verifyingPayment": "Verifying payment...",
@@ -1658,25 +1665,43 @@
     "title": "Laporan",
     "subtitle": "Laporan astrologi lengkap yang bisa kamu simpan dan bagikan",
     "premium": "PREMIUM",
-    "heroTitle": "Laporan Kecocokan Pernikahan",
-    "heroDesc": "Laporan pencocokan Kundli lengkap untuk dua orang, siap diunduh sebagai PDF.",
     "available": "Laporan tersedia: {{count}}",
-    "create": "Buat laporan",
-    "included": "Isi laporan",
-    "inc1": "Skor Guna Milan dari 36 dengan 8 koota",
-    "inc2": "Bhava Milan dan Graha Milan",
-    "inc3": "Bagan kelahiran (D1 dan D9) kedua orang",
-    "inc4": "Dosha Mangal, Nadi, Bhakoot, dan Shadashtak",
-    "inc5": "Penangkal, angka dan warna keberuntungan",
-    "inc6": "Unduh sebagai PDF untuk disimpan atau dibagikan",
     "pricingTitle": "Dapatkan laporan",
     "perReport": "{{price}} per laporan",
-    "save": "Hemat {{amount}}",
     "buy": "Beli",
     "buyUnavailable": "Pembelian laporan belum tersedia di versi aplikasi ini.",
     "yourReports": "Laporan kamu",
     "viewAll": "Lihat semua",
     "empty": "Laporan yang sudah selesai akan muncul di sini.",
-    "forName": "Untuk {{name}}"
+    "forName": "Untuk {{name}}",
+    "comingSoonNotice": "{{name}} is coming soon.",
+    "group": {
+      "loveMarriage": "Love and Marriage",
+      "money": "Money",
+      "work": "Work",
+      "selfGrowth": "Self and Growth"
+    },
+    "tile": {
+      "loveStyle": "Love Style",
+      "marriage": "Marriage Compatibility",
+      "idealPartner": "Ideal Partner",
+      "spouse": "Spouse",
+      "inLaws": "In-Laws",
+      "billionairePotential": "Billionaire Potential",
+      "wealth": "Wealth",
+      "career": "Career",
+      "business": "Business",
+      "jobOrBusiness": "Job or Business",
+      "govtJob": "Govt Job",
+      "firstJob": "First Job",
+      "jobSearch": "Job Search",
+      "intelligence": "Intelligence",
+      "lifeGuidance": "Life Guidance",
+      "personality": "Personality"
+    },
+    "reportsCount": "{{count}} Report",
+    "reportsCount_other": "{{count}} Reports",
+    "percentOff": "{{percent}}% Off",
+    "promoCode": "Code: VAULT"
   }
 }

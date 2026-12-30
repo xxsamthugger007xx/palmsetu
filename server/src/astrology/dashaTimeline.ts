@@ -49,7 +49,7 @@ export interface DashaTimeline {
  * share of the mahadasha's total span proportional to that sub-lord's own
  * dasha length out of the full 120-year cycle. Deterministic, not invented.
  */
-function computeAntardashasForMahadasha(mahadashaLord: KundliPlanet, start: Date, end: Date): DashaTimelineEntry[] {
+export function computeAntardashasForMahadasha(mahadashaLord: KundliPlanet, start: Date, end: Date): DashaTimelineEntry[] {
   const startIdx = DASHA_ORDER.indexOf(mahadashaLord);
   const sequence = DASHA_ORDER.map((_, i) => DASHA_ORDER[(startIdx + i) % DASHA_ORDER.length]);
   const totalMs = end.getTime() - start.getTime();
@@ -109,7 +109,12 @@ export function computeDashaTimeline(
     const asOfMs = asOf.getTime();
     const currentAntardashaIdx = antardashas.findIndex((p) => asOfMs >= new Date(p.startDate).getTime() && asOfMs < new Date(p.endDate).getTime());
     const currentAntardasha = antardashas[currentAntardashaIdx] ?? antardashas[0];
-    const upcomingAntardashas = currentAntardashaIdx >= 0 ? antardashas.slice(currentAntardashaIdx + 1, currentAntardashaIdx + 4) : [];
+    // The next few sub-periods, continuing into the next mahadasha when the current one is nearly over (otherwise a
+    // chart near the end of a mahadasha would have no future sub-periods to answer "when" questions with).
+    const nextMahadashaAntardashas = computeAntardashasForMahadasha(nextLord, nextStart, nextEnd);
+    const upcomingAntardashas = currentAntardashaIdx >= 0
+      ? [...antardashas.slice(currentAntardashaIdx + 1), ...nextMahadashaAntardashas].slice(0, 3)
+      : [];
 
     // Same nested formula one level deeper: pratyantardashas within the
     // current antardasha, using whichever one genuinely contains `asOf`.
@@ -174,8 +179,9 @@ export function describeDashaTimelineForPrompt(timeline: DashaTimeline): string 
     (upcomingPratyantardashaLines ? `NEXT FUTURE WINDOWS (pratyantardashas, nearest-term):\n${upcomingPratyantardashaLines}\n` : '') +
     (upcomingAntardashaLines ? `FUTURE SUB-PERIODS (antardashas) after the current one:\n${upcomingAntardashaLines}\n` : '') +
     `\nSTRICT RULES - violating any of these is a critical error:\n` +
-    `1. A period explicitly labeled CURRENTLY ACTIVE must NEVER be presented as an upcoming/future opportunity - say ` +
-    `plainly that it began on its real start date and is already in progress right now (${todayFull}).\n` +
+    `1. A period explicitly labeled CURRENTLY ACTIVE must NEVER be presented as if it has not started - say it is ` +
+    `already running (as of ${todayFull}) and describe it from today until its end date. Users ask about their ` +
+    `future, so do not mention when it started.\n` +
     `2. A period labeled FUTURE must NEVER be presented as already happening or as a past event.\n` +
     `3. State each real date/window only ONCE in your answer - do not restate the same month/date again as a separate ` +
     `standalone sentence or beat elsewhere in the reply; that reads as repetitive and contradictory.\n` +

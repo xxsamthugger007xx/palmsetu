@@ -80,7 +80,7 @@
     "moonWesternLabel": "पश्चिमी (ट्रॉपिकल) चंद्र राशि",
     "transitRetrograde": "{{body}} वर्तमान में वक्री है (पृथ्वी के दृष्टिकोण से पीछे की ओर गति दिखना) - इस ग्रह के क्षेत्र में विवरण दोबारा जांचने का एक पारंपरिक संकेत।",
     "transitDirect": "{{body}} आज मार्गी (सीधी) गति में है।",
-    "transitNote": "नोट: यह ऐप वर्तमान में इस गोचर स्थिति और आपकी जन्म कुंडली के बीच योग की गणना नहीं करता, इसलिए यहां कुंडली-सापेक्ष व्याख्या नहीं दिखाई गई है - केवल ऊपर दी गई वास्तविक, गणना की गई वर्तमान राशि और अंश।",
+    "transitNote": "Shown above is {{body}}'s real, calculated current sign and degree in the sky today.",
     "dailyGuidanceTitle": "आपका दैनिक मार्गदर्शन",
     "careerLabel": "करियर: ",
     "relationshipsLabel": "रिश्ते: ",
@@ -172,7 +172,9 @@
       "q1": "मुझे बेहतर नौकरी कब मिलेगी?",
       "q2": "क्या कुछ नया शुरू करने का यह सही समय है?",
       "q3": "मेरी हथेली प्रेम के बारे में क्या कहती है?"
-    }
+    },
+    "dailyGuidanceSignupRequired": "Create a free account to see your daily guidance.",
+    "signUpFree": "Sign Up Free"
   },
   "wellness": {
     "defaultSubtitle": "कुछ छोटे रीसेट, जब भी आपके पास समय हो।",
@@ -827,7 +829,7 @@
       "currentPosition": "वर्तमान स्थिति",
       "lunarPhase": "चंद्र कला",
       "nextPhase": "अगली कला",
-      "thisAppSEngineDoesn": "इस ऐप का इंजन ऊपर दिए अगली कला के अनुमान से आगे विशिष्ट भविष्य की चंद्र घटनाओं (जैसे नक्षत्र परिवर्तन या ग्रहण) की गणना नहीं करता, इसलिए यहाँ कुछ भी गढ़ा नहीं गया है।"
+      "thisAppSEngineDoesn": "The next phase date above is a real, calculated estimate."
     },
     "RelationshipReportScreen": {
       "sharedReadingsAreOff": "साझा रीडिंग बंद हैं",
@@ -898,7 +900,7 @@
       "discoverTheGemstoneTraditionallyAssociated": "अपनी चंद्र राशि के स्वामी ग्रह से परंपरागत रूप से जुड़े रत्न को जानें, साथ में धारण मार्गदर्शन, विकल्प और खरीदारी गाइड।",
       "getMyGemstoneGuide": "मेरी रत्न मार्गदर्शिका पाएँ",
       "recentReports": "हाल की रिपोर्ट",
-      "basedOnTheRashiMoon": "राशि (चंद्र-राशि) स्वामी को सशक्त करने की परिपाटी पर आधारित, कई प्रलेखित वैदिक परंपराओं में से एक। यह पूर्ण लग्न या ग्रह-पीड़ा विश्लेषण नहीं करता।"
+      "basedOnTheRashiMoon": "Based on the Rashi (Moon-sign) lord strengthening convention, one documented Vedic tradition among several, using your Moon sign."
     },
     "GemstoneReportScreen": {
       "couldnTLoadThisReport": "यह रिपोर्ट लोड नहीं हो सकी",
@@ -1227,7 +1229,12 @@
       "buyCta": "Buy {{count}} Questions at {{price}} →",
       "haveACode": "Have a code?",
       "apply": "Apply",
-      "invalidCoupon": "That code isn't valid."
+      "invalidCoupon": "That code isn't valid.",
+      "couponAlreadyUsed": "You have already used this coupon code.",
+      "couponFieldApplied": "{{code}} applied",
+      "remove": "Remove",
+      "freeCta": "Get {{count}} questions free",
+      "freePurchaseSuccess": "Coupon {{code}} applied. {{count}} questions added to your account, no payment needed."
     }
   },
   "errors": {
@@ -1240,6 +1247,7 @@
     "sessionExpired": "आपका सत्र समाप्त हो गया है। कृपया फिर से साइन इन करें।",
     "aiLimit": "आप इस महीने की AI उपयोग सीमा तक पहुँच गए हैं। यह अगले महीने की शुरुआत में रीसेट होगी।",
     "rateLimited": "बहुत अधिक अनुरोध। कृपया थोड़ा धीमे चलें और कुछ देर बाद फिर कोशिश करें।",
+    "accountRequired": "जारी रखने के लिए एक मुफ़्त खाता बनाएँ।",
     "generic": "कुछ गलत हो गया। कृपया फिर कोशिश करें।"
   },
   "aiMeter": {
@@ -1488,9 +1496,9 @@
       "title": "Compatibility Match",
       "subtitle": "Check your marriage compatibility with Palm Setu's Kundli Matching",
       "viewPastMatches": "View Past Matches",
-      "matchesLeft_one": "{{count}} Match Left",
-      "matchesLeft_other": "{{count}} Matches Left",
-      "buyMoreMatches": "Buy More Matches",
+      "matchesLeft_one": "{{count}} Report Left",
+      "matchesLeft_other": "{{count}} Reports Left",
+      "buyMoreMatches": "Buy More Reports",
       "inProgressTitle": "Match in progress",
       "stagePreparingCharts": "Preparing birth charts...",
       "stageCalculatingGunaMilan": "Calculating Guna Milan...",
@@ -1557,13 +1565,12 @@
       "marriageKundali": "Marriage / Kundali Match"
     },
     "buySheet": {
-      "title": "Buy More Matches",
+      "title": "Buy More Reports",
       "subtitle": "Unlock more compatibility reports",
       "couldNotLoadPackages": "Could not load packages. Please try again.",
       "bestValue": "BEST VALUE",
-      "matchesCount": "{{count}} Matches",
       "discountOff": "{{percent}}% OFF",
-      "buyCta": "Buy {{count}} Matches at {{price}} →",
+      "buyCta": "Buy {{count}} Reports at {{price}} →",
       "paymentsNotAvailable": "Payments are not yet available - the payment gateway has not been configured on this server.",
       "verificationFailed": "Payment verification failed.",
       "verifyingPayment": "Verifying payment...",
@@ -1663,25 +1670,43 @@
     "title": "रिपोर्ट्स",
     "subtitle": "विस्तृत ज्योतिष रिपोर्ट जिन्हें आप सहेज और शेयर कर सकते हैं",
     "premium": "प्रीमियम",
-    "heroTitle": "विवाह अनुकूलता रिपोर्ट",
-    "heroDesc": "दो लोगों के लिए पूरी कुंडली मिलान रिपोर्ट, PDF के रूप में डाउनलोड करने के लिए तैयार।",
     "available": "उपलब्ध रिपोर्ट: {{count}}",
-    "create": "रिपोर्ट बनाएं",
-    "included": "इसमें क्या है",
-    "inc1": "36 में से गुण मिलान स्कोर, सभी 8 कूटों के साथ",
-    "inc2": "भाव मिलान और ग्रह मिलान",
-    "inc3": "दोनों व्यक्तियों की जन्म कुंडली (D1 और D9)",
-    "inc4": "मांगलिक, नाड़ी, भकूट और षडाष्टक दोष",
-    "inc5": "उपाय, शुभ अंक और रंग",
-    "inc6": "सहेजने या शेयर करने के लिए PDF डाउनलोड करें",
     "pricingTitle": "रिपोर्ट पाएं",
     "perReport": "{{price}} प्रति रिपोर्ट",
-    "save": "{{amount}} बचाएं",
     "buy": "खरीदें",
     "buyUnavailable": "ऐप के इस संस्करण में रिपोर्ट खरीदना अभी उपलब्ध नहीं है।",
     "yourReports": "आपकी रिपोर्ट",
     "viewAll": "सभी देखें",
     "empty": "आपकी तैयार रिपोर्ट यहाँ दिखेंगी।",
-    "forName": "{{name}} के लिए"
+    "forName": "{{name}} के लिए",
+    "comingSoonNotice": "{{name}} is coming soon.",
+    "group": {
+      "loveMarriage": "Love and Marriage",
+      "money": "Money",
+      "work": "Work",
+      "selfGrowth": "Self and Growth"
+    },
+    "tile": {
+      "loveStyle": "Love Style",
+      "marriage": "Marriage Compatibility",
+      "idealPartner": "Ideal Partner",
+      "spouse": "Spouse",
+      "inLaws": "In-Laws",
+      "billionairePotential": "Billionaire Potential",
+      "wealth": "Wealth",
+      "career": "Career",
+      "business": "Business",
+      "jobOrBusiness": "Job or Business",
+      "govtJob": "Govt Job",
+      "firstJob": "First Job",
+      "jobSearch": "Job Search",
+      "intelligence": "Intelligence",
+      "lifeGuidance": "Life Guidance",
+      "personality": "Personality"
+    },
+    "reportsCount": "{{count}} Report",
+    "reportsCount_other": "{{count}} Reports",
+    "percentOff": "{{percent}}% Off",
+    "promoCode": "Code: VAULT"
   }
 }

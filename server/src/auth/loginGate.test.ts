@@ -10,7 +10,6 @@ describe('login required for services', () => {
       '/billing/confirm-purchase', '/vastu/properties', '/gemstone/reports', '/companion/message', '/PALM/Readings/']) {
       expect(needsLogin('POST', p), p).toBe(true);
     }
-    expect(needsLogin('GET', '/astrology/daily')).toBe(true);
     expect(needsLogin('GET', '/tarot/daily')).toBe(true);
   });
 
@@ -22,6 +21,10 @@ describe('login required for services', () => {
     expect(needsLogin('PATCH', '/astrology/onboarding-draft')).toBe(false);
     expect(needsLogin('GET', '/billing/plans')).toBe(false);
     expect(needsLogin('GET', '/astrology/profile')).toBe(false);
+    // Home's daily-guidance preview is free for guests who've already
+    // entered birth details - only the full detail screen gates on account.
+    expect(needsLogin('GET', '/astrology/daily')).toBe(false);
+    expect(needsLogin('GET', '/astrology/daily/week')).toBe(false);
   });
 
   it('answers guests with ACCOUNT_REQUIRED and lets accounts through', async () => {

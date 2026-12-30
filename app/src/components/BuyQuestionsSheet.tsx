@@ -7,7 +7,7 @@ import { Text } from './Text';
 import { Button } from './Button';
 import { RazorpayCheckoutModal, RazorpaySuccessResult } from './RazorpayCheckoutModal';
 import { color, radius, spacing } from '../theme/tokens';
-import { questionsApi, QuestionPackage, QuestionBalance } from '../services/questionsApi';
+import { questionsApi, QuestionPackage, QuestionBalance, CouponCheckResult } from '../services/questionsApi';
 import { asApiError } from '../services/apiRequest';
 import { useTranslation } from 'react-i18next';
 
@@ -24,11 +24,16 @@ function formatRupees(cents: number): string {
  * in Expo Go). Nothing is credited here - the server re-verifies the
  * payment signature before touching the wallet balance (routes/questions.ts).
  *
- * Also supports redeeming a coupon code directly here - today that's only
- * ever the one master code (see questionWallet/masterCoupon.ts), which
- * grants permanent free Premium access to the whole app rather than a
- * discount on a single pack. A match calls onFullAccessGranted instead of
- * onPurchased, since no payment or question-pack purchase happened.
+ * Also supports a coupon code typed into the sheet, which is checked
+ * against two different things in this order:
+ *  1. A pack coupon (server/src/data/questionCoupons.ts), which discounts
+ *     or fully waives the price of the currently selected pack - a 100%-off
+ *     match credits the questions immediately with no Razorpay step at all.
+ *  2. The owner's master code (questionWallet/masterCoupon.ts), tried only
+ *     if the pack-coupon check comes back INVALID_COUPON - it grants
+ *     permanent free Premium access to the whole app rather than a discount
+ *     on a single pack, and calls onFullAccessGranted instead of onPurchased
+ *     since no payment or question-pack purchase happened.
  */
 export function BuyQuestionsSheet({
   visible,
@@ -51,6 +56,8 @@ export function BuyQuestionsSheet({
   const [verifying, setVerifying] = useState(false);
   const [couponInput, setCouponInput] = useState('');
   const [couponChecking, setCouponChecking] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponCheckResult | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!visible) return;
@@ -63,12 +70,31 @@ export function BuyQuestionsSheet({
 
   const selected = packages.find((p) => p.id === selectedId) ?? null;
 
+  // A pack coupon is keyed to one pack's price - switching packs re-checks it
+  // against the newly selected pack rather than silently keeping a stale discount.
+  useEffect(() => {
+    if (!appliedCoupon || !selected) return;
+    questionsApi.checkCoupon(appliedCoupon.code, selected.id)
+      .then(setAppliedCoupon)
+      .catch(() => setAppliedCoupon(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
+
   const handleBuy = async () => {
     if (!selected) return;
     setError(null);
+    setSuccessMessage(null);
     setLoading(true);
     try {
-      const res = await questionsApi.purchase(selected.id);
+      const res = await questionsApi.purchase(selected.id, appliedCoupon?.code ?? undefined);
+      if (res.free) {
+        const usedCode = res.order.couponCode ?? appliedCoupon?.code ?? '';
+        setAppliedCoupon(null);
+        setCouponInput('');
+        setSuccessMessage(t('ui.BuyQuestionsSheet.freePurchaseSuccess', { code: usedCode, count: res.order.questions }));
+        onPurchased(res.balance);
+        return;
+      }
       if (!res.razorpayKeyId || !res.orderId) {
         setError(t('ui.BuyQuestionsSheet.paymentsAreNotYetAvailable'));
         return;
@@ -76,7 +102,9 @@ export function BuyQuestionsSheet({
       setCheckout({ orderId: res.order.id, keyId: res.razorpayKeyId, amountCents: res.amountCents, currency: res.currency });
     } catch (__err) {
       const err = asApiError(__err);
-      setError(err.code === 'PAYMENT_NOT_CONFIGURED' ? t('ui.BuyQuestionsSheet.paymentsAreNotYetAvailable') : err.message);
+      if (err.code === 'COUPON_ALREADY_USED') setError(t('ui.BuyQuestionsSheet.couponAlreadyUsed'));
+      else if (err.code === 'INVALID_COUPON') setError(t('ui.BuyQuestionsSheet.invalidCoupon'));
+      else setError(err.code === 'PAYMENT_NOT_CONFIGURED' ? t('ui.BuyQuestionsSheet.paymentsAreNotYetAvailable') : err.message);
     } finally {
       setLoading(false);
     }
@@ -100,22 +128,45 @@ export function BuyQuestionsSheet({
 
   const handleApplyCoupon = async () => {
     const code = couponInput.trim();
-    if (!code) return;
+    if (!code || !selected) return;
     setError(null);
+    setSuccessMessage(null);
     setCouponChecking(true);
     try {
-      const res = await questionsApi.redeemCoupon(code);
-      if (res.granted) {
-        setCouponInput('');
-        onFullAccessGranted?.();
-        onClose();
-      }
+      const res = await questionsApi.checkCoupon(code, selected.id);
+      setAppliedCoupon(res);
+      setCouponInput('');
     } catch (__err) {
       const err = asApiError(__err);
-      setError(err.code === 'INVALID_COUPON' ? t('ui.BuyQuestionsSheet.invalidCoupon') : err.message);
+      if (err.code === 'COUPON_ALREADY_USED') {
+        setError(t('ui.BuyQuestionsSheet.couponAlreadyUsed'));
+        return;
+      }
+      if (err.code !== 'INVALID_COUPON') {
+        setError(err.message);
+        return;
+      }
+      // Not a pack coupon - try the owner's master code (grants full app access).
+      try {
+        const master = await questionsApi.redeemCoupon(code);
+        if (master.granted) {
+          setCouponInput('');
+          onFullAccessGranted?.();
+          onClose();
+          return;
+        }
+      } catch {
+        // fall through to the invalid-coupon message below
+      }
+      setError(t('ui.BuyQuestionsSheet.invalidCoupon'));
     } finally {
       setCouponChecking(false);
     }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setError(null);
   };
 
   return (
@@ -138,6 +189,7 @@ export function BuyQuestionsSheet({
           </View>
 
           {error && <Text variant="caption" tone="danger" style={{ marginTop: spacing.sm, textAlign: 'center' }}>{error}</Text>}
+          {successMessage && <Text variant="caption" tone="success" style={{ marginTop: spacing.sm, textAlign: 'center' }}>{successMessage}</Text>}
 
           <View style={{ marginTop: spacing.lg, gap: spacing.md }}>
             {packages.map((pack) => {
@@ -191,31 +243,52 @@ export function BuyQuestionsSheet({
             })}
           </View>
 
-          <View style={styles.couponRow}>
-            <TextInput
-              value={couponInput}
-              onChangeText={setCouponInput}
-              placeholder={t('ui.BuyQuestionsSheet.haveACode')}
-              placeholderTextColor={color.textMuted}
-              autoCapitalize="characters"
-              style={styles.couponInput}
-            />
-            <Pressable
-              accessibilityRole="button"
-              onPress={handleApplyCoupon}
-              disabled={couponChecking || !couponInput.trim()}
-              style={[styles.couponApplyButton, (!couponInput.trim() || couponChecking) && { opacity: 0.5 }]}
-            >
-              <Text variant="caption" weight="semibold" style={{ color: color.onPrimary }}>{t('ui.BuyQuestionsSheet.apply')}</Text>
-            </Pressable>
-          </View>
+          {appliedCoupon ? (
+            <View style={styles.appliedCouponRow}>
+              <Text variant="caption" tone="accent">
+                {t('ui.BuyQuestionsSheet.couponFieldApplied', { code: appliedCoupon.code })}
+                {!appliedCoupon.free ? ` · ${formatRupees(appliedCoupon.priceCents)}` : ''}
+              </Text>
+              <Pressable accessibilityRole="button" onPress={handleRemoveCoupon}>
+                <Text variant="caption" tone="muted" style={{ textDecorationLine: 'underline' }}>{t('ui.BuyQuestionsSheet.remove')}</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.couponRow}>
+              <TextInput
+                value={couponInput}
+                onChangeText={setCouponInput}
+                placeholder={t('ui.BuyQuestionsSheet.haveACode')}
+                placeholderTextColor={color.textMuted}
+                autoCapitalize="characters"
+                style={styles.couponInput}
+              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleApplyCoupon}
+                disabled={couponChecking || !couponInput.trim()}
+                style={[styles.couponApplyButton, (!couponInput.trim() || couponChecking) && { opacity: 0.5 }]}
+              >
+                <Text variant="caption" weight="semibold" style={{ color: color.onPrimary }}>{t('ui.BuyQuestionsSheet.apply')}</Text>
+              </Pressable>
+            </View>
+          )}
 
           <Text variant="caption" tone="muted" style={{ marginTop: spacing.md, textAlign: 'center' }}>
             {t('ui.BuyQuestionsSheet.neverExpire')}
           </Text>
 
           <Button
-            label={selected ? t('ui.BuyQuestionsSheet.buyCta', { count: selected.questions, price: formatRupees(selected.priceCents) }) : t('ui.BuyQuestionsSheet.buyMoreQuestions')}
+            label={
+              !selected
+                ? t('ui.BuyQuestionsSheet.buyMoreQuestions')
+                : appliedCoupon?.free
+                  ? t('ui.BuyQuestionsSheet.freeCta', { count: selected.questions })
+                  : t('ui.BuyQuestionsSheet.buyCta', {
+                      count: selected.questions,
+                      price: formatRupees(appliedCoupon ? appliedCoupon.priceCents : selected.priceCents),
+                    })
+            }
             fullWidth
             loading={loading}
             disabled={loading || !selected}
@@ -326,6 +399,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: spacing.md,
     gap: spacing.sm,
+  },
+  appliedCouponRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.md,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.sm,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.md,
   },
   couponInput: {
     flex: 1,

@@ -1,0 +1,173 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --header-h: 64px;
+  }
+
+  html {
+    background-color: #080c18;
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--header-h) + 16px);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-body text-text-secondary antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-text-primary;
+  }
+
+  ::selection {
+    background: rgba(138, 124, 255, 0.35);
+    color: #f4f5fb;
+  }
+
+  :focus-visible {
+    outline: 2px solid #a6a0ff;
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-content px-4 sm:px-6 lg:px-8;
+  }
+
+  .eyebrow {
+    @apply text-caption font-medium uppercase tracking-[0.16em] text-brand-accent;
+  }
+
+  .card {
+    @apply rounded-xl border border-border bg-surface;
+  }
+
+  /* Feature card: lifts and glows in the feature's own tint (set via --tint). */
+  .feature-card {
+    @apply relative overflow-hidden rounded-xl border border-border bg-surface;
+    transition:
+      transform 220ms ease,
+      border-color 220ms ease,
+      box-shadow 220ms ease;
+  }
+  .feature-card:hover,
+  .feature-card:focus-within {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--tint) 45%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--tint) 18%, transparent),
+      0 18px 48px -18px color-mix(in srgb, var(--tint) 55%, transparent);
+  }
+}
+
+/* ---------- Scroll reveal ----------
+   Content is only hidden when JS has run (html.js-reveal), so it is always
+   visible to crawlers and no-JS visitors. */
+.js-reveal [data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 700ms ease,
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.js-reveal [data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Starfield ---------- */
+.star-layer {
+  animation: twinkle 8s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.aurora-drift {
+  animation: drift 24s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+  }
+}
+
+/* ---------- Hero instrument ---------- */
+.ring-rotate {
+  animation: ring-rotate 160s linear infinite;
+  will-change: transform;
+}
+@keyframes ring-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.scan-sweep {
+  animation: scan 6s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes scan {
+  0% {
+    transform: translateY(-40%);
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(240%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-rotate,
+  .scan-sweep {
+    animation: none;
+  }
+  .scan-sweep {
+    display: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  .star-layer,
+  .aurora-drift {
+    animation: none;
+  }
+  .js-reveal [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .feature-card {
+    transition: none;
+  }
+  .feature-card:hover,
+  .feature-card:focus-within {
+    transform: none;
+  }
+}

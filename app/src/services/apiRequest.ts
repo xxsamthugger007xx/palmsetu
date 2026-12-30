@@ -43,6 +43,26 @@ export function setSessionInvalidHandler(fn: (() => void | Promise<void>) | null
   sessionInvalidHandler = fn;
 }
 
+// Set once at the app root (RootNavigator): called whenever the server answers ACCOUNT_REQUIRED, i.e. the guest just
+// tried to do something that genuinely needs a real account (requireLoginForServices/requireAccount on the server -
+// see server/src/auth/loginGate.ts and middleware.ts). This is the single place every *Api.ts call funnels through,
+// so wiring the "log in to continue" sheet here catches every gated action regardless of which screen triggered it,
+// instead of needing a bespoke isGuest check at each call site. Browsing (most GETs, and the guest-write exceptions
+// like onboarding/analytics) never hits this, since the server only answers ACCOUNT_REQUIRED for the specific
+// actions that need one.
+let accountRequiredHandler: (() => void) | null = null;
+export function setAccountRequiredHandler(fn: (() => void) | null): void {
+  accountRequiredHandler = fn;
+}
+
+/** For a screen gating a specific action itself (e.g. "this button needs an
+ * account" known up front, not discovered from a failed API call) - pops the
+ * same sheet the server-driven ACCOUNT_REQUIRED path does, so there's one
+ * login prompt in the whole app rather than a second bespoke one per screen. */
+export function triggerAccountRequired(): void {
+  accountRequiredHandler?.();
+}
+
 export function setAuthToken(token: string | null): void {
   currentAuthToken = token;
 }
@@ -77,6 +97,7 @@ const TRANSLATED_ERROR_CODES: Record<string, string> = {
   AI_BUDGET_EXCEEDED: 'errors.aiLimit',
   SESSION_INVALID: 'errors.sessionExpired',
   RATE_LIMITED: 'errors.rateLimited',
+  ACCOUNT_REQUIRED: 'errors.accountRequired',
 };
 
 // No fetch() call in this app had a timeout before this - a stalled
@@ -104,7 +125,20 @@ function makeTimeoutError(): ApiError {
   return error;
 }
 
-export async function request<T>(baseUrl: string, path: string, options?: RequestInit): Promise<T> {
+export async function request<T>(
+  baseUrl: string,
+  path: string,
+  options?: RequestInit,
+  // `silent: true` is for the rare call that's a passive background
+  // prefetch (e.g. Home's dashboard widgets peeking at a reading just to
+  // decide what to show), not something the user directly asked for -
+  // ACCOUNT_REQUIRED there should degrade quietly via the caller's own
+  // .catch rather than pop the login sheet on top of a screen the guest
+  // never tried to use yet. Every other call (the default) still shows it,
+  // since it means the guest just did something - tapped Submit, Draw,
+  // Save, Send - that genuinely needs an account.
+  config?: { silent?: boolean }
+): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -135,6 +169,9 @@ export async function request<T>(baseUrl: string, path: string, options?: Reques
     const body = await res.json().catch(() => ({}));
     if (res.status === 401 && body.code === 'SESSION_INVALID' && currentAuthToken && sessionInvalidHandler) {
       void sessionInvalidHandler();
+    }
+    if (res.status === 401 && body.code === 'ACCOUNT_REQUIRED' && accountRequiredHandler && !config?.silent) {
+      accountRequiredHandler();
     }
     const translated = body.code && TRANSLATED_ERROR_CODES[body.code] ? (i18n.t(TRANSLATED_ERROR_CODES[body.code]) as string) : null;
     const error = new Error(translated ?? body.error ?? `Request failed: ${res.status}`) as ApiError;

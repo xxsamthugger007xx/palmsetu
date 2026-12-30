@@ -1,8 +1,10 @@
 import { AiProvider } from '../ai/types';
 import { RELATIONSHIP_ASTROLOGY_SYSTEM_PROMPT } from '../ai/astrologySystemPrompt';
-import { BirthProfile, RelationshipDailyReport, SharedAstrologyMode } from '../types/astrology';
+import { BirthProfile, PalmRelationshipInsight, RelationshipDailyReport, SharedAstrologyMode } from '../types/astrology';
 import { computeTransitContext } from '../astrology/engine';
 import { SIGN_THEMES } from '../astrology/signContent';
+import { HandShapeType } from '../types/palm';
+import { handShapeTrait } from './palmElementTraits';
 
 const CONTENT_VERSION = 'solune-relationship-astrology-1.0';
 
@@ -19,7 +21,7 @@ function buildStaticSharedReport(
   profileB: BirthProfile,
   localDate: string,
   mode: SharedAstrologyMode
-): Omit<RelationshipDailyReport, 'id' | 'relationshipId' | 'localDate' | 'createdAt' | 'generationStatus'> {
+): Omit<RelationshipDailyReport, 'id' | 'relationshipId' | 'localDate' | 'createdAt' | 'generationStatus' | 'palmInsight'> {
   const transit = computeTransitContext(localDate);
 
   // Each partner's sign is read in THEIR OWN preferred system - cross-system mode
@@ -58,15 +60,46 @@ function buildStaticSharedReport(
   };
 }
 
-function buildAiPrompt(profileA: BirthProfile, profileB: BirthProfile, mode: SharedAstrologyMode, localDate: string): string {
+/** Deterministic, never AI-generated - either partner's hand shape, or both, may be absent (no palm
+ * reading saved yet, or the detected shape was 'uncertain'), so this always degrades gracefully rather
+ * than requiring both partners to have scanned their palm. */
+function buildPalmInsight(handShapeA: HandShapeType | null, handShapeB: HandShapeType | null): PalmRelationshipInsight | null {
+  const traitA = handShapeTrait(handShapeA);
+  const traitB = handShapeTrait(handShapeB);
+  if (!traitA && !traitB) return null;
+
+  let note: string;
+  if (traitA && traitB) {
+    note = `In classical palmistry, you have ${traitA.label.toLowerCase()} (${traitA.trait}), and your partner has ${traitB.label.toLowerCase()} (${traitB.trait}). Alongside today's astrology, this is another lens on how you each tend to show up in the relationship.`;
+  } else if (traitA) {
+    note = `In classical palmistry, you have ${traitA.label.toLowerCase()} (${traitA.trait}). Your partner hasn't saved a palm reading yet, so this is a one-sided note for now.`;
+  } else {
+    note = `In classical palmistry, your partner has ${traitB!.label.toLowerCase()} (${traitB!.trait}). You haven't saved a palm reading yet, so this is a one-sided note for now.`;
+  }
+
+  return {
+    handShapeLabelA: traitA?.label ?? null,
+    handShapeLabelB: traitB?.label ?? null,
+    note,
+  };
+}
+
+function buildAiPrompt(
+  profileA: BirthProfile,
+  profileB: BirthProfile,
+  mode: SharedAstrologyMode,
+  localDate: string,
+  palmInsight: PalmRelationshipInsight | null
+): string {
   const transit = computeTransitContext(localDate);
   const todayMoonSign = mode === 'vedic' ? transit.moonSignSidereal : transit.moonSignTropical;
   return (
     `Shared astrology mode: ${mode}.\n` +
     `Partner A (${profileA.preferredSystem}): Sun ${profileA.natal.sunSignTropical}, sidereal Moon ${profileA.natal.moonSignSidereal}, nakshatra ${profileA.natal.moonNakshatra}.\n` +
     `Partner B (${profileB.preferredSystem}): Sun ${profileB.natal.sunSignTropical}, sidereal Moon ${profileB.natal.moonSignSidereal}, nakshatra ${profileB.natal.moonNakshatra}.\n` +
-    `Today's transits: Sun ${transit.sunSign}, Moon ${todayMoonSign}/${transit.moonNakshatra} (${transit.moonPhase}).\n\n` +
-    `Write a JSON object with exactly these fields: summary, connectionTheme, helpfulActions (array of 2-3), ` +
+    `Today's transits: Sun ${transit.sunSign}, Moon ${todayMoonSign}/${transit.moonNakshatra} (${transit.moonPhase}).\n` +
+    (palmInsight ? `Palmistry note (reference briefly if it fits naturally, don't force it): ${palmInsight.note}\n` : '') +
+    `\nWrite a JSON object with exactly these fields: summary, connectionTheme, helpfulActions (array of 2-3), ` +
     `potentialFrictionAreas (array of 1-2, framed as gentle possibilities, never accusations), communicationPrompt, ` +
     `sharedActivity, sharedQuestion, individualSupportA, individualSupportB, astrologicalExplanation. ` +
     `Respond with ONLY the JSON object.`
@@ -94,19 +127,22 @@ export async function generateSharedReport(
   profileA: BirthProfile,
   profileB: BirthProfile,
   localDate: string,
-  aiProvider: AiProvider
+  aiProvider: AiProvider,
+  handShapeA: HandShapeType | null = null,
+  handShapeB: HandShapeType | null = null
 ): Promise<Omit<RelationshipDailyReport, 'id' | 'relationshipId' | 'localDate' | 'createdAt' | 'generationStatus'>> {
   const mode = resolveSharedMode(profileA, profileB);
-  const staticContent = buildStaticSharedReport(profileA, profileB, localDate, mode);
+  const palmInsight = buildPalmInsight(handShapeA, handShapeB);
+  const staticContent = { ...buildStaticSharedReport(profileA, profileB, localDate, mode), palmInsight };
 
   try {
     const raw = await aiProvider.complete([
       { role: 'system', content: RELATIONSHIP_ASTROLOGY_SYSTEM_PROMPT },
-      { role: 'user', content: buildAiPrompt(profileA, profileB, mode, localDate) },
+      { role: 'user', content: buildAiPrompt(profileA, profileB, mode, localDate, palmInsight) },
     ]);
     const parsed = tryParseAiJson(raw);
     if (parsed) {
-      return { ...staticContent, ...parsed, sharedAstrologyMode: mode, contentVersion: CONTENT_VERSION };
+      return { ...staticContent, ...parsed, sharedAstrologyMode: mode, contentVersion: CONTENT_VERSION, palmInsight };
     }
   } catch (err) {
     console.warn('[relationship-astrology] AI generation failed, using static content:', err);

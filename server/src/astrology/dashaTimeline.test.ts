@@ -102,7 +102,8 @@ describe('computeDashaTimeline', () => {
         expect(text).toContain(`${p.lord} `); // sanity: the lord is actually listed
       }
       expect(text).toContain('FUTURE, has not started yet');
-      expect(text).toContain('must NEVER be presented as an upcoming/future opportunity');
+      expect(text).toContain('must NEVER be presented as if it has not started');
+      expect(text).toContain('do not mention when it started');
     });
 
     it('every upcomingPratyantardasha/upcomingAntardasha genuinely starts after asOf (never past, never currently active)', () => {

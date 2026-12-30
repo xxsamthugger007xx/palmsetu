@@ -80,7 +80,7 @@
     "moonWesternLabel": "西洋（トロピカル）の月星座",
     "transitRetrograde": "{{body}}は現在逆行中です（地球から見た見かけ上の後退運動） - その天体の領域の詳細を再確認する伝統的なサインです。",
     "transitDirect": "{{body}}は今日順行しています。",
-    "transitNote": "注：このアプリのエンジンは、現在このトランジット位置とあなたのネイタルチャートとの間のアスペクトを計算していないため、ここではチャートに基づく解釈は表示されません - 上記は実際に計算された現在のサインと度数のみです。",
+    "transitNote": "Shown above is {{body}}'s real, calculated current sign and degree in the sky today.",
     "dailyGuidanceTitle": "今日のガイダンス",
     "careerLabel": "キャリア：",
     "relationshipsLabel": "人間関係：",
@@ -172,7 +172,9 @@
       "q1": "もっと良い仕事にはいつ就けますか？",
       "q2": "新しいことを始めるのに良い時期ですか？",
       "q3": "私の手相は恋愛について何と言っていますか？"
-    }
+    },
+    "dailyGuidanceSignupRequired": "Create a free account to see your daily guidance.",
+    "signUpFree": "Sign Up Free"
   },
   "wellness": {
     "defaultSubtitle": "ちょっとした時間ができたときの、小さなリセットです。",
@@ -822,7 +824,7 @@
       "currentPosition": "現在の位置",
       "lunarPhase": "月相",
       "nextPhase": "次の月相",
-      "thisAppSEngineDoesn": "このアプリのエンジンは、上記の次の月相の推定以外、ナクシャトラの変化や日食・月食などの将来の月の出来事を計算しません。そのため、ここでは何も捏造していません。"
+      "thisAppSEngineDoesn": "The next phase date above is a real, calculated estimate."
     },
     "RelationshipReportScreen": {
       "sharedReadingsAreOff": "共有リーディングはオフです",
@@ -893,7 +895,7 @@
       "discoverTheGemstoneTraditionallyAssociated": "月星座の支配星に伝統的に結びつく宝石を、身につけ方のガイド、代替案、購入ガイドとともに紹介します。",
       "getMyGemstoneGuide": "宝石ガイドを受け取る",
       "recentReports": "最近のレポート",
-      "basedOnTheRashiMoon": "ラーシ（月星座）の支配星を強める慣習に基づく、文献に残る複数のヴェーダ伝統のひとつです。アセンダントや惑星の凶意の完全な分析は行いません。"
+      "basedOnTheRashiMoon": "Based on the Rashi (Moon-sign) lord strengthening convention, one documented Vedic tradition among several, using your Moon sign."
     },
     "GemstoneReportScreen": {
       "couldnTLoadThisReport": "このレポートを読み込めませんでした",
@@ -1222,7 +1224,12 @@
       "buyCta": "Buy {{count}} Questions at {{price}} →",
       "haveACode": "Have a code?",
       "apply": "Apply",
-      "invalidCoupon": "That code isn't valid."
+      "invalidCoupon": "That code isn't valid.",
+      "couponAlreadyUsed": "You have already used this coupon code.",
+      "couponFieldApplied": "{{code}} applied",
+      "remove": "Remove",
+      "freeCta": "Get {{count}} questions free",
+      "freePurchaseSuccess": "Coupon {{code}} applied. {{count}} questions added to your account, no payment needed."
     }
   },
   "errors": {
@@ -1235,6 +1242,7 @@
     "sessionExpired": "セッションの有効期限が切れました。もう一度ログインしてください。",
     "aiLimit": "今月のAI利用上限に達しました。来月の初めにリセットされます。",
     "rateLimited": "リクエストが多すぎます。少し待ってからもう一度お試しください。",
+    "accountRequired": "続けるには無料アカウントを作成してください。",
     "generic": "問題が発生しました。もう一度お試しください。"
   },
   "aiMeter": {
@@ -1483,9 +1491,9 @@
       "title": "Compatibility Match",
       "subtitle": "Check your marriage compatibility with Palm Setu's Kundli Matching",
       "viewPastMatches": "View Past Matches",
-      "matchesLeft_one": "{{count}} Match Left",
-      "matchesLeft_other": "{{count}} Matches Left",
-      "buyMoreMatches": "Buy More Matches",
+      "matchesLeft_one": "{{count}} Report Left",
+      "matchesLeft_other": "{{count}} Reports Left",
+      "buyMoreMatches": "Buy More Reports",
       "inProgressTitle": "Match in progress",
       "stagePreparingCharts": "Preparing birth charts...",
       "stageCalculatingGunaMilan": "Calculating Guna Milan...",
@@ -1552,13 +1560,12 @@
       "marriageKundali": "Marriage / Kundali Match"
     },
     "buySheet": {
-      "title": "Buy More Matches",
+      "title": "Buy More Reports",
       "subtitle": "Unlock more compatibility reports",
       "couldNotLoadPackages": "Could not load packages. Please try again.",
       "bestValue": "BEST VALUE",
-      "matchesCount": "{{count}} Matches",
       "discountOff": "{{percent}}% OFF",
-      "buyCta": "Buy {{count}} Matches at {{price}} →",
+      "buyCta": "Buy {{count}} Reports at {{price}} →",
       "paymentsNotAvailable": "Payments are not yet available - the payment gateway has not been configured on this server.",
       "verificationFailed": "Payment verification failed.",
       "verifyingPayment": "Verifying payment...",
@@ -1658,25 +1665,43 @@
     "title": "レポート",
     "subtitle": "保存・共有できる詳細な占星術レポート",
     "premium": "プレミアム",
-    "heroTitle": "結婚相性レポート",
-    "heroDesc": "2人のためのクンドリー照合レポート。PDFでダウンロードできます。",
     "available": "利用できるレポート：{{count}}",
-    "create": "レポートを作成",
-    "included": "内容",
-    "inc1": "8つのクータを含む36点満点のグナ・ミラン",
-    "inc2": "バーヴァ・ミランとグラハ・ミラン",
-    "inc3": "2人の出生図（D1とD9）",
-    "inc4": "マンガル、ナディ、バクート、シャダシュタクのドーシャ",
-    "inc5": "対処法、ラッキーナンバーとカラー",
-    "inc6": "PDFでダウンロードして保存・共有",
     "pricingTitle": "レポートを購入",
     "perReport": "1レポートあたり{{price}}",
-    "save": "{{amount}}お得",
     "buy": "購入",
     "buyUnavailable": "このバージョンのアプリではまだレポートを購入できません。",
     "yourReports": "あなたのレポート",
     "viewAll": "すべて見る",
     "empty": "完成したレポートはここに表示されます。",
-    "forName": "{{name}}さんとの相性"
+    "forName": "{{name}}さんとの相性",
+    "comingSoonNotice": "{{name}} is coming soon.",
+    "group": {
+      "loveMarriage": "Love and Marriage",
+      "money": "Money",
+      "work": "Work",
+      "selfGrowth": "Self and Growth"
+    },
+    "tile": {
+      "loveStyle": "Love Style",
+      "marriage": "Marriage Compatibility",
+      "idealPartner": "Ideal Partner",
+      "spouse": "Spouse",
+      "inLaws": "In-Laws",
+      "billionairePotential": "Billionaire Potential",
+      "wealth": "Wealth",
+      "career": "Career",
+      "business": "Business",
+      "jobOrBusiness": "Job or Business",
+      "govtJob": "Govt Job",
+      "firstJob": "First Job",
+      "jobSearch": "Job Search",
+      "intelligence": "Intelligence",
+      "lifeGuidance": "Life Guidance",
+      "personality": "Personality"
+    },
+    "reportsCount": "{{count}} Report",
+    "reportsCount_other": "{{count}} Reports",
+    "percentOff": "{{percent}}% Off",
+    "promoCode": "Code: VAULT"
   }
 }

@@ -4,7 +4,7 @@
  * horoscope / focus areas when we have them. No network calls, nothing is spent, nothing is invented about the user.
  */
 import { SIGN_THEMES } from '../astrology/signContent';
-import type { DashaTimeline, DashaTimelineEntry } from '../astrology/dashaTimeline';
+import { computeAntardashasForMahadasha, type DashaTimeline, type DashaTimelineEntry } from '../astrology/dashaTimeline';
 
 export interface OfflineContext {
   moonSign?: string | null;
@@ -102,10 +102,18 @@ const why = (c: OfflineContext) => {
 };
 
 /** What a question is about, and which planetary periods tradition reads as helpful for it. */
+/** Houses (from the ascendant) that govern each life area, used when an exact birth time gives real houses. */
+const TOPIC_HOUSES: Record<string, number[]> = {
+  marriage: [7], love: [5, 7], career: [10], money: [2, 11], studies: [4, 5, 9],
+  'travel abroad': [12, 9], 'a purchase or property': [4], children: [5],
+};
+const SIGN_RULERS = ['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter'];
+const SIGN_NAMES = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+
 const LIFE_TOPICS: { test: RegExp; name: string; lords: string[]; doNow: string }[] = [
-  { test: /marr|wedding|spouse|husband|wife|shaadi/, name: 'marriage', lords: ['Venus', 'Jupiter', 'Moon'], doNow: 'Tell family or friends you are open to introductions, and be clear about what you want in a partner.' },
+  { test: /marr|wedding|spouse|husband|wife|shaadi/, name: 'marriage', lords: ['Venus', 'Jupiter', 'Moon'], doNow: 'Get clear on what you want in a partnership and talk openly with the people involved before big decisions.' },
   { test: /love|relationship|partner|boyfriend|girlfriend|crush|soulmate/, name: 'love', lords: ['Venus', 'Moon', 'Jupiter'], doNow: 'Say yes to more social plans and be honest about how you feel.' },
-  { test: /job|career|work|promotion|interview|government|business|success|startup/, name: 'career', lords: ['Saturn', 'Sun', 'Mercury', 'Jupiter'], doNow: 'Update your resume, apply steadily each week and finish one skill you can show.' },
+  { test: /job|career|work|promotion|interview|government|business|success|startup/, name: 'career', lords: ['Saturn', 'Sun', 'Mercury', 'Jupiter'], doNow: 'Put steady effort into one clear goal and make your results visible to the people who matter for your work.' },
   { test: /money|rich|wealth|income|salary|financ|debt|loan|profit/, name: 'money', lords: ['Jupiter', 'Venus', 'Mercury'], doNow: 'Track spending, build an emergency fund and avoid rushed investments; ask a qualified advisor before big moves.' },
   { test: /stud|exam|college|degree|admission|learn/, name: 'studies', lords: ['Mercury', 'Jupiter'], doNow: 'Make a weekly study plan and practise past papers.' },
   { test: /abroad|foreign|travel|visa|relocat|settle/, name: 'travel abroad', lords: ['Rahu', 'Moon', 'Jupiter'], doNow: 'Get documents ready early and check the practical requirements.' },
@@ -115,6 +123,142 @@ const LIFE_TOPICS: { test: RegExp; name: string; lords: string[]; doNow: string 
 const ANY_TOPIC = { name: 'this', lords: ['Jupiter', 'Venus', 'Mercury'], doNow: 'Prepare now, so you are ready when the opportunity shows up.' };
 
 const monthYear = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/**
+ * A specific, real timeline sentence for any answer: the topic's nearest supportive window when the question names a
+ * life area, otherwise the running period and the date it changes. Built only from the user's computed dasha dates.
+ */
+function timelineLine(c: OfflineContext, msg: string): string | null {
+  const timeline = c.timeline;
+  if (!timeline) return null;
+  const text = msg.toLowerCase();
+  const topic = LIFE_TOPICS.find((t) => t.test.test(text));
+  if (topic) {
+    const windows: DashaTimelineEntry[] = [timeline.currentPratyantardasha, ...timeline.upcomingPratyantardashas, ...timeline.upcomingAntardashas];
+    const hit = windows.find((w) => topic.lords.includes(w.lord));
+    if (hit) {
+      return hit === timeline.currentPratyantardasha
+        ? `Timing from your chart: a supportive window for ${topic.name} is running now, until ${monthYear(hit.endDate)}.`
+        : `Timing from your chart: your next supportive window for ${topic.name} is ${monthYear(hit.startDate)} to ${monthYear(hit.endDate)}.`;
+    }
+  }
+  const now = timeline.currentPratyantardasha;
+  const next = timeline.upcomingPratyantardashas[0];
+  return `Timing from your chart: your current ${now.lord} window runs until ${monthYear(now.endDate)}` +
+    (next ? `, then ${next.lord} takes over until ${monthYear(next.endDate)}.` : '.');
+}
+
+/**
+ * The answer window for a question, chosen in code rather than by the AI: the question's life area decides which
+ * planetary periods count (LIFE_TOPICS), and the nearest such period in the user's computed dasha timeline is the
+ * window. Same birth details + same question = same window, every time.
+ */
+export function fixedTimingForPrompt(
+  timeline: DashaTimeline,
+  msg: string,
+  /** The real birth chart (needs an exact birth time): ascendant sign and each planet's house. */
+  chart?: { ascendantSign: string; houses: Partial<Record<string, number>> },
+): string {
+  const text = msg.toLowerCase();
+  const topic = LIFE_TOPICS.find((t) => t.test.test(text)) ?? ANY_TOPIC;
+  const area = topic === ANY_TOPIC ? 'this question' : topic.name;
+  const natalHouses = chart?.houses;
+
+  // Significators of the question in THIS chart: the lords of the houses that govern it (counted from the
+  // ascendant), the planets placed in those houses, and the topic's main natural karaka. Without a birth time
+  // there are no houses, so the topic's traditional planets are used instead.
+  const ascIdx = chart ? SIGN_NAMES.indexOf(chart.ascendantSign) : -1;
+  const houses = TOPIC_HOUSES[topic.name] ?? [];
+  const houseLords = ascIdx >= 0 ? houses.map((h) => SIGN_RULERS[(ascIdx + h - 1) % 12]) : [];
+  const occupants = ascIdx >= 0 && natalHouses
+    ? Object.entries(natalHouses).filter(([, h]) => h !== undefined && houses.includes(h)).map(([p]) => p)
+    : [];
+  const sigs = ascIdx >= 0 && houses.length ? new Set([...houseLords, ...occupants, topic.lords[0]]) : new Set(topic.lords);
+  const fits = (w: DashaTimelineEntry) => sigs.has(w.lord);
+
+  const span = (w: DashaTimelineEntry) => {
+    const from = monthYear(w.startDate), to = monthYear(w.endDate);
+    return from === to ? `${w.lord} period, in ${from}` : `${w.lord} period, ${from} to ${to}`;
+  };
+  const midIso = (w: DashaTimelineEntry) => new Date((Date.parse(w.startDate) + Date.parse(w.endDate)) / 2).toISOString();
+  const midMonth = (w: DashaTimelineEntry) => monthYear(midIso(w));
+  // The user is asking about their future: the answer month must come after the current month.
+  const thisMonth = timeline.asOfIso.slice(0, 7);
+  const ahead = (w: DashaTimelineEntry) => midIso(w).slice(0, 7) > thisMonth;
+  const head = 'FIXED ANSWER WINDOW (chosen in code from the user\'s birth date, time and place, so asking the same question ' +
+    'again always gives the same answer). Use exactly this as the headline timeframe and do not choose a different ' +
+    'period, whatever the other notes say about picking the most relevant one:\n';
+  const birth = (w: DashaTimelineEntry) => {
+    const h = natalHouses?.[w.lord];
+    return h ? ` ${w.lord} is in house ${h} of the birth chart; if you mention where ${w.lord} sits, say house ${h}.` : '';
+  };
+  const why = (w: DashaTimelineEntry) => {
+    const roles: string[] = [];
+    houses.forEach((h, i) => { if (houseLords[i] === w.lord) roles.push(`lord of the ${h}${['st', 'nd', 'rd'][h - 1] ?? 'th'} house`); });
+    if (occupants.includes(w.lord)) roles.push(`placed in the house of ${area}`);
+    if (w.lord === topic.lords[0] && !roles.length) roles.push(`natural significator of ${area}`);
+    return roles.length ? ` (${w.lord} is ${roles.join(' and ')} in this chart)` : '';
+  };
+
+  const futureSubs: DashaTimelineEntry[] = [...timeline.upcomingAntardashas];
+  for (const w of computeAntardashasForMahadasha(timeline.next.lord, new Date(timeline.next.startDate), new Date(timeline.next.endDate))) {
+    if (!futureSubs.some((f) => f.startDate === w.startDate)) futureSubs.push(w);
+  }
+  // Exact month: prefer a shorter window whose planet is a DIFFERENT significator from the sub-period's planet (two
+  // links to the topic at once, e.g. Venus sub-period + Saturn as 7th lord for marriage), else any matching one.
+  const bestPin = (inside: DashaTimelineEntry, candidates: DashaTimelineEntry[]) =>
+    candidates.find((w) => fits(w) && w.lord !== inside.lord) ?? candidates.find(fits) ?? null;
+
+  let main: DashaTimelineEntry | null = null;
+  let active = false;
+  let pin: DashaTimelineEntry | null = null;
+  let opensMajor = false;
+  const nearPins = [timeline.currentPratyantardasha, ...timeline.upcomingPratyantardashas].filter((w) => fits(w) && ahead(w));
+  const yearsToNext = (Date.parse(timeline.next.startDate) - Date.parse(timeline.asOfIso)) / (365.25 * 864e5);
+  if (houseLords.includes(timeline.next.lord) && yearsToNext > 0 && yearsToNext <= 4) {
+    // Strongest timing: a major period (mahadasha) of the lord of the topic's own house is about to begin.
+    main = timeline.next;
+    opensMajor = true;
+  } else if (fits(timeline.currentAntardasha) && nearPins.length) {
+    main = timeline.currentAntardasha;
+    active = true;
+    pin = bestPin(main, nearPins);
+  } else {
+    const future = futureSubs.find(fits);
+    if (future) {
+      main = future;
+      pin = bestPin(future, computeAntardashasForMahadasha(future.lord, new Date(future.startDate), new Date(future.endDate)));
+    } else if (nearPins.length) {
+      main = nearPins[0];
+      active = main === timeline.currentPratyantardasha;
+      pin = main;
+    }
+  }
+  if (!main) {
+    const now = timeline.currentAntardasha;
+    return `${head}- No period linked to ${area} falls in the computed windows. Say the current ${now.lord} ` +
+      `period runs until ${monthYear(now.endDate)} and progress is likely to be steady rather than sudden, and give ` +
+      `${monthYear(now.endDate)} as the month things are most likely to shift.`;
+  }
+  const exact = opensMajor ? monthYear(main.startDate) : pin ? midMonth(pin) : monthYear(main.startDate);
+  const mainSpan = active ? `${main.lord} period, from now until ${monthYear(main.endDate)}` : span(main);
+  const later = futureSubs.find((w) => fits(w) && w.startDate >= main!.endDate && w.lord !== main!.lord);
+  return `${head}- EXACT ANSWER MONTH: ${exact}. For a "when" question the first sentence must give this one month and ` +
+    `year as the answer (e.g. "Your answer: ${exact}."), then the window it sits in.\n` +
+    (opensMajor
+      ? `- That month the current ${timeline.current.lord} major period (mahadasha) ends and a ${main.lord} major period ` +
+        `begins, running about ${Math.round((Date.parse(main.endDate) - Date.parse(main.startDate)) / (365.25 * 864e5))} years${why(main)}. This is the turning point for ${area}.${birth(main)}\n`
+      : `- Main window for ${area}: ${mainSpan} (${active ? 'already running' : 'FUTURE'})${why(main)}.${birth(main)}\n`) +
+    (['marriage', 'children', 'love'].includes(topic.name)
+      ? `- This is when the chart FAVOURS ${area}, not a prediction that it will happen or a date they must act on: ` +
+        `say "your chart's first strong window" and mention the next window too. Their own plans and choices decide. ` +
+        `If they have said in this conversation that they have no plans then, accept it and talk about the next window.\n`
+      : '') +
+    `- The user is asking about their FUTURE. Talk about what is coming from today onward. Do not dwell on the present ` +
+    `or the past, and never mention when a running period started.` +
+    (pin && pin !== main ? `\n- The exact month comes from the ${span(pin)} inside it${why(pin)}.${pin.lord !== main.lord ? birth(pin) : ''}` : '') +
+    (later ? `\n- Next window for ${area}: ${span(later)} (FUTURE)${why(later)}.${later.lord !== main.lord ? birth(later) : ''}` : '');
+}
 
 function timingAnswer(c: OfflineContext, msg: string): string {
   const timeline = c.timeline!;
@@ -371,7 +515,7 @@ const TOPICS: Topic[] = [
       const sign = w ? `${w.line}. At work, lean into ${w.t.careerFocus}. Watch for ${w.t.caution}. ` : '';
       return [
         `${sign}For a career move, list what you want more of and less of, talk to two people already in the role, and test the change in small ways before leaping. Saturn rewards steady effort and Jupiter rewards learning, so skills built now pay off later. ${DISCLAIMER}`,
-        `${sign}If you are stuck, focus on one visible result you can deliver this month and make sure the right people see it. If you are considering a change, update your resume and quietly explore options while staying in your current role. ${DISCLAIMER}`,
+        `${sign}If you are stuck, focus on one visible result you can deliver this month and make sure the right people see it. If you are considering a change, explore it in small, low-risk steps before committing. ${DISCLAIMER}`,
       ];
     },
   },
@@ -492,11 +636,22 @@ const FALLBACKS = (c: OfflineContext, msg: string): string[] => {
 /** Best fixed answer for a free-form question, or a helpful guided fallback; always returns something useful. */
 export function answerWithoutAi(message: string, ctx: OfflineContext = {}): string {
   const text = message.toLowerCase().trim();
+  let id: string | null = null;
+  let reply: string | null = null;
   for (const t of TOPICS) {
     if (t.test.test(text)) {
       const options = t.answer(ctx, message);
-      if (options.length) return pick(options, message + (ctx.localDate ?? ''));
+      if (options.length) {
+        id = t.id;
+        reply = pick(options, message + (ctx.localDate ?? ''));
+        break;
+      }
     }
   }
-  return pick(FALLBACKS(ctx, message), message);
+  reply ??= pick(FALLBACKS(ctx, message), message);
+  // Every answer carries a specific timeline when the chart allows one. Timing and day answers already are one;
+  // product questions (pricing, "ok") are not about the chart.
+  const timed = id === 'timing' || id === 'day' || id === 'upgrade' || id === 'nudge';
+  const line = timed ? null : timelineLine(ctx, message);
+  return line ? `${reply}\n\n${line}` : reply;
 }

@@ -1,4 +1,5 @@
 import { redeemMasterCoupon } from '../questionWallet/masterCoupon';
+import { redeemPremiumPromoCoupon } from '../subscriptions/premiumPromoCoupon';
 import { getBudgetStatus } from '../ai/budget';
 import { Router, Request } from 'express';
 import { z } from 'zod';
@@ -65,6 +66,9 @@ export function buildBillingRouter() {
     if (typeof code !== 'string' || !code.trim()) return res.json({ valid: false, reason: 'Enter a coupon code.' });
     // The owner's testing code can be entered here too (it works only for the owner's verified accounts).
     if (redeemMasterCoupon(currentUserId(req), code)) return res.json({ valid: true, ownerAccess: true, discountPercent: 100 });
+    // A public free-Premium promo code (e.g. SETU79) - any signed-in account can redeem one of these, no
+    // purchase needed. Checked before plan-specific percentage coupons, same precedence as the master code.
+    if (redeemPremiumPromoCoupon(currentUserId(req), code)) return res.json({ valid: true, freePremium: true, discountPercent: 100 });
     let plan;
     try {
       plan = getPlan(planId);

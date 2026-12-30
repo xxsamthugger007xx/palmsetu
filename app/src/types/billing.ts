@@ -28,6 +28,9 @@ export interface SubscriptionStatus {
 
 export interface CouponValidation {
   ownerAccess?: boolean;
+  /** True when this code granted real, free Premium directly (e.g. a public promo code like SETU79) - no
+   * purchase needed, same as ownerAccess but available to any account, not just the owner's. */
+  freePremium?: boolean;
   valid: boolean;
   reason?: string;
   discountPercent?: number;

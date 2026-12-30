@@ -65,8 +65,11 @@ export function classifyMode(message: string, hasPremiumUpsell: boolean): Assist
  * 'deep_analysis' actually gets more reasoning budget and output room.
  */
 export function generationOptionsForMode(mode: AssistantMode): GenerationOptions {
+  // Tokens only where they help: timing questions get a little thinking (reading the dasha dates), everything else
+  // answers straight from the chart data in the prompt with no thinking at all. Measured on real questions: 'high'
+  // spent ~2,700 thinking tokens per timing answer, and thinking on simple answers added ~1,000 with no better result.
   if (mode === 'deep_analysis') {
-    return { thinkingLevel: 'high', maxOutputTokens: 1600 };
+    return { thinkingLevel: 'low', maxOutputTokens: 1200 };
   }
-  return { thinkingLevel: 'low', maxOutputTokens: 800 };
+  return { thinkingLevel: 'low', maxOutputTokens: 800, noThinking: true };
 }

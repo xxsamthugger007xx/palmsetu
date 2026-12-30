@@ -152,8 +152,10 @@ export interface TarotFollowupEvent {
 export const tarotFollowupEvents: TarotFollowupEvent[] = persistentArray<TarotFollowupEvent>('tarotFollowupEvents');
 
 export interface UserPlan {
-  /** 'master' when granted by the owner's testing code (see questionWallet/masterCoupon.ts). */
-  coupon?: 'master';
+  /** 'master' when granted by the owner's testing code (see questionWallet/masterCoupon.ts).
+   * 'promo' when granted by a public free-Premium promo code (see subscriptions/premiumPromoCoupons.ts) -
+   * unlike 'master', any account may redeem one of these, not just the owner's. */
+  coupon?: 'master' | 'promo';
   userId: string;
   tier: 'free' | 'premium';
   /** Real subscription lifecycle metadata, added alongside the Premium
@@ -592,7 +594,10 @@ export interface QuestionPackOrder {
   currency: string;
   orderId: string | null;
   paymentId: string | null;
-  status: 'pending_payment' | 'payment_verified' | 'failed';
+  /** 'coupon_redeemed' = a 100%-off coupon: credited with no payment. */
+  status: 'pending_payment' | 'payment_verified' | 'coupon_redeemed' | 'failed';
+  /** Coupon applied to this order (priceCents is already the discounted price). */
+  couponCode?: string | null;
   createdAt: string;
   updatedAt: string;
 }

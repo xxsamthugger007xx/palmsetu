@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { v4 as uuid } from 'uuid';
 import { questionPackOrdersById, isQuestionPackPaymentIdUsed, QuestionPackOrder } from '../data/store';
 import { getQuestionPackages, getQuestionPackage } from '../data/questionPackages';
+import { findQuestionCoupon, discountedPriceCents } from '../data/questionCoupons';
 import { createOrder, verifyPaymentSignature, verifyWebhookSignature, getPublicKeyId } from '../payments/razorpay';
 import { balanceFor, recoverAbandonedReservations, creditPurchase } from '../questionWallet/wallet';
 import { redeemMasterCoupon, hasOwnerAccess } from '../questionWallet/masterCoupon';
@@ -16,7 +17,29 @@ function currentUserId(req: Request): string {
   return (req.headers['x-demo-user'] as string) || 'demo-user';
 }
 
-const purchaseSchema = z.object({ packId: z.string().min(1) });
+const purchaseSchema = z.object({ packId: z.string().min(1), couponCode: z.string().trim().max(40).optional().nullable() });
+
+/** Packs this account has already taken with this coupon (paid or free). */
+function couponUses(userId: string, code: string): number {
+  return [...questionPackOrdersById.values()].filter(
+    (o) => o.userId === userId && o.couponCode === code && (o.status === 'coupon_redeemed' || o.status === 'payment_verified'),
+  ).length;
+}
+
+type CouponCheck =
+  | { ok: true; code: string; percentOff: number; priceCents: number; free: boolean }
+  | { ok: false; status: number; error: string; code: string };
+
+/** Validates a coupon for a pack (and, when signed in, for this account's remaining uses). */
+function checkCoupon(rawCode: string, pack: { priceCents: number }, userId: string | null): CouponCheck {
+  const coupon = findQuestionCoupon(rawCode);
+  if (!coupon) return { ok: false, status: 400, error: 'That coupon code is not valid.', code: 'INVALID_COUPON' };
+  if (userId && coupon.usesPerAccount !== null && couponUses(userId, coupon.code) >= coupon.usesPerAccount) {
+    return { ok: false, status: 409, error: 'You have already used this coupon code.', code: 'COUPON_ALREADY_USED' };
+  }
+  const priceCents = discountedPriceCents(pack.priceCents, coupon.percentOff);
+  return { ok: true, code: coupon.code, percentOff: coupon.percentOff, priceCents, free: priceCents === 0 };
+}
 const redeemCouponSchema = z.object({ code: z.string().min(1).max(60) });
 
 const verifyPaymentSchema = z.object({
@@ -36,6 +59,17 @@ export function buildQuestionsRouter() {
 
   router.get('/packages', (_req, res) => {
     res.json({ items: getQuestionPackages() });
+  });
+
+  // Checks a coupon against a pack, so the payment summary can show the discount before sign-in. Public and
+  // read-only; the account's remaining uses are checked again (signed in) when the order is placed.
+  router.get('/coupon', (req, res) => {
+    const pack = getQuestionPackage(String(req.query.packId ?? ''));
+    if (!pack) return res.status(404).json({ error: 'Unknown question pack.', code: 'UNKNOWN_PACK' });
+    const userId = req.auth?.userId ?? null;
+    const result = checkCoupon(String(req.query.code ?? ''), pack, userId);
+    if (!result.ok) return res.status(result.status).json({ error: result.error, code: result.code });
+    res.json({ code: result.code, percentOff: result.percentOff, priceCents: result.priceCents, free: result.free });
   });
 
   router.get('/balance', (req, res) => {
@@ -73,9 +107,30 @@ export function buildQuestionsRouter() {
     const id = uuid();
     const now = new Date().toISOString();
 
+    let priceCents = pack.priceCents;
+    let couponCode: string | null = null;
+    if (parsed.data.couponCode) {
+      const coupon = checkCoupon(parsed.data.couponCode, pack, userId);
+      if (!coupon.ok) return res.status(coupon.status).json({ error: coupon.error, code: coupon.code });
+      priceCents = coupon.priceCents;
+      couponCode = coupon.code;
+    }
+
+    // A 100%-off coupon: no payment step, the pack is credited now.
+    if (couponCode && priceCents === 0) {
+      const order: QuestionPackOrder = {
+        id, userId, packId: pack.id, questions: pack.questions, priceCents: 0, currency: pack.currency,
+        orderId: null, paymentId: null, status: 'coupon_redeemed', couponCode, createdAt: now, updatedAt: now,
+      };
+      questionPackOrdersById.set(id, order);
+      creditPurchase(userId, pack.questions, id);
+      recordEvent({ userId, eventType: 'QUESTION_PACK_COUPON_REDEEMED', feature: 'assistant', metadata: { packId: pack.id, questions: pack.questions, couponCode } });
+      return res.json({ free: true, order, balance: balanceFor(userId) });
+    }
+
     let orderId: string;
     try {
-      const order = await createOrder(pack.priceCents, pack.currency, id);
+      const order = await createOrder(priceCents, pack.currency, id);
       orderId = order.id;
     } catch (err: any) {
       if (err?.code === 'PAYMENT_NOT_CONFIGURED') {
@@ -86,13 +141,13 @@ export function buildQuestionsRouter() {
     }
 
     const order: QuestionPackOrder = {
-      id, userId, packId: pack.id, questions: pack.questions, priceCents: pack.priceCents, currency: pack.currency,
-      orderId, paymentId: null, status: 'pending_payment', createdAt: now, updatedAt: now,
+      id, userId, packId: pack.id, questions: pack.questions, priceCents, currency: pack.currency,
+      orderId, paymentId: null, status: 'pending_payment', couponCode, createdAt: now, updatedAt: now,
     };
     questionPackOrdersById.set(id, order);
-    recordEvent({ userId, eventType: 'QUESTION_PACK_PAYMENT_ATTEMPTED', feature: 'assistant', metadata: { packId: pack.id, priceCents: pack.priceCents } });
+    recordEvent({ userId, eventType: 'QUESTION_PACK_PAYMENT_ATTEMPTED', feature: 'assistant', metadata: { packId: pack.id, priceCents, couponCode } });
 
-    res.json({ order, orderId, amountCents: pack.priceCents, currency: pack.currency, razorpayKeyId: getPublicKeyId() });
+    res.json({ order, orderId, amountCents: priceCents, currency: pack.currency, razorpayKeyId: getPublicKeyId() });
   });
 
   // Client-reported payment confirmation, re-verified server-side via the

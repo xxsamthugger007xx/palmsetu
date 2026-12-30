@@ -21,8 +21,11 @@ const GUEST_WRITES = [
 ];
 
 // Reads that generate a reading, so they are services too. All other reads stay open.
+// Note: /astrology/daily(/week) is deliberately NOT gated - guests who've
+// already entered birth details during onboarding see the home card's daily
+// guidance preview for free; only opening the full detail screen requires an
+// account (gated client-side at that specific button, not here).
 const GATED_READS = [
-  /^\/astrology\/daily(\/week)?$/,
   /^\/astrology\/soul-energy$/,
   /^\/astrology\/relationships\/[^/]+\/daily$/,
   /^\/tarot\/daily$/,

@@ -12,6 +12,7 @@ import { Text } from '../../components/Text';
 import { Button, IconButton } from '../../components/Button';
 import { TurnstileWidget } from '../../components/TurnstileWidget';
 import { GoogleSignInButton } from '../../components/GoogleSignInButton';
+import { AppleSignInButton } from '../../components/AppleSignInButton';
 import { color, radius, spacing, gradient } from '../../theme/tokens';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuth } from '../../context/AuthContext';
@@ -32,7 +33,7 @@ export function AuthScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'Auth'>>();
-  const { signUp, logIn, signInWithGoogle } = useAuth();
+  const { signUp, logIn, signInWithGoogle, signInWithApple } = useAuth();
   const { completeWelcomeAuth } = useWelcomeAuth();
   // Opened from the first-run welcome screen, where the main tabs don't exist yet: finishing the welcome step is what moves on.
   const fromWelcome = route.params?.fromWelcome === true;
@@ -95,6 +96,22 @@ export function AuthScreen() {
       else if (err.code === 'RATE_LIMITED') setError(t('ui.AuthScreen.tooManyAttemptsPleaseWait'));
       else if (err.code === 'TURNSTILE_FAILED') setError(t('ui.AuthScreen.verificationFailedPleaseTryAgain'));
       else if (err.code === 'GOOGLE_FAILED') setError(t('authGoogle.failed'));
+      else setError(err.isNetworkError ? err.message : (err.message ?? t('authGoogle.failed')));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAppleToken = async (idToken: string) => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      await signInWithApple(idToken, turnstileToken ?? undefined);
+      await finishSignIn();
+    } catch (__err) {
+      const err = asApiError(__err);
+      if (err.code === 'RATE_LIMITED') setError(t('ui.AuthScreen.tooManyAttemptsPleaseWait'));
+      else if (err.code === 'TURNSTILE_FAILED') setError(t('ui.AuthScreen.verificationFailedPleaseTryAgain'));
       else setError(err.isNetworkError ? err.message : (err.message ?? t('authGoogle.failed')));
     } finally {
       setSubmitting(false);
@@ -174,6 +191,12 @@ export function AuthScreen() {
         onIdToken={handleGoogleToken}
         onProblem={(kind) => setError(kind === 'not-configured' ? t('authGoogle.notConfigured') : t('authGoogle.failed'))}
       />
+      <View style={{ marginTop: spacing.sm }}>
+        <AppleSignInButton
+          onIdToken={handleAppleToken}
+          onProblem={(kind) => setError(kind === 'not-configured' ? t('authGoogle.notConfigured') : t('authGoogle.failed'))}
+        />
+      </View>
       <View style={styles.orRow}>
         <View style={styles.orLine} />
         <Text variant="caption" tone="muted" style={{ marginHorizontal: spacing.sm }}>{t('authGoogle.or')}</Text>

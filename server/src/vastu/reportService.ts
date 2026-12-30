@@ -1,7 +1,8 @@
 import { AiProvider } from '../ai/types';
 import { VASTU_SYSTEM_PROMPT } from '../ai/vastuSystemPrompt';
-import { PropertyProfile, RoomAnalysis } from '../types/vastu';
+import { PersonalizedVastuInsight, PropertyProfile, RoomAnalysis } from '../types/vastu';
 import { analyzeProperty, buildGenericChecklist, DATASET_VERSION, RULE_ENGINE_VERSION } from './knowledgeEngine';
+import { TropicalSign } from '../astrology/engine';
 
 function buildStaticExplanation(analyses: RoomAnalysis[], missingCount: number): string {
   if (analyses.length === 0) {
@@ -29,19 +30,21 @@ async function generateExplanation(
   analyses: RoomAnalysis[],
   missingCount: number,
   propertyType: string,
-  aiProvider: AiProvider
+  aiProvider: AiProvider,
+  personalizedInsight: PersonalizedVastuInsight | null
 ): Promise<{ text: string; source: 'ai' | 'static-fallback' }> {
   const staticText = buildStaticExplanation(analyses, missingCount);
   if (analyses.length === 0) return { text: staticText, source: 'static-fallback' };
 
   try {
     const roomLines = analyses
-      .map((a) => `${a.roomLabel}: facing ${a.direction} (${a.alignment}). ${a.guidance}`)
+      .map((a) => `${a.roomLabel}: facing ${a.direction} (${a.alignment})${a.personallyFavorable ? ', personally favorable per the user\'s Moon sign' : ''}. ${a.guidance}`)
       .join('\n');
     const prompt =
       `Property type: ${propertyType}\nRooms analyzed:\n${roomLines}\n` +
       (missingCount > 0 ? `${missingCount} room(s) were not provided.\n` : '') +
-      `Write a warm, 3-5 sentence overall summary of this property's traditional Vastu alignment. ` +
+      (personalizedInsight ? `${personalizedInsight.note}\n` : '') +
+      `Write a warm, 3-5 sentence overall summary of this property's traditional Vastu alignment${personalizedInsight ? ', mentioning the personal Moon-sign direction where relevant' : ''}. ` +
       `Do not invent any room or direction not listed above. Do not recommend purchases or rituals as necessary.`;
 
     const raw = await aiProvider.complete([
@@ -57,11 +60,11 @@ async function generateExplanation(
   return { text: staticText, source: 'static-fallback' };
 }
 
-export async function buildVastuReportContent(profile: PropertyProfile, aiProvider: AiProvider) {
-  const { analyses, missingRooms } = analyzeProperty(profile);
+export async function buildVastuReportContent(profile: PropertyProfile, aiProvider: AiProvider, moonSignSidereal?: TropicalSign) {
+  const { analyses, missingRooms, personalizedInsight } = analyzeProperty(profile, moonSignSidereal);
   const checklist = buildGenericChecklist(analyses).map((item) => ({ ...item, completed: false }));
   const { text: explanation, source: explanationSource } = await generateExplanation(
-    analyses, missingRooms.length, profile.propertyType, aiProvider
+    analyses, missingRooms.length, profile.propertyType, aiProvider, personalizedInsight
   );
 
   return {
@@ -76,5 +79,6 @@ export async function buildVastuReportContent(profile: PropertyProfile, aiProvid
     explanation,
     explanationSource,
     generationStatus: 'ready' as const,
+    personalizedInsight,
   };
 }

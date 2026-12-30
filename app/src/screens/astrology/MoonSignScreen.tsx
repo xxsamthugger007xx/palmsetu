@@ -56,7 +56,7 @@ export function MoonSignScreen() {
       // Today's real transit (current Moon sign/phase/degree) is honest,
       // already-computed data on the daily horoscope - never fabricated
       // here. Never block the main ready state on this call failing.
-      astrologyApi.getDaily(astrologyApi.todayLocalDate())
+      astrologyApi.getDaily(astrologyApi.todayLocalDate(), undefined, { silent: true })
         .then((res) => setDailyHoroscope(res.generationStatus === 'ready' ? res : null))
         .catch(() => setDailyHoroscope(null));
       setState('ready');

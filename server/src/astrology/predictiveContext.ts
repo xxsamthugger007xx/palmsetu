@@ -142,7 +142,7 @@ export function describePredictiveContextForPrompt(ctx: PredictiveAstrologyConte
   const relevantTransitPlanets: KundliPlanet[] = ['Jupiter', 'Saturn', 'Rahu', 'Ketu'];
   const transitLines = ctx.transits
     .filter((t) => relevantTransitPlanets.includes(t.planet))
-    .map((t) => `  - ${t.planet} is currently transiting house ${t.house} (${t.sign}).`)
+    .map((t) => `  - ${t.planet} is currently transiting house ${t.house} (${t.sign}). This is where it moves through today, NOT its birth placement: never say ${t.planet} "sits in" or "is placed in" house ${t.house} unless the birth table above says so.`)
     .join('\n');
 
   return (

@@ -26,6 +26,9 @@ export const authApi = {
   google: (idToken: string, turnstileToken: string | undefined) =>
     request<AuthResult & { created: boolean }>(BASE_URL, '/auth/google', { method: 'POST', body: JSON.stringify({ idToken, turnstileToken }) }),
 
+  apple: (idToken: string, turnstileToken: string | undefined) =>
+    request<AuthResult & { created: boolean }>(BASE_URL, '/auth/apple', { method: 'POST', body: JSON.stringify({ idToken, turnstileToken }) }),
+
   forgotPassword: (email: string, turnstileToken: string | undefined) =>
     request<{ ok: true }>(BASE_URL, '/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email, turnstileToken }) }),
 

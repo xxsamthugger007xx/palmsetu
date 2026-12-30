@@ -27,6 +27,7 @@ interface AuthContextValue {
   signUp: (email: string, password: string, turnstileToken: string | undefined) => Promise<void>;
   logIn: (email: string, password: string, turnstileToken: string | undefined) => Promise<void>;
   signInWithGoogle: (idToken: string, turnstileToken: string | undefined) => Promise<void>;
+  signInWithApple: (idToken: string, turnstileToken: string | undefined) => Promise<void>;
   logOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -136,6 +137,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await applyAuthResult(result);
   };
 
+  const signInWithApple = async (idToken: string, turnstileToken: string | undefined) => {
+    const result = await authApi.apple(idToken, turnstileToken);
+    await applyAuthResult(result);
+  };
+
   // Signing out returns to a fresh guest session, not a logged-out dead end - consistent with "guest first":
   // there is always something usable behind every screen, logged in or not.
   const resetToGuest = async () => {
@@ -158,7 +164,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ loading, isGuest, account, signUp, logIn, signInWithGoogle, logOut, deleteAccount, refresh: bootstrap }}>
+    <AuthContext.Provider value={{ loading, isGuest, account, signUp, logIn, signInWithGoogle, signInWithApple, logOut, deleteAccount, refresh: bootstrap }}>
       {loading ? (
         // Blocks every nested provider/screen from mounting (and firing its
         // own API calls) until a session token - guest or real - exists, so

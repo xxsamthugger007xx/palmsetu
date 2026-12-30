@@ -20,7 +20,7 @@ import {
 import {
   birthProfiles, dailyHoroscopesByKey, dailyTimingsByKey, astrologyFollowupCounts,
   partnerInvitations, relationshipsById, activeRelationshipByUser, relationshipConsents,
-  relationshipDailyReportsByKey, deliveryPreferences, getUserTier,
+  relationshipDailyReportsByKey, deliveryPreferences, getUserTier, primaryReadingFor,
   kundliChartsById, soulEnergyReadingsByKey, recordTransaction, userIdentities, onboardingDrafts,
 } from '../data/store';
 import {
@@ -680,7 +680,15 @@ export function buildAstrologyRouter(aiProvider: AiProvider) {
       return res.status(400).json({ error: 'Both partners need a birth profile set up before a shared reading can be generated.' });
     }
 
-    const content = await generateSharedReport(profileA, profileB, localDate, aiProvider);
+    // Additive only (see relationshipReportService.ts's buildPalmInsight) - a partner with no saved palm
+    // reading, or an undetected/uncertain hand shape, just means a one-sided or absent palm note.
+    const shapeFor = (uid: string) => {
+      const shape = primaryReadingFor(uid)?.analysis?.handShape?.shape;
+      return shape && shape !== 'uncertain' ? shape : null;
+    };
+    const content = await generateSharedReport(
+      profileA, profileB, localDate, aiProvider, shapeFor(rel.userAId), shapeFor(rel.userBId)
+    );
     const report: RelationshipDailyReport = {
       id: uuid(),
       relationshipId: rel.id,

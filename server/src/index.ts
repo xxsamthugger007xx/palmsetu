@@ -24,6 +24,8 @@ import { buildGemstoneRouter } from './routes/gemstone';
 import { buildVastuRouter } from './routes/vastu';
 import { buildAdminRouter, handleAdminLogin } from './routes/admin';
 import { buildAssistantRouter } from './routes/assistant';
+import { buildCalculatorsRouter } from './routes/calculators';
+import { buildContentRouter } from './routes/content';
 import { buildAuthRouter } from './routes/auth';
 import { buildSoulmateRouter } from './routes/soulmate';
 import { buildQuestionsRouter } from './routes/questions';
@@ -149,6 +151,10 @@ app.use('/streak', buildStreakRouter());
 app.use('/billing', buildBillingRouter());
 app.use('/matching', buildMatchingRouter(aiProvider));
 app.use('/assistant', buildAssistantRouter(aiProvider));
+// Public stateless calculators (website). Not a login-gated service: see routes/calculators.ts.
+app.use('/calculators', buildCalculatorsRouter());
+// Public website content: horoscopes, vrat calendar, library, wealth report (routes/content.ts).
+app.use(buildContentRouter());
 app.post('/admin/login', handleAdminLogin);
 app.use('/admin', buildAdminRouter(aiProvider));
 

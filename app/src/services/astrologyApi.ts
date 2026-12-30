@@ -45,16 +45,27 @@ export const astrologyApi = {
     timezone: string | null;
   }>) => request<OnboardingDraft>(BASE_URL, '/astrology/onboarding-draft', { method: 'PATCH', body: JSON.stringify(payload) }),
 
-  getDaily: (localDate: string, system?: AstrologySystem) =>
-    request<DailyHoroscope>(BASE_URL, `/astrology/daily?localDate=${localDate}${system ? `&system=${system}` : ''}`),
+  // `silent` (see apiRequest.ts): pass true from a passive background
+  // prefetch - Home's own dial/widget peek, or any screen (MoonSignScreen,
+  // WesternAstrologyScreen) whose own code already treats this call as a
+  // best-effort enhancement to otherwise-ready content rather than the
+  // screen's reason for existing (look for "never block ... on this
+  // failing" nearby) - so a guest isn't shown the login sheet for merely
+  // opening those. DailyHoroscopeScreen keeps the default (shows the
+  // sheet): viewing the day's reading there IS the feature.
+  getDaily: (localDate: string, system?: AstrologySystem, opts?: { silent?: boolean }) =>
+    request<DailyHoroscope>(BASE_URL, `/astrology/daily?localDate=${localDate}${system ? `&system=${system}` : ''}`, undefined, opts),
 
   /** All 7 days of the homepage's date strip (anchor -3..+3) in ONE request -
    * the backend generates any missing/stale days concurrently, so this costs
    * roughly one AI round-trip's worth of wall-clock time even on a fully
    * cold week, not seven sequential ones. Used so the UI can switch between
-   * already-loaded days locally/instantly instead of re-fetching per tap. */
-  getDailyWeek: (anchorLocalDate: string, system?: AstrologySystem) =>
-    request<{ days: DailyHoroscope[] }>(BASE_URL, `/astrology/daily/week?localDate=${anchorLocalDate}${system ? `&system=${system}` : ''}`),
+   * already-loaded days locally/instantly instead of re-fetching per tap.
+   * Called both from Home's own DailyGuidanceCard widget (silent - see
+   * getDaily above) and from DailyHoroscopeScreen itself, where viewing the
+   * week IS the feature, so that caller keeps the default. */
+  getDailyWeek: (anchorLocalDate: string, system?: AstrologySystem, opts?: { silent?: boolean }) =>
+    request<{ days: DailyHoroscope[] }>(BASE_URL, `/astrology/daily/week?localDate=${anchorLocalDate}${system ? `&system=${system}` : ''}`, undefined, opts),
 
   /** The full "Today's Auspicious Timings" dataset (Shubh Muhurat, Abhijit
    * Muhurat, Rahu/Yamaganda/Gulika Kaal, Choghadiya, personalized best times

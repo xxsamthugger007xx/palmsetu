@@ -111,6 +111,12 @@ export function TarotDrawScreen() {
         if (err.status === 403) {
           setErrorMessage(err.message);
           setStage(err.code === 'DAILY_LIMIT_REACHED' ? 'dailyLimit' : 'limited');
+        } else if (err.code === 'ACCOUNT_REQUIRED') {
+          // The global login sheet (RootNavigator, wired to this same code
+          // via apiRequest.ts) is already up over this screen - this is
+          // just the message left behind it either way.
+          setErrorMessage(err.message);
+          setStage('error');
         } else {
           setErrorMessage(t('ui.TarotDrawScreen.somethingWentWrongStartingYour'));
           setStage('error');

@@ -20,7 +20,7 @@ import { asApiError } from '../../services/apiRequest';
 const STAGES = ['Uploading image', 'Detecting palm features', 'Preparing interpretation'];
 
 type Stage = 'uploading' | 'detecting' | 'interpreting' | 'done';
-type Phase = 'running' | 'rejected' | 'error' | 'limit';
+type Phase = 'running' | 'rejected' | 'error' | 'limit' | 'account';
 
 export function PalmAnalyzingScreen() {
   const { t } = useTranslation();
@@ -81,6 +81,13 @@ export function PalmAnalyzingScreen() {
           // this flow reached without the rescan confirmation) - land on
           // the real existing profile rather than showing a dead-end error.
           navigation.replace('PalmReport', { readingId: err.existingReadingId });
+        } else if (err?.code === 'ACCOUNT_REQUIRED') {
+          // The RootNavigator-level sheet (wired to this same code, see
+          // apiRequest.ts) is already popping up over this screen so the
+          // guest can sign up right here - this is just what's left showing
+          // behind/after it if they dismiss without doing so.
+          setRejectionMessage(err.message ?? t('errors.accountRequired'));
+          setPhase('account');
         } else {
           setPhase('error');
         }
@@ -97,7 +104,7 @@ export function PalmAnalyzingScreen() {
   const translateY = scanY.interpolate({ inputRange: [0, 1], outputRange: [0, 280] });
   const stageIndex = stage === 'uploading' ? 0 : stage === 'detecting' ? 1 : 2;
 
-  if (phase === 'rejected' || phase === 'error' || phase === 'limit') {
+  if (phase === 'rejected' || phase === 'error' || phase === 'limit' || phase === 'account') {
     return (
       <PageContainer scroll={false}>
         <View style={styles.center}>
@@ -111,10 +118,10 @@ export function PalmAnalyzingScreen() {
 
           <AlertTriangle size={28} color={color.danger} strokeWidth={1.75} style={{ marginTop: spacing.xl }} />
           <Text variant="bodySm" weight="semibold" style={{ marginTop: spacing.sm, textAlign: 'center' }}>
-            {phase === 'rejected' ? "We couldn't use this photo" : phase === 'limit' ? 'Monthly free scan used' : 'Something went wrong'}
+            {phase === 'rejected' ? "We couldn't use this photo" : phase === 'limit' ? 'Monthly free scan used' : phase === 'account' ? t('loginRequired.title') : 'Something went wrong'}
           </Text>
           <Text variant="caption" tone="secondary" style={{ marginTop: spacing.xs, textAlign: 'center', paddingHorizontal: spacing.lg }}>
-            {phase === 'rejected' || phase === 'limit'
+            {phase === 'rejected' || phase === 'limit' || phase === 'account'
               ? rejectionMessage
               : 'We could not reach the server to analyze your photo. Please check your connection and try again.'}
           </Text>
@@ -125,6 +132,13 @@ export function PalmAnalyzingScreen() {
               fullWidth
               style={{ marginTop: spacing.xl, width: '100%' }}
               onPress={() => navigation.replace('Paywall')}
+            />
+          ) : phase === 'account' ? (
+            <Button
+              label={t('loginRequired.cta')}
+              fullWidth
+              style={{ marginTop: spacing.xl, width: '100%' }}
+              onPress={() => navigation.navigate('Auth', { mode: 'signup' })}
             />
           ) : (
             <Button

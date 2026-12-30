@@ -70,6 +70,25 @@ export interface RoomAnalysis {
   guidance: string;
   explanation: string;
   practicalSuggestions: string[];
+  /** True when this room's direction also matches the personalized direction derived from the user's
+   * saved birth chart (see PersonalizedVastuInsight) - absent entirely when no birth profile was available. */
+  personallyFavorable?: boolean;
+}
+
+/**
+ * Links this Vastu report back to the user's own saved astrology profile: the ruling planet of their
+ * sidereal Moon sign (same Rashi-lord convention the gemstone engine uses - see
+ * gemstone/recommendationEngine.ts) has a traditional directional association (Navagraha-Dik), so a
+ * room facing that direction carries extra personal significance beyond the generic room-type guidance.
+ * Null/absent when the user has no saved birth profile yet - this is additive personalization, never a
+ * requirement to use Vastu.
+ */
+export interface PersonalizedVastuInsight {
+  moonSignSidereal: string;
+  rulingPlanet: string;
+  favorableDirection: Direction;
+  favorableDirectionLabel: string;
+  note: string;
 }
 
 export interface ChecklistItem {
@@ -102,4 +121,6 @@ export interface VastuReport {
   explanationSource: 'ai' | 'static-fallback';
   generationStatus: GenerationStatus;
   saved: boolean;
+  /** Null when the user had no saved birth profile at generation time. */
+  personalizedInsight: PersonalizedVastuInsight | null;
 }

@@ -12,8 +12,8 @@ import { request as baseRequest } from './apiRequest';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
-function request<T>(path: string, options?: RequestInit): Promise<T> {
-  return baseRequest<T>(BASE_URL, path, options);
+function request<T>(path: string, options?: RequestInit, config?: { silent?: boolean }): Promise<T> {
+  return baseRequest<T>(BASE_URL, path, options, config);
 }
 
 function todayLocalDate(): string {
@@ -31,8 +31,12 @@ export const tarotApi = {
 
   getLimits: () => request<{ tier: 'free' | 'premium'; dailyReading: { allowed: boolean; reason?: string } }>('/tarot/limits'),
 
-  getDailyCard: () =>
-    request<{ daily: DailyTarot; reading: TarotReading }>(`/tarot/daily?localDate=${todayLocalDate()}`),
+  // `silent` (see apiRequest.ts): Home's own hero-card prefetch passes this
+  // so a guest doesn't get the login sheet before they've opened Tarot at
+  // all; TarotLandingScreen (actually viewing/drawing the card) keeps the
+  // default, since that screen IS the feature.
+  getDailyCard: (opts?: { silent?: boolean }) =>
+    request<{ daily: DailyTarot; reading: TarotReading }>(`/tarot/daily?localDate=${todayLocalDate()}`, undefined, opts),
 
   startReading: (readingType: ReadingCategory, spreadType: SpreadType, question?: string, secondPersonName?: string) =>
     request<TarotReading | { crisisFlag: true; message: string }>('/tarot/readings', {

@@ -136,6 +136,41 @@ describe('POST /billing/confirm-purchase grants the per-billing-period question 
   });
 });
 
+describe('POST /billing/validate-coupon - public free-Premium promo codes', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('SETU79 grants real Premium immediately, no purchase or RevenueCat call involved', async () => {
+    const id = guestId();
+    expect(getUserTier(id)).toBe('free');
+    const r = await request(app).post('/billing/validate-coupon').set(bearer(id)).send({ code: 'setu79', planId: 'monthly' });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ valid: true, freePremium: true, discountPercent: 100 });
+    expect(getUserTier(id)).toBe('premium');
+    expect(userPlans.get(id)).toMatchObject({ tier: 'premium', status: 'active', coupon: 'promo' });
+    expect(balanceFor(id).subscriptionRemaining).toBeGreaterThan(0);
+    userPlans.delete(id);
+  });
+
+  it('redeeming SETU79 again is a harmless no-op, not an error', async () => {
+    const id = guestId();
+    await request(app).post('/billing/validate-coupon').set(bearer(id)).send({ code: 'SETU79', planId: 'monthly' });
+    const again = await request(app).post('/billing/validate-coupon').set(bearer(id)).send({ code: 'SETU79', planId: 'monthly' });
+    expect(again.status).toBe(200);
+    expect(again.body).toMatchObject({ valid: true, freePremium: true });
+    expect(getUserTier(id)).toBe('premium');
+    userPlans.delete(id);
+  });
+
+  it('an unknown code falls through to the ordinary percentage-coupon validation, not freePremium', async () => {
+    const id = guestId();
+    const r = await request(app).post('/billing/validate-coupon').set(bearer(id)).send({ code: 'NOTREALCODE', planId: 'monthly' });
+    expect(r.status).toBe(200);
+    expect(r.body.valid).toBe(false);
+    expect(r.body.freePremium).toBeUndefined();
+    expect(getUserTier(id)).toBe('free');
+  });
+});
+
 describe('billing read endpoints', () => {
   it('status reflects the real plan; plans are served from the backend', async () => {
     const id = guestId();

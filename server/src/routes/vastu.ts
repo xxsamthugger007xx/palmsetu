@@ -7,7 +7,7 @@ import { containsCrisisLanguage, CRISIS_RESPONSE } from '../ai/crisisDetection';
 import { listDirections } from '../vastu/knowledgeEngine';
 import { buildVastuReportContent } from '../vastu/reportService';
 import {
-  vastuPropertiesById, vastuReportsById, vastuFollowupCounts, getUserTier,
+  vastuPropertiesById, vastuReportsById, vastuFollowupCounts, getUserTier, birthProfiles,
 } from '../data/store';
 import { PropertyProfile, VastuReport } from '../types/vastu';
 import { recordCompletedReading, invalidateMemoryForSource } from '../memory/memoryService';
@@ -188,7 +188,10 @@ export function buildVastuRouter(aiProvider: AiProvider) {
     const property = ownedPropertyOr404(res, userId, req.params.id);
     if (!property) return;
 
-    const content = await buildVastuReportContent(property, aiProvider);
+    // Additive personalization only (see knowledgeEngine.ts's personalizedDirectionInsight) - a user with no
+    // saved birth profile yet still gets a full, ordinary Vastu report.
+    const moonSignSidereal = birthProfiles.get(userId)?.natal?.moonSignSidereal;
+    const content = await buildVastuReportContent(property, aiProvider, moonSignSidereal);
     const now = new Date().toISOString();
     const report: VastuReport = {
       id: uuid(),

@@ -18,7 +18,7 @@ const SIGN_INDEX: Record<TropicalSign, number> = TROPICAL_SIGNS.reduce(
 
 // --- 1. Varna (max 1) ------------------------------------------------------
 // Four varnas by rashi, in social-hierarchy order Brahmin > Kshatriya > Vaishya > Shudra.
-const VARNA_BY_SIGN: Record<TropicalSign, 'Brahmin' | 'Kshatriya' | 'Vaishya' | 'Shudra'> = {
+export const VARNA_BY_SIGN: Record<TropicalSign, 'Brahmin' | 'Kshatriya' | 'Vaishya' | 'Shudra'> = {
   Cancer: 'Brahmin', Scorpio: 'Brahmin', Pisces: 'Brahmin',
   Aries: 'Kshatriya', Leo: 'Kshatriya', Sagittarius: 'Kshatriya',
   Taurus: 'Vaishya', Virgo: 'Vaishya', Capricorn: 'Vaishya',
@@ -95,11 +95,13 @@ function taraKoota(a: MatchChartFacts, b: MatchChartFacts): KootaResult {
 // --- 4. Yoni (max 4) ---------------------------------------------------------
 // Each nakshatra's animal symbol (standard 27-nakshatra -> 14-animal list).
 type YoniAnimal = 'Horse' | 'Elephant' | 'Sheep' | 'Serpent' | 'Dog' | 'Cat' | 'Rat' | 'Cow' | 'Buffalo' | 'Tiger' | 'Deer' | 'Monkey' | 'Mongoose' | 'Lion';
-const YONI_BY_NAKSHATRA_INDEX: YoniAnimal[] = [
+export const YONI_BY_NAKSHATRA_INDEX: YoniAnimal[] = [
+  // Ashwini..Revati. Standard table: Uttara Ashadha = Mongoose, Shravana = Monkey,
+  // Dhanishta = Lion, Shatabhisha = Horse, Purva Bhadrapada = Lion, Uttara Bhadrapada = Cow.
   'Horse', 'Elephant', 'Sheep', 'Serpent', 'Serpent', 'Dog', 'Cat',
   'Sheep', 'Cat', 'Rat', 'Rat', 'Cow', 'Buffalo', 'Tiger', 'Buffalo',
-  'Tiger', 'Deer', 'Deer', 'Dog', 'Monkey', 'Monkey', 'Lion', 'Mongoose',
-  'Lion', 'Cow', 'Lion', 'Elephant',
+  'Tiger', 'Deer', 'Deer', 'Dog', 'Monkey', 'Mongoose', 'Monkey', 'Lion',
+  'Horse', 'Lion', 'Cow', 'Elephant',
 ];
 // Natural enemy pairs (traditional list) score 0; everything else defaults
 // to 2 (neutral) unless same animal (4) or a documented friendly pair (3).
@@ -146,7 +148,7 @@ const FRIENDS: Record<Graha7, Graha7[]> = {
   Venus: ['Mercury', 'Saturn'],
   Saturn: ['Mercury', 'Venus'],
 };
-const ENEMIES: Record<Graha7, Graha7[]> = {
+export const ENEMIES: Record<Graha7, Graha7[]> = {
   Sun: ['Venus', 'Saturn'],
   Moon: [],
   Mars: ['Mercury'],
@@ -181,8 +183,9 @@ function grahaMaitriKoota(a: MatchChartFacts, b: MatchChartFacts): KootaResult {
 // --- 6. Gana (max 6) ----------------------------------------------------------
 type Gana = 'Deva' | 'Manushya' | 'Rakshasa';
 const GANA_BY_NAKSHATRA_INDEX: Gana[] = [
-  'Deva', 'Manushya', 'Rakshasa', 'Manushya', 'Deva', 'Rakshasa', 'Deva',
-  'Deva', 'Rakshasa', 'Rakshasa', 'Manushya', 'Manushya', 'Deva', 'Deva',
+  // Ashwini..Revati. Ardra is Manushya and Chitra is Rakshasa in the standard table.
+  'Deva', 'Manushya', 'Rakshasa', 'Manushya', 'Deva', 'Manushya', 'Deva',
+  'Deva', 'Rakshasa', 'Rakshasa', 'Manushya', 'Manushya', 'Deva', 'Rakshasa',
   'Deva', 'Rakshasa', 'Deva', 'Rakshasa', 'Rakshasa', 'Manushya', 'Manushya',
   'Deva', 'Rakshasa', 'Rakshasa', 'Manushya', 'Manushya', 'Deva',
 ];
@@ -236,9 +239,14 @@ function bhakootKoota(a: MatchChartFacts, b: MatchChartFacts): KootaResult {
 // --- 8. Nadi (max 8) ------------------------------------------------------------
 type Nadi = 'Adi' | 'Madhya' | 'Antya';
 const NADI_BY_NAKSHATRA_INDEX: Nadi[] = [
-  'Adi', 'Madhya', 'Antya', 'Adi', 'Madhya', 'Antya', 'Adi', 'Madhya', 'Antya',
-  'Adi', 'Madhya', 'Antya', 'Adi', 'Madhya', 'Antya', 'Adi', 'Madhya', 'Antya',
-  'Adi', 'Madhya', 'Antya', 'Adi', 'Madhya', 'Antya', 'Adi', 'Madhya', 'Antya',
+  // The Nadi sequence zig-zags (Adi, Madhya, Antya, Antya, Madhya, Adi, ...), it does
+  // not simply repeat every three nakshatras. Standard table:
+  // Adi: Ashwini, Ardra, Punarvasu, U.Phalguni, Hasta, Jyeshtha, Mula, Shatabhisha, P.Bhadrapada
+  // Madhya: Bharani, Mrigashira, Pushya, P.Phalguni, Chitra, Anuradha, P.Ashadha, Dhanishta, U.Bhadrapada
+  // Antya: Krittika, Rohini, Ashlesha, Magha, Swati, Vishakha, U.Ashadha, Shravana, Revati
+  'Adi', 'Madhya', 'Antya', 'Antya', 'Madhya', 'Adi', 'Adi', 'Madhya', 'Antya',
+  'Antya', 'Madhya', 'Adi', 'Adi', 'Madhya', 'Antya', 'Antya', 'Madhya', 'Adi',
+  'Adi', 'Madhya', 'Antya', 'Antya', 'Madhya', 'Adi', 'Adi', 'Madhya', 'Antya',
 ];
 function nadiKoota(a: MatchChartFacts, b: MatchChartFacts): KootaResult {
   const na = NADI_BY_NAKSHATRA_INDEX[a.moonNakshatraIndex];

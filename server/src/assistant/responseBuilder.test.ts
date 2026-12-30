@@ -185,14 +185,15 @@ describe('buildAssistantReply', () => {
       // the actual INJECTED horoscope data, in the "today's horoscope (<date>):"
       // format astroContext uses when real horoscope data is attached.
       expect(systemPrompt.toLowerCase()).not.toContain("today's horoscope (");
-      expect(systemPrompt).toContain('DIRECT ANSWER');
+      expect(systemPrompt).toContain('REPLY STYLE');
       expect(systemPrompt.toLowerCase()).toContain('mahadasha');
       // The instruction explicitly bans this phrase - its presence in the
       // prompt is the ban itself, not a leak; what matters is it's inside a
       // "never use" instruction, not presented as content to say.
       expect(systemPrompt).toContain('Never use these generic filler phrases');
-      expect(capture.lastOptions?.thinkingLevel).toBe('high');
-      expect(capture.lastOptions?.maxOutputTokens).toBeGreaterThanOrEqual(1600);
+      expect(capture.lastOptions?.thinkingLevel).toBe('low');
+      expect(capture.lastOptions?.noThinking).toBeFalsy();
+      expect(capture.lastOptions?.maxOutputTokens).toBeGreaterThanOrEqual(1200);
     });
 
     it('an explicit "today\'s horoscope" request still gets horoscope text and skips the prediction structure', async () => {
@@ -201,7 +202,7 @@ describe('buildAssistantReply', () => {
       const capture = new CapturingProvider();
       await buildAssistantReply(userId, "What's my horoscope today?", [], capture as any, config);
       const systemPrompt = capture.lastMessages[0]?.content ?? '';
-      expect(systemPrompt).not.toContain('DIRECT ANSWER');
+      expect(systemPrompt).not.toContain('FIXED ANSWER WINDOW');
     });
 
     it('stays "unknown" even when the AI classifier would wrongly pick "astrology" (regression: real-world misroute)', async () => {
@@ -245,7 +246,7 @@ describe('buildAssistantReply', () => {
       // actual INJECTED real timeline data (the "BIG-PICTURE ERA:" block
       // only describeDashaTimelineForPrompt ever produces).
       expect(systemPrompt).not.toContain('BIG-PICTURE ERA');
-      expect(systemPrompt).toContain('DIRECT ANSWER');
+      expect(systemPrompt).toContain('REPLY STYLE');
     });
 
     it('instructs plain-language jargon explanation and makes the follow-up question optional, not mandatory', async () => {
@@ -258,7 +259,7 @@ describe('buildAssistantReply', () => {
       expect(systemPrompt.toLowerCase()).toContain('never just name a house number on its own');
       // The follow-up question must now be explicitly optional, not a forced
       // closer on every single reply.
-      expect(systemPrompt).toContain('ONLY if');
+      expect(systemPrompt).toContain('one inviting question');
       expect(systemPrompt).not.toMatch(/End with a short, warm,\s*\n?\s*open-ended question inviting the user to continue/);
     });
 
@@ -278,9 +279,8 @@ describe('buildAssistantReply', () => {
       const capture = new CapturingProvider();
       await buildAssistantReply(userId, 'When will I be financially stable?', [], capture as any, config);
       const systemPrompt = capture.lastMessages[0]?.content ?? '';
-      expect(systemPrompt).toContain('HEADLINE ANSWER');
-      expect(systemPrompt.toLowerCase()).toContain('its own separate short message');
-      expect(systemPrompt).toContain('no reasoning, no planet names, no explanation yet');
+      expect(systemPrompt).toContain('the next message is ONLY the exact month and year');
+      expect(systemPrompt).toContain('short chat messages');
     });
 
     describe('sub-outcome distinction (regression: "financially stable" vs "get money" vs generic money)', () => {
@@ -291,7 +291,7 @@ describe('buildAssistantReply', () => {
         await buildAssistantReply(userId, 'When will I be financially stable?', [], capture as any, config);
         const systemPrompt = capture.lastMessages[0]?.content ?? '';
         expect(systemPrompt).toContain('LASTING FINANCIAL STABILITY');
-        expect(systemPrompt).toContain('never list three or four dates side by side without explaining');
+        expect(systemPrompt).toContain('state each real date/window once');
       });
 
       it('"When will my income increase?" gets the INCOME-specific instruction, distinct from the stability one', async () => {

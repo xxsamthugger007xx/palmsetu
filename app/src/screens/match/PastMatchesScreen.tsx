@@ -62,9 +62,6 @@ export function PastMatchesScreen() {
         <Card
           key={report.id}
           style={styles.row}
-          // Phase-4 stub: the real report detail screen does not exist yet
-          // (see MatchReportDetailScreen.tsx), this only proves the
-          // navigation wiring works end to end.
           onPress={() => navigation.navigate('MatchReportDetail', { reportId: report.id })}
         >
           <View style={{ flex: 1 }}>
